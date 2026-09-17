@@ -998,22 +998,27 @@
 }
 
 .flow-user-dropdown {
-  position: absolute;
-  right: 32px !important;
-  top: 82px !important;
-  width: 330px !important;
-  max-width: calc(100vw - 48px) !important;
   background: #ffffff !important;
   border: 1px solid #f1f5f9 !important;
   border-radius: 26px !important;
   box-shadow: 0 20px 48px -10px rgba(15, 23, 42, 0.16), 0 4px 16px rgba(15, 23, 42, 0.04) !important;
-  z-index: 1000 !important;
   padding: 16px 14px 16px 14px !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 4px !important;
   animation: dropdownIn 0.15s ease-out !important;
   box-sizing: border-box !important;
+}
+
+@media (min-width: 1025px) {
+  .flow-user-dropdown {
+    position: absolute !important;
+    right: 32px !important;
+    top: 82px !important;
+    width: 330px !important;
+    max-width: calc(100vw - 48px) !important;
+    z-index: 1000 !important;
+  }
 }
 
 /* Card Superior do Usuário (1:1 com print) */
@@ -1223,10 +1228,11 @@
     max-width: none !important;
     margin: 0 !important;
     bottom: auto !important;
-    max-height: calc(100dvh - 98px) !important;
+    max-height: calc(100dvh - 110px) !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
     border-radius: 26px !important;
+    background: #ffffff !important;
     box-shadow: 0 24px 50px -10px rgba(0, 0, 0, 0.32), 0 4px 16px rgba(0, 0, 0, 0.1) !important;
     z-index: 1003 !important;
     padding: 16px 14px 16px 14px !important;
@@ -1236,6 +1242,11 @@
     transform-origin: top center !important;
     animation: slideDownFromHeader 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
     box-sizing: border-box !important;
+  }
+
+  .flow-notification-dropdown .flow-notification-list {
+    max-height: calc(100dvh - 280px) !important;
+    overflow-y: auto !important;
   }
 
   .flow-user-dropdown .modern-user-header-card,
@@ -1556,22 +1567,27 @@
 }
 
 .flow-notification-dropdown {
-  position: absolute !important;
-  right: 80px !important;
-  top: 82px !important;
-  width: 380px !important;
-  max-width: calc(100vw - 32px) !important;
   background: #ffffff !important;
   border: 1px solid #f1f5f9 !important;
   border-radius: 26px !important;
   box-shadow: 0 20px 48px -10px rgba(15, 23, 42, 0.16), 0 4px 16px rgba(15, 23, 42, 0.04) !important;
-  z-index: 1000 !important;
   padding: 16px 14px 16px 14px !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 4px !important;
   animation: dropdownIn 0.15s ease-out !important;
   box-sizing: border-box !important;
+}
+
+@media (min-width: 1025px) {
+  .flow-notification-dropdown {
+    position: absolute !important;
+    right: 80px !important;
+    top: 82px !important;
+    width: 380px !important;
+    max-width: calc(100vw - 32px) !important;
+    z-index: 1000 !important;
+  }
 }
 
 .flow-notification-dropdown::before {
