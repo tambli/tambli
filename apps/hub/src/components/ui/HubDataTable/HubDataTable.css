@@ -938,48 +938,147 @@
   margin: 0;
 }
 
-/* ── Footer / Paginação ── */
+/* ── Limitador & Paginação no Final da Página (Padrão TEKNIX Oficial 1:1 com FLOW) ── */
 .hub-table-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  padding: 14px 18px;
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  border-radius: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   font-size: 13px;
-  color: #6b7280;
+  color: #64748b;
+  margin-top: 16px;
+  margin-bottom: 32px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.hub-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   flex-wrap: wrap;
 }
+
+.hub-footer-counter {
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.hub-footer-strong {
+  color: #111111;
+  font-weight: 600;
+}
+
+.hub-footer-limiter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  border-left: 1px solid #e2e8f0;
+}
+
+.hub-limiter-label {
+  color: #888888;
+  font-size: 12px;
+}
+
+.hub-page-size-select {
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #111111;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 4px 8px;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.hub-page-size-select:hover {
+  border-color: #111111;
+}
+
+.hub-page-size-select:focus {
+  border-color: #111111;
+  box-shadow: 0 0 0 1px #111111;
+}
+
 .hub-pagination {
   display: flex;
   align-items: center;
   gap: 4px;
 }
+
+.hub-page-numbers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 2px;
+}
+
 .hub-page-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
   height: 32px;
+  min-width: 32px;
+  padding: 0 6px;
   border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  font-size: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12.5px;
   font-weight: 500;
-  color: #374151;
+  color: #555555;
   cursor: pointer;
-  transition: all 0.1s;
+  transition: all 0.12s ease;
   font-family: inherit;
 }
-.hub-page-btn:hover {
-  background: #f9fafb;
+
+.hub-page-btn:hover:not(:disabled) {
+  background: #f4f4f5;
+  color: #111111;
 }
+
 .hub-page-btn.active {
-  background: #1a1a1a;
+  background: #111111;
   color: #ffffff;
-  border-color: #1a1a1a;
+  font-weight: 600;
+  border-color: #111111;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
+
 .hub-page-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.3;
   cursor: not-allowed;
+  pointer-events: none;
+}
+
+.hub-page-btn-icon {
+  width: 32px;
+  padding: 0;
+}
+
+.hub-page-btn-text {
+  padding: 0 8px;
+  gap: 4px;
+  font-weight: 500;
+}
+
+.hub-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 32px;
+  font-size: 12px;
+  color: #999999;
 }
 
 /* ── Responsive ── */
@@ -1127,14 +1226,27 @@
   }
   /* Removemos o min-width: 740px conflitante daqui para garantir o layout de cards no celular */
   
-  /* Paginação centralizada e quebra de linha em mobile */
+  /* Limitador e Paginação responsivos em mobile */
   .hub-table-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 12px 14px !important;
+    margin-bottom: 48px !important;
+    border-radius: 16px !important;
+  }
+  .hub-footer-left {
+    justify-content: space-between !important;
+    width: 100% !important;
   }
   .hub-pagination {
-    flex-wrap: wrap;
+    justify-content: center !important;
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 2px !important;
+  }
+  .hub-page-btn-label {
+    display: none !important;
   }
 }
 

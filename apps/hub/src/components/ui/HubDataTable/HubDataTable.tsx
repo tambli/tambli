@@ -5,8 +5,8 @@
  * Inclui: checkbox, busca, filtros, ordenação, exportação, bulk actions, paginação.
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { MoreVertical, Package } from 'lucide-react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import { MoreVertical, Package, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { HubTableToolbar, type SortOption } from './HubTableToolbar'
 import type { BulkAction } from './HubBulkActions'
 import type { ExportColumn, ExportRow } from '../../../lib/exportTable'
@@ -68,6 +68,7 @@ export interface HubDataTableProps<T extends { id: string }> {
   emptyDescription?: string
   /** Paginação */
   pageSize?: number
+  pageSizeOptions?: number[]
   /** Contador */
   totalCount?: number
   /** Ação ao clicar na linha da tabela */
@@ -123,7 +124,8 @@ export function HubDataTable<T extends { id: string }>({
   activeFilters,
   emptyMessage = 'Nenhum registro encontrado.',
   emptyDescription,
-  pageSize = 50,
+  pageSize = 10,
+  pageSizeOptions = [10, 25, 50, 100],
   totalCount,
   onRowClick,
   toolbarExtra,
@@ -131,6 +133,12 @@ export function HubDataTable<T extends { id: string }>({
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [page, setPage] = useState(1)
+  const [currentPageSize, setCurrentPageSize] = useState<number>(pageSize || 10)
+
+  // Sincroniza se a prop pageSize mudar
+  useEffect(() => {
+    if (pageSize) setCurrentPageSize(pageSize)
+  }, [pageSize])
 
   // Fecha menu ao clicar fora
   useEffect(() => {
@@ -139,15 +147,38 @@ export function HubDataTable<T extends { id: string }>({
     return () => window.removeEventListener('click', handle)
   }, [])
 
-  // Reset seleção ao mudar dados
+  // Reset seleção ao mudar dados ou tamanho de página
   useEffect(() => {
     setSelectedIds([])
     setPage(1)
-  }, [rows.length])
+  }, [rows.length, currentPageSize])
 
-  // ── Paginação ──
-  const totalPages = Math.ceil(rows.length / pageSize)
-  const paginatedRows = rows.slice((page - 1) * pageSize, page * pageSize)
+  // ── Paginação & Limitador ──
+  const totalPages = Math.max(1, Math.ceil(rows.length / currentPageSize))
+  const startItem = rows.length === 0 ? 0 : (page - 1) * currentPageSize + 1
+  const endItem = Math.min(page * currentPageSize, rows.length)
+  const paginatedRows = rows.slice((page - 1) * currentPageSize, page * currentPageSize)
+
+  // Gerar páginas visíveis com ellipsis inteligente
+  const visiblePages = useMemo(() => {
+    const pages: (number | 'ellipsis')[] = []
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else {
+      pages.push(1)
+      if (page > 3) pages.push('ellipsis')
+
+      const start = Math.max(2, page - 1)
+      const end = Math.min(totalPages - 1, page + 1)
+      for (let i = start; i <= end; i++) {
+        if (!pages.includes(i)) pages.push(i)
+      }
+
+      if (page < totalPages - 2) pages.push('ellipsis')
+      if (!pages.includes(totalPages)) pages.push(totalPages)
+    }
+    return pages
+  }, [page, totalPages])
 
   // ── Seleção ──
   const allSelected = paginatedRows.length > 0 && paginatedRows.every(r => selectedIds.includes(r.id))
@@ -387,49 +418,114 @@ export function HubDataTable<T extends { id: string }>({
           )}
         </div>
 
-        {/* ── Footer / Paginação ── */}
+        {/* ── Limitador & Paginação no Final da Página (Padrão TEKNIX Oficial 1:1 com FLOW) ── */}
         {!loading && rows.length > 0 && (
           <div className="hub-table-footer">
-            <span>
-              {paginatedRows.length < rows.length
-                ? `Mostrando ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, rows.length)} de ${rows.length}`
-                : `${rows.length} ${entityLabel}${rows.length !== 1 ? 's' : ''} no total`
-              }
-            </span>
-            {totalPages > 1 && (
-              <div className="hub-pagination">
-                <button
-                  className="hub-page-btn"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  aria-label="Página anterior"
+            {/* Esquerda: Contador de registros e seletor de limite por página */}
+            <div className="hub-footer-left">
+              <span className="hub-footer-counter">
+                Mostrando <strong className="hub-footer-strong">{startItem}</strong>–<strong className="hub-footer-strong">{endItem}</strong> de <strong className="hub-footer-strong">{rows.length}</strong> {entityLabel}{rows.length !== 1 ? 's' : ''}
+              </span>
+
+              <div className="hub-footer-limiter">
+                <span className="hub-limiter-label">Exibir</span>
+                <select
+                  value={currentPageSize}
+                  onChange={(e) => {
+                    const newSize = Number(e.target.value)
+                    setCurrentPageSize(newSize)
+                    setPage(1)
+                  }}
+                  className="hub-page-size-select"
+                  aria-label="Itens por página"
                 >
-                  ‹
-                </button>
-                {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
-                  const p = i + 1
+                  {pageSizeOptions.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt} por pág.
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Direita: Controles de navegação de páginas */}
+            <div className="hub-pagination">
+              {/* Primeira página */}
+              <button
+                type="button"
+                className="hub-page-btn hub-page-btn-icon"
+                onClick={() => setPage(1)}
+                disabled={page <= 1}
+                title="Primeira página"
+                aria-label="Primeira página"
+              >
+                <ChevronsLeft size={15} />
+              </button>
+
+              {/* Página anterior */}
+              <button
+                type="button"
+                className="hub-page-btn hub-page-btn-text"
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                title="Página anterior"
+                aria-label="Página anterior"
+              >
+                <ChevronLeft size={15} />
+                <span className="hub-page-btn-label">Anterior</span>
+              </button>
+
+              {/* Números das páginas */}
+              <div className="hub-page-numbers">
+                {visiblePages.map((p, idx) => {
+                  if (p === 'ellipsis') {
+                    return (
+                      <span key={`ell-${idx}`} className="hub-page-ellipsis">
+                        …
+                      </span>
+                    )
+                  }
+                  const isCurrent = p === page
                   return (
                     <button
                       key={p}
-                      className={`hub-page-btn${page === p ? ' active' : ''}`}
+                      type="button"
+                      className={`hub-page-btn${isCurrent ? ' active' : ''}`}
                       onClick={() => setPage(p)}
                       aria-label={`Página ${p}`}
-                      aria-current={page === p ? 'page' : undefined}
+                      aria-current={isCurrent ? 'page' : undefined}
                     >
                       {p}
                     </button>
                   )
                 })}
-                <button
-                  className="hub-page-btn"
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                  aria-label="Próxima página"
-                >
-                  ›
-                </button>
               </div>
-            )}
+
+              {/* Próxima página */}
+              <button
+                type="button"
+                className="hub-page-btn hub-page-btn-text"
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                title="Próxima página"
+                aria-label="Próxima página"
+              >
+                <span className="hub-page-btn-label">Próxima</span>
+                <ChevronRight size={15} />
+              </button>
+
+              {/* Última página */}
+              <button
+                type="button"
+                className="hub-page-btn hub-page-btn-icon"
+                onClick={() => setPage(totalPages)}
+                disabled={page >= totalPages}
+                title="Última página"
+                aria-label="Última página"
+              >
+                <ChevronsRight size={15} />
+              </button>
+            </div>
           </div>
         )}
 

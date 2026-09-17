@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { createPage } from '../services/pageBuilder'
@@ -19,9 +19,14 @@ import {
   Eye,
   MoreVertical,
   Edit,
-  Package
+  Package,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight
 } from 'lucide-react'
 import './ProductsList.css'
+import '../components/ui/HubDataTable/HubDataTable.css'
 import { exportToPDF, exportToXLSX } from '../lib/exportTable'
 import DeleteConfirmationModal from '../components/DeleteConfirmationModal'
 
@@ -303,6 +308,9 @@ export default function ProductsList() {
   }
 
   const filterParam = searchParams.get('filter')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [currentPageSize, setCurrentPageSize] = useState(10)
+
   const filteredProducts = products.filter(p => {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
       (p.sku && p.sku.toLowerCase().includes(search.toLowerCase()))
@@ -312,6 +320,35 @@ export default function ProductsList() {
     }
     return true
   })
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, filterParam, currentPageSize])
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / currentPageSize))
+  const startItem = filteredProducts.length === 0 ? 0 : (currentPage - 1) * currentPageSize + 1
+  const endItem = Math.min(currentPage * currentPageSize, filteredProducts.length)
+  const paginatedProducts = filteredProducts.slice((currentPage - 1) * currentPageSize, currentPage * currentPageSize)
+
+  const visiblePages = useMemo(() => {
+    const pages: (number | 'ellipsis')[] = []
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else {
+      pages.push(1)
+      if (currentPage > 3) pages.push('ellipsis')
+
+      const start = Math.max(2, currentPage - 1)
+      const end = Math.min(totalPages - 1, currentPage + 1)
+      for (let i = start; i <= end; i++) {
+        if (!pages.includes(i)) pages.push(i)
+      }
+
+      if (currentPage < totalPages - 2) pages.push('ellipsis')
+      if (!pages.includes(totalPages)) pages.push(totalPages)
+    }
+    return pages
+  }, [currentPage, totalPages])
 
   async function exportProducts(type: 'xlsx' | 'pdf') {
     const rows = filteredProducts.map(product => ({
@@ -451,7 +488,7 @@ export default function ProductsList() {
               Nenhum produto encontrado.
             </div>
           ) : (
-            filteredProducts.map((product, index) => {
+            paginatedProducts.map((product, index) => {
               const storeMeta = Array.isArray((product as any).store_meta) ? (product as any).store_meta[0] : (product as any).store_meta
               const rawPrice = (product as any).site_price ?? storeMeta?.sale_price ?? (product as any).sell_price ?? product.price ?? 0
               const salePrice = Number(rawPrice)
@@ -460,7 +497,7 @@ export default function ProductsList() {
               const imgUrl = (product.images && product.images[0]) || product.image_url || (product as any).main_image || ''
               const isPub = Boolean((product as any).is_site_published ?? storeMeta?.published ?? (product as any).published)
               const isMenuOpen = openMenuId === product.id
-              const isNearBottom = index >= Math.max(0, filteredProducts.length - 2) && filteredProducts.length >= 3
+              const isNearBottom = index >= Math.max(0, paginatedProducts.length - 2) && paginatedProducts.length >= 3
 
               return (
                 <div
@@ -662,13 +699,108 @@ export default function ProductsList() {
           )}
         </div>
 
-        {/* Footer */}
-        <div className="products-footer-info">
-          <span>Mostrando 1-{filteredProducts.length} produtos de {filteredProducts.length}</span>
-          <a href="#" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            Mais informações sobre produtos <ExternalLink size={12} />
-          </a>
-        </div>
+        {/* ── Limitador & Paginação no Final da Página (Padrão TEKNIX Oficial 1:1 com FLOW) ── */}
+        {!loading && filteredProducts.length > 0 && (
+          <div className="hub-table-footer">
+            <div className="hub-footer-left">
+              <span className="hub-footer-counter">
+                Mostrando <strong className="hub-footer-strong">{startItem}</strong>–<strong className="hub-footer-strong">{endItem}</strong> de <strong className="hub-footer-strong">{filteredProducts.length}</strong> produtos
+              </span>
+
+              <div className="hub-footer-limiter">
+                <span className="hub-limiter-label">Exibir</span>
+                <select
+                  value={currentPageSize}
+                  onChange={(e) => {
+                    setCurrentPageSize(Number(e.target.value))
+                    setCurrentPage(1)
+                  }}
+                  className="hub-page-size-select"
+                  aria-label="Itens por página"
+                >
+                  {[10, 25, 50, 100].map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt} por pág.
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="hub-pagination">
+              <button
+                type="button"
+                className="hub-page-btn hub-page-btn-icon"
+                onClick={() => setCurrentPage(1)}
+                disabled={currentPage <= 1}
+                title="Primeira página"
+                aria-label="Primeira página"
+              >
+                <ChevronsLeft size={15} />
+              </button>
+
+              <button
+                type="button"
+                className="hub-page-btn hub-page-btn-text"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage <= 1}
+                title="Página anterior"
+                aria-label="Página anterior"
+              >
+                <ChevronLeft size={15} />
+                <span className="hub-page-btn-label">Anterior</span>
+              </button>
+
+              <div className="hub-page-numbers">
+                {visiblePages.map((p, idx) => {
+                  if (p === 'ellipsis') {
+                    return (
+                      <span key={`ell-${idx}`} className="hub-page-ellipsis">
+                        …
+                      </span>
+                    )
+                  }
+                  const isCurrent = p === currentPage
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`hub-page-btn${isCurrent ? ' active' : ''}`}
+                      onClick={() => setCurrentPage(p)}
+                      aria-label={`Página ${p}`}
+                      aria-current={isCurrent ? 'page' : undefined}
+                    >
+                      {p}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <button
+                type="button"
+                className="hub-page-btn hub-page-btn-text"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                title="Próxima página"
+                aria-label="Próxima página"
+              >
+                <span className="hub-page-btn-label">Próxima</span>
+                <ChevronRight size={15} />
+              </button>
+
+              <button
+                type="button"
+                className="hub-page-btn hub-page-btn-icon"
+                onClick={() => setCurrentPage(totalPages)}
+                disabled={currentPage >= totalPages}
+                title="Última página"
+                aria-label="Última página"
+              >
+                <ChevronsRight size={15} />
+              </button>
+            </div>
+          </div>
+        )}
 
       </div>
 
