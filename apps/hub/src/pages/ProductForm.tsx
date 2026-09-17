@@ -4057,98 +4057,97 @@ export default function ProductForm() {
               </button>
             )}
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {isEditing && (
-                <button
-                  type="button"
-                  onClick={handleOpenVisualEditor}
-                  className="btn-secondary-action"
-                  title="Abrir Apresentação do Produto no Page Builder em Nova Aba"
-                  style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Sparkles size={14} color="#7c3aed" />
-                  <span>Editor Visual</span>
-                </button>
-              )}
-
+            {isEditing && (
               <button
                 type="button"
+                onClick={handleOpenVisualEditor}
                 className="btn-secondary-action"
-                onClick={() => handleSubmit(undefined, false)}
-                disabled={saving}
-                title="Salva no catálogo e marketplaces sem publicar na loja própria"
-                style={{ fontWeight: 600 }}
+                title="Abrir Apresentação do Produto no Page Builder em Nova Aba"
+                style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               >
-                Salvar no Catálogo
+                <Sparkles size={14} color="#7c3aed" />
+                <span className="hidden sm:inline">Editor Visual</span>
               </button>
+            )}
 
-              {currentStep === 1 ? (
-                <button
-                  type="button"
-                  className="btn-primary-action"
-                  onClick={handleNextStep1}
-                  disabled={saving}
-                  style={{
-                    fontWeight: 600,
-                    transition: 'all 0.2s ease',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6
-                  }}
-                  title="Avançar para Estoque e características"
-                >
-                  <span>Próximo</span>
-                  <ArrowRight size={14} />
-                </button>
-              ) : currentStep === 2 ? (
-                <button
-                  type="button"
-                  className="btn-primary-action"
-                  onClick={handleNextStep2}
-                  disabled={saving}
-                  style={{
-                    fontWeight: 600,
-                    transition: 'all 0.2s ease',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6
-                  }}
-                  title="Avançar para Publicação"
-                >
-                  <span>Próximo</span>
-                  <ArrowRight size={14} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-primary-action"
-                  onClick={() => handleSubmit(undefined, true)}
-                  disabled={saving}
-                  style={{
-                    fontWeight: 600,
-                    transition: 'all 0.2s ease',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6
-                  }}
-                  title={form.published ? 'Atualizar publicação na loja oficial TEKNIX' : 'Publicar imediatamente na loja oficial TEKNIX'}
-                >
-                  {saving ? (
-                    <>
-                      <Loader2 size={14} className="spinner-icon" />
-                      <span>Salvando...</span>
-                    </>
-                  ) : form.published ? (
-                    <>
-                      <Check size={14} strokeWidth={2.5} />
-                      <span>Atualizar Publicação</span>
-                    </>
-                  ) : (
-                    <span>Publicar produto</span>
-                  )}
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              className="btn-secondary-action"
+              onClick={() => handleSubmit(undefined, false)}
+              disabled={saving}
+              title="Salva no catálogo e marketplaces sem publicar na loja própria"
+              style={{ fontWeight: 600 }}
+            >
+              <span className="sm:hidden">Salvar</span>
+              <span className="hidden sm:inline">Salvar no Catálogo</span>
+            </button>
+
+            {currentStep === 1 ? (
+              <button
+                type="button"
+                className="btn-primary-action"
+                onClick={handleNextStep1}
+                disabled={saving}
+                style={{
+                  fontWeight: 600,
+                  transition: 'all 0.2s ease',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6
+                }}
+                title="Avançar para Estoque e características"
+              >
+                <span>Próximo</span>
+                <ArrowRight size={14} />
+              </button>
+            ) : currentStep === 2 ? (
+              <button
+                type="button"
+                className="btn-primary-action"
+                onClick={handleNextStep2}
+                disabled={saving}
+                style={{
+                  fontWeight: 600,
+                  transition: 'all 0.2s ease',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6
+                }}
+                title="Avançar para Publicação"
+              >
+                <span>Próximo</span>
+                <ArrowRight size={14} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-primary-action"
+                onClick={() => handleSubmit(undefined, true)}
+                disabled={saving}
+                style={{
+                  fontWeight: 600,
+                  transition: 'all 0.2s ease',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6
+                }}
+                title={form.published ? 'Atualizar publicação na loja oficial TEKNIX' : 'Publicar imediatamente na loja oficial TEKNIX'}
+              >
+                {saving ? (
+                  <>
+                    <Loader2 size={14} className="spinner-icon" />
+                    <span>Salvando...</span>
+                  </>
+                ) : form.published ? (
+                  <>
+                    <Check size={14} strokeWidth={2.5} />
+                    <span>Atualizar Publicação</span>
+                  </>
+                ) : (
+                  <span>Publicar</span>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
