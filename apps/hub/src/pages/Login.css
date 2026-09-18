@@ -16,7 +16,7 @@
   width: 100%;
   flex-direction: column;
   justify-content: space-between;
-  padding: 32px 24px;
+  padding: 32px 40px;
   position: relative;
   min-height: 100vh;
   box-sizing: border-box;
@@ -24,33 +24,59 @@
 
 @media (min-width: 640px) {
   .flow-login-left {
-    padding: 48px;
+    padding: 48px 40px;
   }
 }
 
 @media (min-width: 1024px) {
   .flow-login-left {
     width: 100%;
-    padding: 48px 80px;
+    padding: 48px 40px;
     align-items: center;
   }
 }
 
 @media (min-width: 1280px) {
   .flow-login-left {
-    padding: 48px 110px;
+    padding: 48px 40px;
   }
 }
 
 .flow-login-header-logo {
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
 }
 
 .flow-login-logo {
-  height: 24px;
+  height: 34px;
   width: auto;
-  color: #333333;
+  color: #111111;
+}
+
+.flow-login-system-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  line-height: 1;
+  background: #B5F500;
+  color: #111111;
+  border: 1px solid #a2e000;
+}
+
+.flow-login-system-badge.hub,
+.flow-login-system-badge.flow {
+  background: #B5F500;
+  color: #111111;
+  border: 1px solid #a2e000;
 }
 
 /* Form Container */
@@ -60,23 +86,25 @@
   margin: auto auto;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
 }
 
 .flow-login-titles {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  text-align: left;
+  text-align: center;
+  align-items: center;
 }
 
 .flow-login-title {
-  font-size: 32px;
+  font-size: 27px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #333333;
+  letter-spacing: -0.015em;
+  color: #111111;
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.25;
+  text-align: center;
 }
 
 .flow-login-subtitle {
@@ -152,10 +180,10 @@
   width: 100%;
   border-radius: 12px;
   border: 1px solid #e6e6e6;
-  background: #fcfcfc;
+  background: #f4f4f4;
   padding: 0 16px;
   font-size: 15px;
-  color: #333333;
+  color: #111111;
   outline: none;
   transition: all 0.12s ease;
   box-sizing: border-box;
@@ -163,8 +191,18 @@
 
 .flow-input-field:focus {
   background: #ffffff;
-  border-color: #333333;
-  box-shadow: 0 0 0 2px rgba(51, 51, 51, 0.08);
+  border-color: #111111;
+  box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.08);
+}
+
+.flow-input-field:-webkit-autofill,
+.flow-input-field:-webkit-autofill:hover, 
+.flow-input-field:-webkit-autofill:focus,
+.flow-input-field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0px 1000px #f4f4f4 inset !important;
+  -webkit-text-fill-color: #111111 !important;
+  box-shadow: 0 0 0px 1000px #f4f4f4 inset !important;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 .flow-terms-row {
@@ -220,27 +258,18 @@
   cursor: not-allowed;
 }
 
-.flow-signup-text {
+.flow-restricted-notice {
   text-align: center;
-  font-size: 13px;
-  color: #666666;
+  font-size: 12px;
+  color: #888888;
   margin: 4px 0 0 0;
-}
-
-.flow-signup-link {
-  color: #1f2328;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.flow-signup-link:hover {
-  text-decoration: underline;
+  line-height: 1.4;
 }
 
 .flow-login-footer {
   font-size: 13px;
   color: #999999;
-  text-align: left;
+  text-align: center;
   margin-top: 24px;
 }
 
@@ -335,5 +364,5 @@
 }
 
 @media (max-width: 1023px) {
-  .flow-login-title { font-size: 28px; }
+  .flow-login-title { font-size: 24px; }
 }

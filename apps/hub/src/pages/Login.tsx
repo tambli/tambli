@@ -40,7 +40,7 @@ export default function Login() {
     const result = await signIn(email, password)
 
     if (result.error) {
-      setError(result.error)
+      setError('Acesso não autorizado ou credenciais incorretas. O acesso é restrito a colaboradores cadastrados pelo administrador.')
       setLoading(false)
     } else {
       navigate('/hub')
@@ -51,27 +51,21 @@ export default function Login() {
     <div className="flow-login-page">
       {/* Left Column - Form */}
       <div className="flow-login-left">
-        {/* Logo Header */}
-        <div className="flow-login-header-logo">
-          <TeknixLogo />
-        </div>
-
         {/* Form Container */}
         <div className="flow-login-form-box">
+          {/* Logo Header integrado */}
+          <div className="flow-login-header-logo">
+            <TeknixLogo />
+            <span className="flow-login-system-badge hub">HUB</span>
+          </div>
+
           <div className="flow-login-titles">
             <h1 className="flow-login-title">Acesse sua conta</h1>
           </div>
 
-          {import.meta.env.VITE_DEMO_MODE === 'true' && (
-            <div className="flow-login-demo-notice">
-              <strong>DEMO MODE ATIVO</strong><br />
-              Email: teste@teste.com • Senha: 123456
-            </div>
-          )}
-
           {error && (
             <div className="flow-login-error">
-              Erro: {error}
+              {error}
             </div>
           )}
 
@@ -87,6 +81,7 @@ export default function Login() {
                   placeholder="exemplo@dominio.com"
                   required
                   className="flow-input-field"
+                  autoComplete="off"
                 />
               </div>
 
@@ -103,6 +98,7 @@ export default function Login() {
                   placeholder="••••••••"
                   required
                   className="flow-input-field"
+                  autoComplete="current-password"
                 />
               </div>
             </div>
@@ -118,8 +114,8 @@ export default function Login() {
               {loading ? 'Entrando...' : 'Entrar'}
             </button>
 
-            <p className="flow-signup-text">
-              Não tem uma conta? <a href="#" className="flow-signup-link">Cadastre-se</a>
+            <p className="flow-restricted-notice">
+              Ambiente interno restrito. Novos acessos são concedidos exclusivamente pelo administrador.
             </p>
           </form>
         </div>

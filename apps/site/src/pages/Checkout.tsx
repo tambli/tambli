@@ -674,8 +674,9 @@ interface CardFieldsProps {
   onError: (msg: string) => void
   total: number
   busy: boolean
+  maxInstallments?: number
 }
-function CardFields({ onToken, onError, total, busy }: CardFieldsProps) {
+function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: CardFieldsProps) {
   const [cardNumber, setCardNumber] = useState('')
   const [cardName, setCardName] = useState('')
   const [expiry, setExpiry] = useState('')
@@ -818,7 +819,7 @@ function CardFields({ onToken, onError, total, busy }: CardFieldsProps) {
         <label className="tkn-checkout-wide">
           Parcelas
           <select value={installments} onChange={e => setInstallments(Number(e.target.value))}>
-            {[1, 2, 3, 4, 5, 6, 10, 12].map(n => (
+            {[1, 2, 3, 4, 5, 6, 10, 12].filter(n => n <= (maxInstallments || 12)).map(n => (
               <option key={n} value={n}>
                 {n}x {money(total / n)}{n === 1 ? ' sem juros' : ''}
               </option>
@@ -869,7 +870,13 @@ export default function Checkout() {
   const [loadingCnpj, setLoadingCnpj] = useState(false)
   const [accountName, setAccountName] = useState('')
   const [payment, setPayment] = useState<'pix' | 'credit_card' | 'boleto'>('pix')
-  const [paymentSettings, setPaymentSettings] = useState({ enable_pix: true, enable_credit_card: true, enable_boleto: false })
+  const [paymentSettings, setPaymentSettings] = useState({
+    enable_pix: true,
+    pix_discount_percent: 5,
+    enable_credit_card: true,
+    enable_boleto: false,
+    max_installments: 12
+  })
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null)
   const [couponCode, setCouponCode] = useState('')
   const [couponNotice, setCouponNotice] = useState('')
@@ -888,23 +895,102 @@ export default function Checkout() {
   const [loadingShipping, setLoadingShipping] = useState(false)
   const [showAllShipping, setShowAllShipping] = useState(false)
 
+  // Real-time payment settings sync (Supabase + BroadcastChannel + window focus)
   useEffect(() => {
     let mounted = true
-    void supabase.from('store_payment_settings').select('enable_pix, enable_credit_card, enable_boleto').eq('id', 'default').maybeSingle().then(({ data, error }) => {
-      if (!mounted) return
-      if (error) {
-        console.warn('[checkout] Configurações de pagamento indisponíveis; usando os padrões.', error.message)
-        return
+
+    const loadSettings = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('store_payment_settings')
+          .select('enable_pix, pix_discount_percent, enable_credit_card, enable_boleto, max_installments')
+          .eq('id', 'default')
+          .maybeSingle()
+
+        if (!mounted) return
+        if (error) {
+          console.warn('[checkout] Configurações de pagamento indisponíveis; usando os padrões.', error.message)
+          return
+        }
+        if (data) {
+          setPaymentSettings(current => ({ ...current, ...data }))
+        }
+      } catch (err) {
+        console.warn('[checkout] Erro ao carregar configurações de pagamento:', err)
       }
-      if (data) setPaymentSettings(current => ({ ...current, ...data }))
-    })
-    return () => { mounted = false }
+    }
+
+    loadSettings()
+
+    // 1. Supabase Postgres Realtime
+    const channel = supabase
+      .channel('store_payment_settings_changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'store_payment_settings' },
+        (payload: any) => {
+          if (!mounted) return
+          if (payload.new) {
+            setPaymentSettings(current => ({ ...current, ...payload.new }))
+          }
+        }
+      )
+      .subscribe()
+
+    // 2. Cross-tab / Cross-window sync via BroadcastChannel
+    let bc: BroadcastChannel | null = null
+    try {
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        bc = new BroadcastChannel('tkn_payment_settings_sync')
+        bc.onmessage = (event) => {
+          if (!mounted) return
+          if (event.data?.settings) {
+            setPaymentSettings(current => ({ ...current, ...event.data.settings }))
+          } else {
+            loadSettings()
+          }
+        }
+      }
+    } catch {}
+
+    // 3. Sync on tab focus
+    const onFocus = () => {
+      loadSettings()
+    }
+    window.addEventListener('focus', onFocus)
+
+    return () => {
+      mounted = false
+      supabase.removeChannel(channel)
+      bc?.close()
+      window.removeEventListener('focus', onFocus)
+    }
   }, [])
 
   const availablePayments = [
-    { id: 'pix' as const, name: 'Pix', detail: 'Pagamento instantâneo com QR Code', icon: pixIcon, enabled: paymentSettings.enable_pix },
-    { id: 'credit_card' as const, name: 'Cartão de crédito', detail: 'Parcelamento em até 12x', icon: creditIcon, enabled: paymentSettings.enable_credit_card },
-    { id: 'boleto' as const, name: 'Boleto bancário', detail: 'Vencimento em 3 dias úteis', icon: boletoIcon, enabled: paymentSettings.enable_boleto }
+    {
+      id: 'pix' as const,
+      name: 'Pix',
+      detail: Number(paymentSettings.pix_discount_percent || 0) > 0
+        ? `Pagamento instantâneo com ${paymentSettings.pix_discount_percent}% de desconto à vista`
+        : 'Pagamento instantâneo com QR Code',
+      icon: pixIcon,
+      enabled: paymentSettings.enable_pix
+    },
+    {
+      id: 'credit_card' as const,
+      name: 'Cartão de crédito',
+      detail: `Parcelamento em até ${paymentSettings.max_installments || 12}x`,
+      icon: creditIcon,
+      enabled: paymentSettings.enable_credit_card
+    },
+    {
+      id: 'boleto' as const,
+      name: 'Boleto bancário',
+      detail: 'Vencimento em 3 dias úteis',
+      icon: boletoIcon,
+      enabled: paymentSettings.enable_boleto
+    }
   ].filter(method => method.enabled)
 
   useEffect(() => {
@@ -998,7 +1084,11 @@ export default function Checkout() {
     : totalPrice
 
   const shippingCost = selectedShipping ? Number(selectedShipping.price) : 0
-  const total = Math.max(0, activeTotalPrice + shippingCost - (coupon?.discount || 0))
+  const baseTotal = Math.max(0, activeTotalPrice + shippingCost - (coupon?.discount || 0))
+  const pixDiscountAmount = (payment === 'pix' && Number(paymentSettings.pix_discount_percent || 0) > 0)
+    ? Math.round((activeTotalPrice * (Number(paymentSettings.pix_discount_percent) / 100)) * 100) / 100
+    : 0
+  const total = Math.max(0, baseTotal - pixDiscountAmount)
 
   useEffect(() => {
     const currentCep = editingAddress ? draft.zipCode : address.zipCode
@@ -1545,6 +1635,7 @@ export default function Checkout() {
                   onError={handleCardError}
                   total={total}
                   busy={busy}
+                  maxInstallments={paymentSettings.max_installments || 12}
                 />
               )}
             </section>
@@ -1576,7 +1667,18 @@ export default function Checkout() {
           <Editable as="aside" widgetId="checkout-summary" label="Resumo da compra" widgetType="container" editorKind="container" renderContent={false} className="tkn-checkout-summary" aria-label="Resumo da compra">
             <Editable as="h2" widgetId="checkout-24">Resumo da compra</Editable>
             <button className="tkn-checkout-coupon" type="button" onClick={() => { setCouponNotice(''); setCouponOpen(true) }}><Ticket size={16} /> {coupon ? `Cupom ${coupon.code}` : 'Inserir código do cupom'}</button>
-            <dl><div><dt>Produtos</dt><dd>{money(activeTotalPrice)}</dd></div><div><dt>Frete</dt><dd>{money(shippingCost)}</dd></div>{coupon && <div><dt>Desconto</dt><dd>- {money(coupon.discount)}</dd></div>}<div className="tkn-checkout-total"><dt><button type="button" onClick={() => setSummaryOpen(true)}>Total <ChevronUp size={14} /></button></dt><dd>{money(total)}</dd></div></dl>
+            <dl>
+              <div><dt>Produtos</dt><dd>{money(activeTotalPrice)}</dd></div>
+              <div><dt>Frete</dt><dd>{money(shippingCost)}</dd></div>
+              {coupon && <div><dt>Desconto cupom</dt><dd>- {money(coupon.discount)}</dd></div>}
+              {pixDiscountAmount > 0 && (
+                <div style={{ color: '#059669', fontWeight: 600 }}>
+                  <dt>Desconto Pix ({paymentSettings.pix_discount_percent}%)</dt>
+                  <dd>- {money(pixDiscountAmount)}</dd>
+                </div>
+              )}
+              <div className="tkn-checkout-total"><dt><button type="button" onClick={() => setSummaryOpen(true)}>Total <ChevronUp size={14} /></button></dt><dd>{money(total)}</dd></div>
+            </dl>
             {error && <Editable content={{}} as="p" widgetId="checkout-25" role="alert" className="tkn-checkout-error">{error}</Editable>}
             <button className="tkn-checkout-primary" type="submit" disabled={busy || loading || !availablePayments.length}>
               {busy ? (
@@ -1614,7 +1716,7 @@ export default function Checkout() {
       </Editable>
       </EditableFlow>
     </main>
-    {summaryOpen && <div className="tkn-checkout-overlay andes-bottom-sheet__overlay" role="dialog" aria-modal="true" aria-label="Resumo da compra"><Editable as="section" widgetId="checkout-27" className="tkn-checkout-sheet tkn-checkout-full-summary"><button className="tkn-checkout-close" type="button" onClick={() => setSummaryOpen(false)} aria-label="Fechar resumo"><X size={20} /></button><Editable as="h2" widgetId="checkout-28">Resumo da compra</Editable><dl><div><dt>Produtos</dt><dd>{money(activeTotalPrice)}</dd></div>{coupon && <div className="tkn-summary-discount"><dt>Desconto do produto</dt><dd>- {money(coupon.discount)}</dd></div>}<div><dt>Frete</dt><dd>{money(shippingCost)}</dd></div></dl><button className="tkn-sheet-coupon" type="button" onClick={() => { setSummaryOpen(false); setCouponOpen(true) }}><Ticket size={16} /> Inserir código do cupom</button><dl><div><dt>Subtotal</dt><dd>{money(total)}</dd></div><div><dt>Você pagará</dt><dd>{money(total)}<small>{payment === 'pix' ? 'Pix' : payment === 'boleto' ? 'Boleto' : 'Cartão de crédito'}</small></dd></div><div className="tkn-checkout-total"><dt>Total</dt><dd>{money(total)}</dd></div></dl><button className="tkn-checkout-primary" type="submit" form="tkn-checkout-form">Comprar agora</button></Editable></div>}
+    {summaryOpen && <div className="tkn-checkout-overlay andes-bottom-sheet__overlay" role="dialog" aria-modal="true" aria-label="Resumo da compra"><Editable as="section" widgetId="checkout-27" className="tkn-checkout-sheet tkn-checkout-full-summary"><button className="tkn-checkout-close" type="button" onClick={() => setSummaryOpen(false)} aria-label="Fechar resumo"><X size={20} /></button><Editable as="h2" widgetId="checkout-28">Resumo da compra</Editable><dl><div><dt>Produtos</dt><dd>{money(activeTotalPrice)}</dd></div>{coupon && <div className="tkn-summary-discount"><dt>Desconto do produto</dt><dd>- {money(coupon.discount)}</dd></div>}{pixDiscountAmount > 0 && <div className="tkn-summary-discount" style={{ color: '#059669' }}><dt>Desconto Pix ({paymentSettings.pix_discount_percent}%)</dt><dd>- {money(pixDiscountAmount)}</dd></div>}<div><dt>Frete</dt><dd>{money(shippingCost)}</dd></div></dl><button className="tkn-sheet-coupon" type="button" onClick={() => { setSummaryOpen(false); setCouponOpen(true) }}><Ticket size={16} /> Inserir código do cupom</button><dl><div><dt>Subtotal</dt><dd>{money(total)}</dd></div><div><dt>Você pagará</dt><dd>{money(total)}<small>{payment === 'pix' ? 'Pix' : payment === 'boleto' ? 'Boleto' : 'Cartão de crédito'}</small></dd></div><div className="tkn-checkout-total"><dt>Total</dt><dd>{money(total)}</dd></div></dl><button className="tkn-checkout-primary" type="submit" form="tkn-checkout-form">Comprar agora</button></Editable></div>}
     {couponOpen && <div className="tkn-checkout-overlay andes-bottom-sheet__overlay" role="dialog" aria-modal="true" aria-label="Cupons"><Editable content={{}} as="section" widgetId="checkout-29" className="tkn-checkout-sheet tkn-checkout-coupon-sheet"><button className="tkn-checkout-close" type="button" onClick={() => setCouponOpen(false)} aria-label="Fechar cupons"><X size={20} /></button><Editable as="h2" widgetId="checkout-30">Cupons</Editable><Editable as="p" widgetId="checkout-31">Insira um código cadastrado para aplicá-lo a esta compra.</Editable><div className="tkn-checkout-coupon-form"><input autoFocus value={couponCode} placeholder="Insira seu código aqui" onChange={e => setCouponCode(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void applyCoupon() }} /><button type="button" onClick={() => void applyCoupon()}>Inserir</button></div>{couponNotice && <Editable content={{}} as="p" widgetId="checkout-32" className="tkn-checkout-coupon-notice" role="status">{couponNotice}</Editable>}</Editable></div>}
     <Editable as="footer" widgetId="checkout-footer" label="Rodapé do checkout" widgetType="container" editorKind="container" renderContent={false} className="tkn-checkout-footer"><div className="tkn-checkout-shell"><a href={storeUrl('/ajuda')}>Contato e atendimento</a><a href={storeUrl('/sacola')}>Minha sacola</a><span>TEKNIX · Todos os direitos reservados.</span></div></Editable>
   </div>

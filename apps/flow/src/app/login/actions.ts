@@ -13,12 +13,7 @@ export async function login(formData: FormData) {
   const { error } = await supabase.auth.signInWithPassword({ email, password })
 
   if (error) {
-    let message = error.message
-    if (message === 'Invalid login credentials') {
-      message = 'E-mail ou senha incorretos'
-    } else {
-      message = 'Erro ao realizar login. Verifique seus dados.'
-    }
+    const message = 'Acesso não autorizado ou credenciais incorretas. O acesso é restrito a colaboradores cadastrados pelo administrador.'
     redirect(`/login?error=${encodeURIComponent(message)}`)
   }
 

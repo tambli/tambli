@@ -6,17 +6,19 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Activity, ShieldCheck, RefreshCw, Key, ExternalLink,
+  Activity, ShieldCheck, RefreshCw, ExternalLink,
   CheckCircle2, AlertTriangle, XCircle, Clock, Zap, Play,
-  Search, ArrowRight, Check, Settings, Radio, Plus
+  Search, ChevronLeft, Check, Settings
 } from 'lucide-react'
 import { IntegrationStorage } from '../services/integrations/storage'
 import { IntegrationConfig, IntegrationLog, IntegrationCategory, IntegrationStatus } from '../services/integrations/types'
+import { supabase } from '../lib/supabase'
 import { MercadoPagoService } from '../services/integrations/MercadoPagoService'
 import { FocusNfeService } from '../services/integrations/FocusNfeService'
 import { MelhorEnvioService } from '../services/integrations/MelhorEnvioService'
 import { WebhookEngine } from '../services/integrations/WebhookEngine'
 import { IntegrationLogoRenderer } from '../components/IntegrationLogos'
+import { IntegrationsNavHeader } from '../components/IntegrationsNavHeader'
 import './IntegrationsHub.css'
 
 const INTEGRATION_DOCS: Record<string, { url: string; label: string }> = {
@@ -86,17 +88,55 @@ export default function IntegrationsHub() {
     loadData(true)
 
     // Atualização silenciosa: mantém os status sincronizados sem trocar a tela
-    const refreshInterval = window.setInterval(() => loadData(false), 60_000)
+    const refreshInterval = window.setInterval(() => loadData(false), 30_000)
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') loadData(false)
     }
+    const handleFocus = () => loadData(false)
 
+    window.addEventListener('focus', handleFocus)
     document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    // Supabase realtime channel para integration_configs
+    const sub = supabase
+      .channel('integration_configs_live_hub')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'integration_configs' }, () => {
+        loadData(false)
+      })
+      .subscribe()
+
+    // Sincronização cruzada entre telas (IntegrationsAdd, IntegrationsApiHub, PaymentCheckoutPage)
+    const handleIntegrationUpdate = () => loadData(false)
+    window.addEventListener('teknix_integrations_updated', handleIntegrationUpdate)
+
+    let bc: BroadcastChannel | null = null
+    try {
+      if ('BroadcastChannel' in window) {
+        bc = new BroadcastChannel('teknix_integrations_sync')
+        bc.onmessage = () => loadData(false)
+      }
+    } catch {}
+
     return () => {
       window.clearInterval(refreshInterval)
+      window.removeEventListener('focus', handleFocus)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('teknix_integrations_updated', handleIntegrationUpdate)
+      bc?.close()
+      supabase.removeChannel(sub)
     }
   }, [])
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const focusId = params.get('focus')
+    if (focusId && configs.length > 0) {
+      const match = configs.find(c => c.id === focusId)
+      if (match) {
+        setEditingConfig(match)
+      }
+    }
+  }, [configs])
 
   async function loadData(showLoading = false) {
     if (showLoading) setLoading(true)
@@ -256,37 +296,40 @@ export default function IntegrationsHub() {
   }
 
   return (
-    <div className="integrations-container">
-      
+    <div className="integrations-page-shell">
+      {/* Navegação Síncrona do Ecossistema — fora da seção de conteúdo */}
+      <div className="integrations-container">
+
       {/* Header */}
       <div className="page-header">
-        <div className="header-info">
-          <h1 className="header-title">Integrações & Ecossistema</h1>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <span className="security-badge-pill">
-              <ShieldCheck size={13} color="#16a34a" /> Credenciais protegidas via Supabase RLS
-            </span>
-            <span className="security-badge-pill">
-              <Radio size={13} color="#0071e3" /> Sincronização multicanal em tempo real
-            </span>
-          </div>
+        <div className="title-with-back">
+          <button
+            type="button"
+            className="btn-back-to-settings"
+            onClick={() => navigate('/hub')}
+            title="Voltar para o Painel"
+            aria-label="Voltar para o Painel"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <h1 className="header-title" style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#111827' }}>
+            Integrações
+          </h1>
         </div>
-        <div className="header-actions">
-          <button
-            className="btn btn-secondary"
-            onClick={handleHealthCheckAll}
-            disabled={syncingAll}
-          >
-            <RefreshCw size={15} className={syncingAll ? 'spin-icon' : ''} />
-            {syncingAll ? 'Testando Conexões...' : 'Testar Todas as APIs'}
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={() => navigate('/hub/integracoes/add')}
-          >
-            <Plus size={16} />
-            Adicionar Integração
-          </button>
+        <div className="header-actions-wrapper">
+          <div className="header-actions">
+            <button
+              type="button"
+              className="btn-circle"
+              onClick={handleHealthCheckAll}
+              disabled={syncingAll}
+              title={syncingAll ? 'Testando conexões...' : 'Testar Todas as Conexões'}
+              aria-label="Testar Todas as Conexões"
+            >
+              <RefreshCw size={16} className={syncingAll ? 'spin-icon' : ''} />
+            </button>
+          </div>
+          <IntegrationsNavHeader activeTab="overview" connectedCount={countConnected + countSandbox} />
         </div>
       </div>
 
@@ -469,19 +512,33 @@ export default function IntegrationsHub() {
                 </div>
               )}
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setEditingConfig(null)}>
-                  Cancelar
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => handleTestConnection(editingConfig)}
+                  disabled={testingId === editingConfig.id}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <Zap size={14} color="#f59e0b" />
+                  {testingId === editingConfig.id ? 'Testando...' : 'Testar Conexão'}
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  Salvar Credenciais
-                </button>
+
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <button type="button" className="btn btn-secondary" onClick={() => setEditingConfig(null)}>
+                    Cancelar
+                  </button>
+                  <button type="submit" className="btn btn-primary">
+                    Salvar Credenciais
+                  </button>
+                </div>
               </div>
             </form>
           </div>
         </div>
       )}
 
+      </div>
     </div>
   )
 }

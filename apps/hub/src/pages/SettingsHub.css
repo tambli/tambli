@@ -112,10 +112,11 @@
 
 /* Settings Content Area */
 .settings-content-area {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
-  max-width: 1080px;
+  max-width: none;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .settings-content-wrapper {
@@ -831,4 +832,3 @@
   align-items: center;
   gap: 6px;
 }
-

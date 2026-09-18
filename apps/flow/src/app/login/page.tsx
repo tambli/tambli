@@ -1,8 +1,9 @@
 import { login } from './actions'
 import Link from 'next/link'
+import './Login.css'
 
 const TeknixLogo = () => (
-  <svg id="Camada_2" data-name="Camada 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113.98 26.81" className="h-6 w-auto text-[#333]">
+  <svg id="Camada_2" data-name="Camada 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 113.98 26.81" className="flow-login-logo">
     <g id="Camada_1-2" data-name="Camada 1">
       <g fill="currentColor">
         <polygon points="56.95 26.15 52.21 26.19 49.52 22.34 46.09 17.51 43.48 20.03 43.46 26.2 39.44 26.2 39.44 .97 43.47 .96 43.46 8.58 43.48 15.21 51.4 7.36 56.59 7.39 48.85 14.95 56.95 26.15"/>
@@ -26,50 +27,46 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const params = await searchParams
 
   return (
-    <div className="flex min-h-screen w-full bg-white font-sans">
+    <div className="flow-login-page">
       {/* Left Column - Form */}
-      <div className="flex w-full flex-col justify-between px-6 py-8 sm:px-12 sm:py-12 lg:w-1/2 lg:px-24 xl:px-32 relative min-h-screen">
-        {/* Logo */}
-        <div className="flex items-center">
-          <TeknixLogo />
-        </div>
-
+      <div className="flow-login-left">
         {/* Form Container */}
-        <div className="w-full max-w-[400px] mx-auto my-auto space-y-8">
-          <div className="space-y-3 text-center lg:text-left">
-            <h1 className="text-[32px] font-semibold tracking-tight text-[#333]">
-              Acesse sua conta
-            </h1>
-            <p className="text-[15px] text-[#666]">
-              Entre com suas credenciais para acessar o painel.
-            </p>
+        <div className="flow-login-form-box">
+          {/* Logo Header integrado */}
+          <div className="flow-login-header-logo">
+            <TeknixLogo />
+            <span className="flow-login-system-badge flow">FLOW</span>
+          </div>
+
+          <div className="flow-login-titles">
+            <h1 className="flow-login-title">Acesse sua conta</h1>
           </div>
 
           {params?.error && (
-            <div className="p-4 text-sm font-medium text-[#f23d4f] bg-[#fff0f1] border border-[#ffcdd2] rounded-xl">
-              {params.error}
+            <div className="flow-login-error">
+              Erro: {params.error}
             </div>
           )}
 
-          <form action={login} className="space-y-5">
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label htmlFor="email" className="block text-[#333] font-medium text-[13px]">Email</label>
+          <form action={login} className="flow-login-form">
+            <div className="flow-form-fields">
+              <div className="flow-form-group">
+                <label htmlFor="email" className="flow-form-label">Email</label>
                 <input
                   id="email"
                   name="email"
                   type="email"
                   placeholder="exemplo@dominio.com"
                   required
-                  className="h-[46px] w-full rounded-xl border border-[#e6e6e6] bg-[#fcfcfc] px-4 text-[15px] outline-none focus:border-[#333] focus:bg-white transition-colors placeholder:text-[#999]"
+                  className="flow-input-field"
+                  autoComplete="off"
                 />
               </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="password" className="text-[#333] font-medium text-[13px]">Senha</label>
-                  <Link href="#" className="text-[13px] text-[#999] hover:text-[#333] transition-colors">
-                    Esqueceu a senha?
-                  </Link>
+
+              <div className="flow-form-group">
+                <div className="flow-label-row">
+                  <label htmlFor="password" className="flow-form-label">Senha</label>
+                  <a href="#" className="flow-forgot-link">Esqueceu a senha?</a>
                 </div>
                 <input
                   id="password"
@@ -77,50 +74,33 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                   type="password"
                   placeholder="••••••••"
                   required
-                  className="h-[46px] w-full rounded-xl border border-[#e6e6e6] bg-[#fcfcfc] px-4 text-[15px] tracking-widest outline-none focus:border-[#333] focus:bg-white transition-colors placeholder:tracking-normal placeholder:text-[#999]"
+                  className="flow-input-field"
+                  autoComplete="current-password"
                 />
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 pt-1 pb-3">
-              <input
-                type="checkbox"
-                id="terms"
-                defaultChecked
-                className="mt-1 h-4 w-4 rounded border-gray-300 accent-[#333]"
-              />
-              <label htmlFor="terms" className="text-[13px] text-[#666] leading-snug">
-                Eu concordo com os{' '}
-                <Link href="#" className="text-[#333] underline hover:no-underline">Termos e Condições</Link>
-                {' '}e a{' '}
-                <Link href="#" className="text-[#333] underline hover:no-underline">Política de Privacidade</Link>.
+            <div className="flow-terms-row">
+              <input type="checkbox" id="terms" defaultChecked className="flow-checkbox" />
+              <label htmlFor="terms" className="flow-terms-label">
+                Eu concordo com os <a href="#" className="flow-terms-link">Termos e Condições</a> e a <a href="#" className="flow-terms-link">Política de Privacidade</a>.
               </label>
             </div>
 
-            <button
-              type="submit"
-              className="w-full h-[48px] bg-[#333] hover:bg-black text-white font-medium rounded-full text-[15px] transition-colors shadow-sm cursor-pointer"
-            >
+            <button type="submit" className="flow-login-submit-btn">
               Entrar
             </button>
 
-            <p className="text-center text-[13px] text-[#666] pt-2">
-              Não tem uma conta?{' '}
-              <Link href="#" className="text-[#1f2328] hover:underline font-medium">Cadastre-se</Link>
+            <p className="flow-restricted-notice">
+              Ambiente interno restrito. Novos acessos são concedidos exclusivamente pelo administrador.
             </p>
           </form>
         </div>
 
         {/* Footer */}
-        <div className="text-[13px] text-[#999] text-center lg:text-left mt-8">
+        <div className="flow-login-footer">
           © {new Date().getFullYear()} TEKNIX. Todos os direitos reservados.
         </div>
-      </div>
-
-      {/* Right Column - Dark with grid + lime glow */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-[#1a1a1a] via-[#2a2a2a] to-[#000000]">
-        {/* Grid pattern */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
       </div>
     </div>
   )

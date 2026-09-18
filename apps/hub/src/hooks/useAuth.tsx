@@ -23,16 +23,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (session?.user) {
         setUser(session.user)
         setLoading(false)
-      } else if (import.meta.env.VITE_DEMO_MODE === 'true' || localStorage.getItem('demo_user_active') === 'true') {
-        // Automatically establish real Supabase session for demo user
-        const { data: signInData, error } = await supabase.auth.signInWithPassword({
-          email: 'teste@teste.com',
-          password: '123456'
-        })
-        if (!error && signInData.user) {
-          setUser(signInData.user)
-        }
-        setLoading(false)
       } else {
         setUser(null)
         setLoading(false)

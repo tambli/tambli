@@ -1,0 +1,353 @@
+/* ============================================================
+   TEKNIX HUB — SUBNAV COM ÍCONES BOLINHA ALINHADOS À DIREITA
+   Design Oficial Apple / HUB — Clean, Minimalista e Funcional
+   ============================================================ */
+
+.tkn-integrations-subnav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 32px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  gap: 12px;
+}
+
+.tkn-integrations-nav-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+  justify-content: flex-end;
+}
+
+/* ── Título com Botão Voltar Padrão HUB (36x36 com ChevronLeft 20) ── */
+.title-with-back {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  align-self: flex-start !important;
+  margin-left: 0 !important;
+  margin-right: auto !important;
+  text-align: left !important;
+  gap: 12px;
+}
+
+.btn-back-to-settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--tk-color-border, #e5e7eb);
+  background: #ffffff;
+  color: var(--tk-color-text-secondary, #4b5563);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.btn-back-to-settings:hover {
+  background: var(--tk-color-surface-hover, #f3f4f6);
+  color: var(--tk-color-text-primary, #000000);
+  border-color: #d1d5db;
+  transform: translateX(-1px);
+}
+
+/* ── Container Unificado de Ações & Navegação (Desktop & Mobile) ── */
+.header-actions-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.header-actions-wrapper .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.header-actions-wrapper .tkn-integrations-nav-row {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  width: auto;
+  flex-shrink: 0;
+}
+
+/* Divisor sutil entre os botões da página e os ícones bolinha no Desktop */
+.header-actions-wrapper .tkn-integrations-nav-row::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+  height: 24px;
+  background-color: #e5e7eb;
+  margin-right: 6px;
+  margin-left: 2px;
+}
+
+.tkn-integrations-nav-row .tkn-integrations-subnav-bar {
+  flex: 1 1 auto;
+  margin-bottom: 0;
+}
+
+/* ── Lado Esquerdo: Identificação ── */
+.tkn-subnav-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tkn-subnav-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 9999px;
+}
+
+.tkn-subnav-current-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+  letter-spacing: -0.01em;
+}
+
+/* ── Lado Direito: Grupo de Ícones Bolinha ── */
+.tkn-subnav-circles-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: 0;
+}
+
+/* Botão em formato de Bolinha (Navegação & Ações) */
+.tkn-circle-nav-btn,
+.header-actions .btn-circle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #4b5563;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  padding: 0;
+  flex-shrink: 0;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.tkn-circle-nav-btn:hover,
+.header-actions .btn-circle:hover:not(:disabled) {
+  background: #f8fafc;
+  color: #111827;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.header-actions .btn-circle:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Estado Ativo Padrão (Bolinhas Selecionadas - Preto elegante) */
+.tkn-circle-nav-btn.is-active {
+  background: #111827;
+  color: #ffffff;
+  border-color: #111827;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+}
+
+.tkn-circle-nav-btn.is-active:hover {
+  background: #000000;
+  border-color: #000000;
+}
+
+/* Somente o botão de Adicionar (+) fica SEMPRE azul (só ele, ativo ou inativo) */
+.tkn-circle-nav-btn.tkn-circle-nav-btn-add,
+.tkn-circle-nav-btn[aria-label="Adicionar Integração"] {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3) !important;
+}
+
+.tkn-circle-nav-btn.tkn-circle-nav-btn-add:hover,
+.tkn-circle-nav-btn[aria-label="Adicionar Integração"]:hover {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.4) !important;
+  transform: translateY(-1px);
+}
+
+.tkn-circle-nav-btn.tkn-circle-nav-btn-add:active,
+.tkn-circle-nav-btn[aria-label="Adicionar Integração"]:active {
+  transform: translateY(0);
+}
+
+/* Botão Primário Redondo (Ex: Salvar / Adicionar) */
+.header-actions .btn-circle.is-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.25);
+}
+
+.header-actions .btn-circle.is-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.header-actions .btn-circle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* ── Badge Contador em Bolinha Verde ── */
+.tkn-circle-counter-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 9999px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  line-height: 1;
+}
+
+/* ── Ponto indicador de status ativo (Gateway) ── */
+.tkn-circle-status-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #16a34a;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* ── Responsivo / Mobile (Celular e Tablet) ── */
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 16px !important;
+    padding-bottom: 18px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .title-with-back {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    align-self: flex-start !important;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+    margin-bottom: 14px !important;
+    text-align: left !important;
+    width: auto !important;
+  }
+
+  .header-actions-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-left: 0;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .header-actions-wrapper .header-actions {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .header-actions-wrapper .tkn-integrations-nav-row {
+    order: 2;
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0 0 auto;
+    width: auto;
+  }
+
+  .header-actions-wrapper .tkn-integrations-nav-row::before {
+    display: none;
+  }
+
+  .header-actions-wrapper .tkn-subnav-circles-group {
+    justify-content: flex-end;
+    width: auto;
+    gap: 6px;
+  }
+
+  .tkn-circle-nav-btn,
+  .header-actions-wrapper .header-actions .btn-circle {
+    width: 36px;
+    height: 36px;
+  }
+
+  .header-actions-wrapper .header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12px;
+    box-sizing: border-box;
+  }
+
+  .header-actions-wrapper .header-actions .security-badge-pill {
+    width: auto;
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+
+  .tkn-subnav-current-title {
+    display: none;
+  }
+}

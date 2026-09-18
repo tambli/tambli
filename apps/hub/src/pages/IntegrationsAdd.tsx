@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, Search, Key, ExternalLink, ShieldCheck,
-  Activity, CheckCircle2, Sparkles, Filter
+  CheckCircle2, Sparkles, Filter
 } from 'lucide-react'
 import { IntegrationStorage } from '../services/integrations/storage'
 import { IntegrationConfig, IntegrationCategory, IntegrationProviderId } from '../services/integrations/types'
@@ -15,6 +15,7 @@ import { MercadoPagoService } from '../services/integrations/MercadoPagoService'
 import { FocusNfeService } from '../services/integrations/FocusNfeService'
 import { MelhorEnvioService } from '../services/integrations/MelhorEnvioService'
 import { IntegrationLogoRenderer } from '../components/IntegrationLogos'
+import { IntegrationsNavHeader } from '../components/IntegrationsNavHeader'
 import './IntegrationsHub.css'
 
 interface AvailableIntegration {
@@ -229,6 +230,24 @@ export default function IntegrationsAdd() {
 
   useEffect(() => {
     loadExisting()
+
+    const handleIntegrationUpdate = () => loadExisting()
+    window.addEventListener('teknix_integrations_updated', handleIntegrationUpdate)
+    window.addEventListener('focus', handleIntegrationUpdate)
+
+    let bc: BroadcastChannel | null = null
+    try {
+      if ('BroadcastChannel' in window) {
+        bc = new BroadcastChannel('teknix_integrations_sync')
+        bc.onmessage = () => loadExisting()
+      }
+    } catch {}
+
+    return () => {
+      window.removeEventListener('teknix_integrations_updated', handleIntegrationUpdate)
+      window.removeEventListener('focus', handleIntegrationUpdate)
+      bc?.close()
+    }
   }, [])
 
   async function loadExisting() {
@@ -299,7 +318,7 @@ export default function IntegrationsAdd() {
 
       setFeedback('✓ Integração configurada com sucesso! Redirecionando para as integrações ativas...')
 
-      // Redireciona para http://localhost:5174/hub/integracoes conforme solicitado
+      // Redireciona para /hub/integracoes conforme solicitado
       setTimeout(() => {
         setSaving(false)
         setEditingItem(null)
@@ -322,6 +341,17 @@ export default function IntegrationsAdd() {
         status: nextStatus,
         enabled: true
       })
+      setExistingConfigs(prev => ({
+        ...prev,
+        [item.id]: {
+          id: item.id,
+          name: item.name,
+          category: item.category,
+          environment: item.defaultEnv,
+          status: nextStatus,
+          enabled: true
+        }
+      }))
       navigate('/hub/integracoes')
     } catch (err: any) {
       alert(`Falha ao conectar ${item.name}: ${err.message}`)
@@ -337,9 +367,11 @@ export default function IntegrationsAdd() {
     })
 
   return (
-    <div className="integrations-container">
-      
-      {/* Header com Seta de Voltar no Canto Esquerdo */}
+    <div className="integrations-page-shell">
+      {/* Navegação Síncrona do Ecossistema — fora da seção de conteúdo */}
+      <div className="integrations-container">
+
+      {/* Header com Seta de Voltar no Canto Esquerdo e Ações Rápidas */}
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div className="title-with-back">
           <button
@@ -350,12 +382,18 @@ export default function IntegrationsAdd() {
           >
             <ChevronLeft size={20} />
           </button>
+          <h1 className="header-title" style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#111827' }}>
+            Catálogo de Integrações
+          </h1>
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
-          <span className="security-badge-pill">
-            <ShieldCheck size={13} color="#16a34a" /> Criptografia de Ponta a Ponta
-          </span>
+        <div className="header-actions-wrapper">
+          <div className="header-actions">
+            <span className="security-badge-pill">
+              <ShieldCheck size={13} color="#16a34a" /> Criptografia de Ponta a Ponta
+            </span>
+          </div>
+          <IntegrationsNavHeader activeTab="add" />
         </div>
       </div>
 
@@ -377,7 +415,7 @@ export default function IntegrationsAdd() {
           <Search size={14} color="#9ca3af" />
           <input
             type="text"
-            className="integrations-search-input"
+            className="integrations-search-input raw-input"
             placeholder="Buscar serviço ou canal..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -662,6 +700,7 @@ export default function IntegrationsAdd() {
         </div>
       )}
 
+      </div>
     </div>
   )
 }

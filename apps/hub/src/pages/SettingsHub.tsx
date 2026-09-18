@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  CreditCard, Truck, MapPin, FileText, Phone, MessageSquare, Mail,
+  Truck, MapPin, FileText, Phone, MessageSquare, Mail,
   ShoppingCart, Users, Globe, Code, Shuffle, Edit3, ChevronLeft, Save, ShieldCheck,
   Eye, EyeOff, Check, Sparkles
 } from 'lucide-react'
 import CollaboratorsPermissionsTab from '../components/CollaboratorsPermissionsTab'
-import PaymentMethods from './PaymentMethods'
 import ShippingSettings from './ShippingSettings'
 import FiscalSettings from './FiscalSettings'
 import { notifyHub } from '../lib/hubNotifications'
@@ -34,13 +33,18 @@ export default function SettingsHub() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
-  const [activeSection, setActiveSection] = useState(tabParam || 'contact')
+  const initialSection = tabParam === 'fiscal' ? 'nfe' : (tabParam || 'contact')
+  const [activeSection, setActiveSection] = useState(initialSection)
   const [saving, setSaving] = useState(false)
   const [previewSimulatedPage, setPreviewSimulatedPage] = useState<'home' | 'products' | 'categories' | 'cart' | 'checkout' | 'institutional'>('home')
   const [previewPopupOpen, setPreviewPopupOpen] = useState(true)
 
   useEffect(() => {
     const tab = searchParams.get('tab')
+    if (tab?.startsWith('payments')) {
+      navigate('/hub/pagamentos', { replace: true })
+      return
+    }
     if (tab) {
       if (tab === 'fiscal') setActiveSection('nfe')
       else setActiveSection(tab)
@@ -140,12 +144,6 @@ export default function SettingsHub() {
         {/* Pagamentos e Envios */}
         <div className="settings-group">
           <div className="settings-group-title">Pagamentos e envios</div>
-          <button
-            className={`settings-nav-item ${activeSection === 'payments' ? 'active' : ''}`}
-            onClick={() => handleSelectSection('payments')}
-          >
-            <CreditCard size={16} /> Meios de pagamento
-          </button>
           <button
             className={`settings-nav-item ${activeSection === 'shipping' ? 'active' : ''}`}
             onClick={() => handleSelectSection('shipping')}
@@ -268,11 +266,6 @@ export default function SettingsHub() {
       <main className="settings-content-area">
         <div className="settings-content-wrapper">
           
-          {/* Meios de Pagamento */}
-          {activeSection === 'payments' && (
-            <PaymentMethods embedded />
-          )}
-
           {/* Meios de Envio */}
           {activeSection === 'shipping' && (
             <ShippingSettings embedded />

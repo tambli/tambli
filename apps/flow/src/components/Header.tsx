@@ -702,6 +702,24 @@ function HeaderActions({
                   <Shield size={17} className="modern-item-icon" />
                   <span>Segurança da conta</span>
                 </Link>
+
+                <div className="modern-menu-divider" />
+
+                <button
+                  type="button"
+                  className="modern-user-item modern-user-logout"
+                  onClick={async () => {
+                    setUserOpen(false)
+                    try {
+                      const supabase = createClient()
+                      await supabase.auth.signOut()
+                    } catch {}
+                    window.location.href = 'http://localhost:5174/login'
+                  }}
+                >
+                  <LogOut size={17} className="modern-item-icon" />
+                  <span>Sair</span>
+                </button>
               </div>
             </div>
           </div>

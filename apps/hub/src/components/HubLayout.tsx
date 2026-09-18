@@ -83,7 +83,9 @@ function HubLayoutContent() {
   const isDetailPageWithBack = 
     (location.pathname.startsWith('/hub/produtos/') && location.pathname !== '/hub/produtos') ||
     (location.pathname.startsWith('/hub/pedidos/') && location.pathname !== '/hub/pedidos') ||
-    (location.pathname.startsWith('/hub/clientes/') && location.pathname !== '/hub/clientes')
+    (location.pathname.startsWith('/hub/clientes/') && location.pathname !== '/hub/clientes') ||
+    location.pathname.startsWith('/hub/integracoes') ||
+    location.pathname.startsWith('/hub/pagamentos')
 
   // Fechar popup de notificações e usuário ao clicar fora, apertar Esc ou voltar no celular
   useEffect(() => {
@@ -310,6 +312,7 @@ function HubLayoutContent() {
       section: 'Financeiro',
       items: [
         { icon: 'dollar', label: 'Financeiro', path: '/hub/financeiro', perm: 'finance.view' },
+        { icon: 'creditCard', label: 'Pagamentos & Checkout', path: '/hub/pagamentos', perm: 'finance.view' },
         { icon: 'fileText', label: 'Notas Fiscais', path: '/hub/notas-fiscais', perm: 'finance.view' },
       ]
     },
@@ -1035,6 +1038,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.includes('/shopee')) return 'Shopee'
   if (pathname.includes('/amazon')) return 'Amazon'
   if (pathname.includes('/magalu')) return 'Magalu'
+  if (pathname.includes('/integracoes/api')) return 'Central de APIs & Webhooks'
   if (pathname.includes('/integracoes/add')) return 'Adicionar Integração'
   if (pathname.includes('/integracoes')) return 'Integrações'
   if (pathname.includes('/mercado-pago')) return 'Mercado Pago'

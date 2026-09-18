@@ -716,8 +716,13 @@
 
 .chat-bubble.bubble-me {
   background-color: #16a34a;
-  color: #ffffff;
+  color: #ffffff !important;
   border-bottom-right-radius: 4px;
+}
+
+.chat-bubble.bubble-me .chat-text-content,
+.chat-bubble.bubble-me p {
+  color: #ffffff !important;
 }
 
 .chat-bubble.bubble-other {
@@ -727,9 +732,15 @@
   border-bottom-left-radius: 4px;
 }
 
+.chat-bubble.bubble-other .chat-text-content,
+.chat-bubble.bubble-other p {
+  color: #1e293b;
+}
+
 .chat-text-content {
   margin: 0;
   white-space: pre-wrap;
+  color: inherit;
 }
 
 /* Cards Operacionais */

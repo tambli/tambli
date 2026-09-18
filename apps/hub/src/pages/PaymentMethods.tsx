@@ -1,21 +1,31 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Check, ExternalLink, Settings, Key, CheckCircle2, ChevronDown, ChevronLeft, X } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Check, ExternalLink, Settings, Key, CheckCircle2, ChevronDown, ChevronLeft, X, Plus, CreditCard, Search, Zap } from 'lucide-react'
 import './PaymentMethods.css'
 import MercadoPagoSettings from './MercadoPagoSettings'
 import { usePermissions } from '../hooks/usePermissions'
 import { notifyHub } from '../lib/hubNotifications'
 import { supabase } from '../lib/supabase'
 
+interface RateSummary {
+  label: string
+  value: string
+  note: string
+  highlight?: boolean
+}
+
 interface Gateway {
   id: string
   name: string
+  tagline: string
+  category: string
   logoText: string
   logoColor: string
   logoBg: string
   isFeatured?: boolean
   status: 'active' | 'inactive' | 'pending'
   features: string[]
+  ratesSummary: RateSummary[]
   rates: { method: string; terms: string; rate: string; fixed: string }[]
   linkUrl: string
   credentials?: Record<string, string>
@@ -25,12 +35,19 @@ const DEFAULT_GATEWAYS: Gateway[] = [
   {
     id: 'teknix_pay',
     name: 'TEKNIX Pay',
+    tagline: 'Gateway nativo do TEKNIX com checkout transparente, Pix instantâneo, split e motor antifraude integrado.',
+    category: 'Nativo TEKNIX',
     logoText: 'TEKNIX Pay',
     logoColor: '#00a854',
     logoBg: '#e6f9f0',
     isFeatured: true,
     status: 'active',
     features: ['PIX com QR Code dinâmico', 'Gestão integrada no painel', 'Checkout transparente', 'Antifraude integrado'],
+    ratesSummary: [
+      { label: 'Pix Instantâneo', value: '0.99%', note: 'Na hora (sem taxa fixa)', highlight: true },
+      { label: 'Cartão de Crédito', value: 'a partir de 3.69%', note: '2 a 30 dias (+ R$ 0,35)' },
+      { label: 'Boleto Bancário', value: '2.39%', note: '2 dias úteis (fixo)' }
+    ],
     rates: [
       { method: 'Cartão de crédito', terms: '2 dias', rate: '4.69%', fixed: '+ R$ 0,35' },
       { method: 'Cartão de crédito', terms: '14 dias', rate: '4.19%', fixed: '+ R$ 0,35' },
@@ -48,11 +65,18 @@ const DEFAULT_GATEWAYS: Gateway[] = [
   {
     id: 'mercado_pago',
     name: 'Mercado Pago',
+    tagline: 'Líder na América Latina com aprovação na hora via Pix QR Code, cartões em até 12x e carteira digital.',
+    category: 'Gateway Parceiro',
     logoText: 'Mercado Pago',
     logoColor: '#009ee3',
     logoBg: '#e5f6fd',
     status: 'active',
     features: ['Checkout transparente', 'Cartão, Boleto e PIX', 'Carteira virtual Mercado Pago'],
+    ratesSummary: [
+      { label: 'Pix QR Code', value: 'Aprovação na hora', note: 'Desconto configurável', highlight: true },
+      { label: 'Cartão de Crédito', value: 'a partir de 3.98%', note: 'Na hora, 14 ou 30 dias' },
+      { label: 'Parcelamento', value: 'Até 12x', note: 'Com ou sem juros' }
+    ],
     rates: [
       { method: 'Cartão de crédito', terms: 'Na hora', rate: '4.98%', fixed: '+ taxa fixa' },
       { method: 'Cartão de crédito', terms: '14 dias', rate: '4.45%', fixed: '+ taxa fixa' },
@@ -69,11 +93,17 @@ const DEFAULT_GATEWAYS: Gateway[] = [
   {
     id: 'paypal',
     name: 'PayPal',
+    tagline: 'Carteira digital internacional aceita globalmente com proteção ao comprador e suporte a cartões.',
+    category: 'Carteira Global',
     logoText: 'PayPal',
     logoColor: '#003087',
     logoBg: '#e6eef7',
     status: 'inactive',
     features: ['Cartões internacionais', 'Carteira virtual PayPal', 'Proteção ao comprador'],
+    ratesSummary: [
+      { label: 'Cartão de Crédito', value: '3.60%', note: '30 dias (+ R$ 0,60)' },
+      { label: 'Vendas Globais', value: 'Multi-moeda', note: 'Proteção ao comprador', highlight: true }
+    ],
     rates: [
       { method: 'Cartão de crédito', terms: '1 dia', rate: '4.69%', fixed: '+ R$ 0,60' },
       { method: 'Cartão de crédito', terms: '30 dias', rate: '3.60%', fixed: '+ R$ 0,60' },
@@ -87,11 +117,17 @@ const DEFAULT_GATEWAYS: Gateway[] = [
   {
     id: 'cielo',
     name: 'Cielo',
+    tagline: 'Maior adquirente do Brasil com suporte a débito, crédito e condições exclusivas para grandes operações.',
+    category: 'Adquirente Nacional',
     logoText: 'Cielo',
     logoColor: '#00a6ce',
     logoBg: '#e6f7fa',
     status: 'inactive',
     features: ['Taxas exclusivas', 'Checkout transparente', 'Débito e Crédito'],
+    ratesSummary: [
+      { label: 'Cartão de Crédito', value: '3.29% fixo', note: '30 dias' },
+      { label: 'Boleto Registrado', value: 'R$ 2,50', note: 'por boleto compensado', highlight: true }
+    ],
     rates: [
       { method: 'Cartão de crédito', terms: '30 dias', rate: '3.29%', fixed: 'fixo' },
       { method: 'Boleto bancário', terms: '1 dia', rate: 'R$ 0,00', fixed: 'R$ 2,50' },
@@ -105,11 +141,17 @@ const DEFAULT_GATEWAYS: Gateway[] = [
   {
     id: 'custom_transfer',
     name: 'Personalizado / Transferência / Depósito',
+    tagline: 'Receba direto em sua conta bancária via Pix chave manual ou TED/DOC sem taxas de intermediação.',
+    category: 'Pagamento Direto',
     logoText: 'Manual / PIX',
     logoColor: '#4b5563',
     logoBg: '#f3f4f6',
     status: 'active',
     features: ['A combinar com o cliente', 'Transferência em conta', 'PIX chave manual', 'Sem taxas de intermediação'],
+    ratesSummary: [
+      { label: 'Pix Chave Direta', value: '0.00%', note: 'Sem taxas de intermediação', highlight: true },
+      { label: 'Transferência Bancária', value: '0.00%', note: 'Compensação imediata' }
+    ],
     rates: [
       { method: 'Transferência bancária', terms: 'Na hora', rate: '0.00%', fixed: 'Sem custo' },
       { method: 'PIX Chave Direta', terms: 'Na hora', rate: '0.00%', fixed: 'Sem custo' },
@@ -126,11 +168,17 @@ const DEFAULT_GATEWAYS: Gateway[] = [
   {
     id: 'pagarme',
     name: 'Pagar.me / Stone',
+    tagline: 'Infraestrutura da Stone com multiadquirência, motor antifraude inteligente e alta taxa de conversão.',
+    category: 'Adquirente Stone',
     logoText: 'Pagar.me',
     logoColor: '#5856d6',
     logoBg: '#f4f3ff',
     status: 'inactive',
     features: ['Multiadquirência', 'Checkout transparente', 'PIX e Boleto rápido'],
+    ratesSummary: [
+      { label: 'Cartão de Crédito', value: '3.19%', note: '30 dias (+ R$ 0,40)' },
+      { label: 'Antifraude', value: 'Integrado', note: 'Análise de risco em tempo real', highlight: true }
+    ],
     rates: [
       { method: 'Cartão de crédito', terms: '30 dias', rate: '3.19%', fixed: '+ R$ 0,40' },
     ],
@@ -217,13 +265,40 @@ function GatewayLogoVisual({ gatewayId, label }: { gatewayId: string; label: str
 
 export default function PaymentMethods({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const isAddMode = tabParam === 'payments/add' || tabParam === 'payments%2Fadd' || tabParam?.includes('add') === true
+
+  const navigateToAdd = () => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.set('tab', 'payments/add')
+      return next
+    })
+  }
+
+  const navigateToMain = () => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.set('tab', 'payments')
+      return next
+    })
+  }
+
   const { can } = usePermissions()
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'inactive' | 'pending'>('all')
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'recommended' | 'pix' | 'card' | 'boleto'>('all')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [expandedRates, setExpandedRates] = useState<Record<string, boolean>>({})
   const [selectedGateway, setSelectedGateway] = useState<Gateway | null>(null)
   const [credentialsForm, setCredentialsForm] = useState<Record<string, string>>({})
   const [testResult, setTestResult] = useState<string | null>(null)
   const [testing, setTesting] = useState(false)
   const [mercadoPagoOpen, setMercadoPagoOpen] = useState(true)
+
+  const toggleRates = (id: string) => {
+    setExpandedRates(prev => ({ ...prev, [id]: !prev[id] }))
+  }
 
   const [gateways, setGateways] = useState<Gateway[]>(() => {
     try {
@@ -268,13 +343,7 @@ export default function PaymentMethods({ embedded = false }: { embedded?: boolea
 
   function handleOpenConfig(gw: Gateway) {
     if (gw.id === 'mercado_pago') {
-      setMercadoPagoOpen(true)
-      setTimeout(() => {
-        const el = document.querySelector('.payments-admin-section')
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }
-      }, 50)
+      navigate('/hub/integracoes?focus=mercado_pago')
       return
     }
     setSelectedGateway(gw)
@@ -300,6 +369,9 @@ export default function PaymentMethods({ embedded = false }: { embedded?: boolea
     } catch {}
     notifyHub(`Credenciais da API do ${selectedGateway.name} salvas com sucesso! Gateway ativado.`)
     setSelectedGateway(null)
+    if (isAddMode) {
+      navigateToMain()
+    }
   }
 
   function handleTestConnection() {
@@ -314,9 +386,10 @@ export default function PaymentMethods({ embedded = false }: { embedded?: boolea
 
   function handleToggleGateway(id: string) {
     const gateway = gateways.find(g => g.id === id)
+    const isActivating = gateway?.status !== 'active'
     const updated = gateways.map(g => {
       if (g.id === id) {
-        const nextStatus = g.status === 'active' ? 'inactive' as const : 'active' as const
+        const nextStatus = isActivating ? 'active' as const : 'inactive' as const
         return { ...g, status: nextStatus }
       }
       return g
@@ -326,145 +399,536 @@ export default function PaymentMethods({ embedded = false }: { embedded?: boolea
       localStorage.setItem('hub_payment_gateways', JSON.stringify(updated))
     } catch {}
     if (gateway) {
-      notifyHub(`${gateway.name} ${gateway.status === 'active' ? 'desativado' : 'ativado'} com sucesso.`)
+      notifyHub(`${gateway.name} ${isActivating ? 'ativado' : 'desativado'} com sucesso.`)
+    }
+    if (isAddMode && isActivating) {
+      navigateToMain()
     }
   }
 
-  const filteredGateways = gateways.filter(g => {
-    if (activeTab === 'all') return true
-    return g.status === activeTab
+  const activeGateways = gateways.filter(g => g.status === 'active')
+  const isMercadoPagoActive = gateways.find(g => g.id === 'mercado_pago')?.status === 'active'
+  const otherActiveGateways = activeGateways.filter(g => g.id !== 'mercado_pago')
+
+  const recommendedCount = gateways.filter(g => g.isFeatured || g.id === 'mercado_pago').length
+  const pixCount = gateways.filter(g => g.features.some(f => f.toLowerCase().includes('pix')) || g.ratesSummary.some(r => r.label.toLowerCase().includes('pix'))).length
+  const cardCount = gateways.filter(g => g.features.some(f => f.toLowerCase().includes('cartão') || f.toLowerCase().includes('cartões')) || g.ratesSummary.some(r => r.label.toLowerCase().includes('cartão'))).length
+  const boletoCount = gateways.filter(g => g.features.some(f => f.toLowerCase().includes('boleto') || f.toLowerCase().includes('transferência')) || g.ratesSummary.some(r => r.label.toLowerCase().includes('boleto') || r.label.toLowerCase().includes('transferência'))).length
+  const activeCount = gateways.filter(g => g.status === 'active').length
+  const inactiveCount = gateways.filter(g => g.status === 'inactive').length
+
+  const filteredCatalogGateways = gateways.filter(gw => {
+    const matchesStatus = activeTab === 'all' ? true : gw.status === activeTab
+    if (!matchesStatus) return false
+
+    if (categoryFilter === 'recommended' && !(gw.isFeatured || gw.id === 'mercado_pago')) return false
+    if (categoryFilter === 'pix') {
+      const hasPix = gw.features.some(f => f.toLowerCase().includes('pix')) || gw.ratesSummary.some(r => r.label.toLowerCase().includes('pix'))
+      if (!hasPix) return false
+    }
+    if (categoryFilter === 'card') {
+      const hasCard = gw.features.some(f => f.toLowerCase().includes('cartão') || f.toLowerCase().includes('cartões')) || gw.ratesSummary.some(r => r.label.toLowerCase().includes('cartão'))
+      if (!hasCard) return false
+    }
+    if (categoryFilter === 'boleto') {
+      const hasBoleto = gw.features.some(f => f.toLowerCase().includes('boleto') || f.toLowerCase().includes('transferência')) || gw.ratesSummary.some(r => r.label.toLowerCase().includes('boleto') || r.label.toLowerCase().includes('transferência'))
+      if (!hasBoleto) return false
+    }
+
+    const term = searchTerm.toLowerCase().trim()
+    if (!term) return true
+
+    return (
+      gw.name.toLowerCase().includes(term) ||
+      (gw.tagline && gw.tagline.toLowerCase().includes(term)) ||
+      (gw.category && gw.category.toLowerCase().includes(term)) ||
+      gw.features.some(f => f.toLowerCase().includes(term)) ||
+      gw.ratesSummary.some(r => r.label.toLowerCase().includes(term) || r.value.toLowerCase().includes(term))
+    )
   })
 
   return (
     <div className={`payments-page-container ${embedded ? 'embedded' : ''}`}>
       <div className="payments-wrapper">
         
-        {/* Back navigation & Header */}
-        <div className="payments-header" style={{ marginBottom: 16 }}>
-          <div className="title-with-back" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            {!embedded && (
-              <button
-                type="button"
-                className="btn-back-to-settings"
-                onClick={() => navigate('/hub/configuracoes')}
-                title="Voltar para Configurações"
-                aria-label="Voltar para Configurações"
-              >
-                <ChevronLeft size={20} />
-              </button>
-            )}
-            <div>
-              <h1 className="payments-title">Meios de Pagamento</h1>
-            </div>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="payments-tabs">
-          <button className={`payment-tab-btn ${activeTab === 'all' ? 'active' : ''}`} onClick={() => setActiveTab('all')}>
-            Todos <span className="tab-badge">{gateways.length}</span>
-          </button>
-          <button className={`payment-tab-btn ${activeTab === 'active' ? 'active' : ''}`} onClick={() => setActiveTab('active')}>
-            Ativados <span className="tab-badge">{gateways.filter(g => g.status === 'active').length}</span>
-          </button>
-          <button className={`payment-tab-btn ${activeTab === 'inactive' ? 'active' : ''}`} onClick={() => setActiveTab('inactive')}>
-            Desativados <span className="tab-badge">{gateways.filter(g => g.status === 'inactive').length}</span>
-          </button>
-        </div>
-
-        {can('mercado_pago.manage') && (
-          <section className="payments-admin-section">
-            <button
-              type="button"
-              className="payments-admin-heading"
-              aria-expanded={mercadoPagoOpen}
-              onClick={() => setMercadoPagoOpen(open => !open)}
-            >
-              <div className="payments-admin-title">
-              <span className="payments-section-kicker">Administração do gateway</span>
-              <h2><GatewayLogoVisual gatewayId="mercado_pago" label="Mercado Pago" /></h2>
-              </div>
-              <ChevronDown className={mercadoPagoOpen ? 'is-open' : ''} size={22} aria-hidden="true" />
-            </button>
-            {mercadoPagoOpen && <MercadoPagoSettings />}
-          </section>
-        )}
-
-        {/* List of Gateways */}
-        <div className="gateways-list">
-          {filteredGateways.map(gw => (
-            <div key={gw.id} className="gateway-card">
-              <div className="gateway-card-top">
-                <div className="gateway-brand">
-                  <GatewayLogo gateway={gw} />
+        {isAddMode ? (
+          /* ══════════════════════════════════════════════════════════
+             VIEW: ADICIONAR MEIO DE PAGAMENTO (tab=payments/add)
+             ══════════════════════════════════════════════════════════ */
+          <>
+            {/* Header com botão Voltar */}
+            <div className="payments-header" style={{ marginBottom: 16 }}>
+              <div className="payments-header-row">
+                <div className="title-with-back">
+                  <button
+                    type="button"
+                    className="btn-back-to-settings"
+                    onClick={navigateToMain}
+                    title="Voltar para Meios Configurados"
+                    aria-label="Voltar para Meios Configurados"
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#000000' }}>{gw.name}</h3>
+                    <h1 className="payments-title">Adicionar Meio de Pagamento</h1>
+                    <p className="payments-subtitle">
+                      Escolha um gateway ou forma de pagamento homologada para conectar e ativar em sua loja.
+                    </p>
                   </div>
                 </div>
-                <div className="gateway-badges">
-                  {gw.isFeatured && <span className="badge-featured">★ Mais usado</span>}
-                  <span className={`badge-status ${gw.status}`}>
-                    {gw.status === 'active' ? '● Ativado' : '○ Desativado'}
-                  </span>
+
+                <button
+                  type="button"
+                  className="btn-configure"
+                  onClick={navigateToMain}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.85rem' }}
+                >
+                  <ChevronLeft size={16} /> Voltar para Meios Ativos ({activeCount})
+                </button>
+              </div>
+            </div>
+
+            {/* Toolbar com Filtros de Categoria e Busca */}
+            <div className="catalog-toolbar">
+              <div className="catalog-filter-tabs">
+                <button
+                  type="button"
+                  className={`catalog-filter-btn ${categoryFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setCategoryFilter('all')}
+                >
+                  Todos <span className="tab-badge">{gateways.length}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`catalog-filter-btn ${categoryFilter === 'recommended' ? 'active' : ''}`}
+                  onClick={() => setCategoryFilter('recommended')}
+                >
+                  ★ Recomendados <span className="tab-badge">{recommendedCount}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`catalog-filter-btn ${categoryFilter === 'pix' ? 'active' : ''}`}
+                  onClick={() => setCategoryFilter('pix')}
+                >
+                  Pix Instantâneo <span className="tab-badge">{pixCount}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`catalog-filter-btn ${categoryFilter === 'card' ? 'active' : ''}`}
+                  onClick={() => setCategoryFilter('card')}
+                >
+                  Cartão de Crédito <span className="tab-badge">{cardCount}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`catalog-filter-btn ${categoryFilter === 'boleto' ? 'active' : ''}`}
+                  onClick={() => setCategoryFilter('boleto')}
+                >
+                  Boleto & Outros <span className="tab-badge">{boletoCount}</span>
+                </button>
+              </div>
+
+              <div className="catalog-search-row">
+                <div className="catalog-status-select-wrap">
+                  <select
+                    className="catalog-status-select"
+                    value={activeTab}
+                    onChange={(e) => setActiveTab(e.target.value as any)}
+                  >
+                    <option value="all">Status: Todos</option>
+                    <option value="active">Apenas Ativados ({activeCount})</option>
+                    <option value="inactive">Apenas Disponíveis ({inactiveCount})</option>
+                  </select>
                 </div>
-              </div>
 
-              <div className="gateway-features">
-                {gw.features.map((f, i) => (
-                  <div key={i} className="feature-item">
-                    <Check size={14} color="#059669" />
-                    <span>{f}</span>
-                  </div>
-                ))}
-              </div>
-
-              <table className="gateway-rates-table">
-                <thead>
-                  <tr>
-                    <th>Em vendas com</th>
-                    <th>Receba em</th>
-                    <th>Taxas</th>
-                    <th>Fixo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {gw.rates.map((r, i) => (
-                    <tr key={i}>
-                      <td><strong>{r.method}</strong></td>
-                      <td>{r.terms}</td>
-                      <td><span style={{ color: '#059669', fontWeight: 700 }}>{r.rate}</span></td>
-                      <td>{r.fixed}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              {/* Bottom Actions */}
-              <div className="gateway-card-bottom">
-                <a href={gw.linkUrl} target="_blank" rel="noopener noreferrer" className="gateway-link">
-                  Ir para {gw.name} <ExternalLink size={12} />
-                </a>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    type="button"
-                    className="btn-configure"
-                    style={{ background: '#f3f4f6', color: '#000000', border: '1px solid #d1d5db', borderRadius: 20, padding: '6px 14px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
-                    onClick={() => handleOpenConfig(gw)}
-                  >
-                    <Settings size={13} /> Configurar API
-                  </button>
-                  <button
-                    type="button"
-                    className={gw.status === 'active' ? 'btn-configure' : 'btn-activate'}
-                    onClick={() => handleToggleGateway(gw.id)}
-                  >
-                    {gw.status === 'active' ? 'Desativar' : 'Ativar Gateway'}
-                  </button>
+                <div className="catalog-search-wrap">
+                  <Search size={14} color="#9ca3af" />
+                  <input
+                    type="text"
+                    className="catalog-search-input"
+                    placeholder="Buscar por nome, Pix, taxas..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                  {searchTerm && (
+                    <button type="button" className="catalog-search-clear" onClick={() => setSearchTerm('')} title="Limpar busca">
+                      <X size={13} />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
-          ))}
-        </div>
+
+            {/* Grid Moderno de Gateways */}
+            {filteredCatalogGateways.length === 0 ? (
+              <div className="catalog-empty-state">
+                <p>Nenhum meio de pagamento encontrado para os filtros selecionados.</p>
+                <button
+                  type="button"
+                  className="btn-configure"
+                  style={{ marginTop: 8 }}
+                  onClick={() => { setCategoryFilter('all'); setActiveTab('all'); setSearchTerm('') }}
+                >
+                  Limpar Filtros
+                </button>
+              </div>
+            ) : (
+              <div className="catalog-gateways-grid">
+                {filteredCatalogGateways.map(gw => {
+                  const isExpanded = !!expandedRates[gw.id]
+                  const isActive = gw.status === 'active'
+
+                  return (
+                    <div key={gw.id} className={`catalog-gateway-card ${isActive ? 'is-active' : ''}`}>
+                      {/* Header do Card */}
+                      <div className="catalog-card-header">
+                        <div className="catalog-card-logo-box">
+                          <GatewayLogo gateway={gw} />
+                        </div>
+                        <div className="catalog-card-badges">
+                          <span className="catalog-category-tag">{gw.category}</span>
+                          <span className={`catalog-status-pill ${gw.status}`}>
+                            {isActive ? '● Ativado' : '○ Disponível'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Corpo do Card */}
+                      <div className="catalog-card-body">
+                        <div className="catalog-card-title-row">
+                          <h3 className="catalog-card-title">{gw.name}</h3>
+                          {gw.isFeatured && (
+                            <span className="catalog-featured-badge">
+                              ★ Mais usado
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="catalog-card-tagline">
+                          {gw.tagline}
+                        </p>
+
+                        {/* Chips de Recursos */}
+                        <div className="catalog-chips">
+                          {gw.features.map((feat, idx) => (
+                            <span key={idx} className="catalog-chip">
+                              <Check size={12} color="#059669" />
+                              {feat}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Caixa de Resumo de Taxas */}
+                        <div className="catalog-rates-box">
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>
+                              Resumo de Taxas
+                            </span>
+                            <button
+                              type="button"
+                              className="catalog-toggle-rates-btn"
+                              onClick={() => toggleRates(gw.id)}
+                            >
+                              {isExpanded ? (
+                                <>Menos detalhes <ChevronDown size={13} style={{ transform: 'rotate(180deg)' }} /></>
+                              ) : (
+                                <>Tabela completa <ChevronDown size={13} /></>
+                              )}
+                            </button>
+                          </div>
+
+                          {gw.ratesSummary.map((rs, rIdx) => (
+                            <div key={rIdx} className="catalog-rate-item">
+                              <span className="catalog-rate-label">{rs.label}:</span>
+                              <span className={`catalog-rate-val ${rs.highlight ? 'highlight-green' : ''}`}>
+                                {rs.value} <span style={{ fontWeight: 400, color: '#94a3b8', fontSize: '0.72rem' }}>({rs.note})</span>
+                              </span>
+                            </div>
+                          ))}
+
+                          {/* Tabela Detalhada Expansível */}
+                          {isExpanded && (
+                            <div className="catalog-rates-table-wrap">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th>Método</th>
+                                    <th>Prazo</th>
+                                    <th>Taxa</th>
+                                    <th>Fixo</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {gw.rates.map((r, i) => (
+                                    <tr key={i}>
+                                      <td><strong>{r.method}</strong></td>
+                                      <td>{r.terms}</td>
+                                      <td style={{ color: '#059669', fontWeight: 700 }}>{r.rate}</td>
+                                      <td>{r.fixed}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Rodapé de Ações */}
+                      <div className="catalog-card-footer">
+                        <a href={gw.linkUrl} target="_blank" rel="noopener noreferrer" className="catalog-link">
+                          Site oficial <ExternalLink size={11} />
+                        </a>
+
+                        <div className="catalog-actions-group">
+                          {isActive ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-catalog-config"
+                                onClick={() => handleOpenConfig(gw)}
+                              >
+                                <Settings size={13} /> Configurar API
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-catalog-deactivate"
+                                onClick={() => handleToggleGateway(gw.id)}
+                              >
+                                Desativar
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-catalog-config"
+                                onClick={() => handleOpenConfig(gw)}
+                              >
+                                <Settings size={13} /> Credenciais
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-catalog-activate"
+                                onClick={() => handleToggleGateway(gw.id)}
+                              >
+                                <Plus size={14} /> Ativar Gateway
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </>
+        ) : (
+          /* ══════════════════════════════════════════════════════════
+             VIEW: MEIOS CONFIGURADOS (tab=payments)
+             ══════════════════════════════════════════════════════════ */
+          <>
+            {/* Header com botão "+ Adicionar Pagamento" */}
+            <div className="payments-header" style={{ marginBottom: 16 }}>
+              <div className="payments-header-row">
+                <div className="title-with-back">
+                  {!embedded && (
+                    <button
+                      type="button"
+                      className="btn-back-to-settings"
+                      onClick={() => navigate('/hub/configuracoes')}
+                      title="Voltar para Configurações"
+                      aria-label="Voltar para Configurações"
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
+                  )}
+                  <div>
+                    <h1 className="payments-title">Meios de Pagamento</h1>
+                    <p className="payments-subtitle">
+                      Gerencie os gateways e meios de pagamento configurados e ativos em sua loja.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-primary hub-btn-add-payment"
+                  onClick={navigateToAdd}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
+                    padding: '9px 18px',
+                    borderRadius: 8,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Plus size={16} /> Adicionar Pagamento
+                </button>
+              </div>
+            </div>
+
+            {/* Conteúdo: Exibe somente o que está configurado / ativo */}
+            {activeGateways.length === 0 ? (
+              <div className="empty-configured-payments" style={{
+                background: '#ffffff',
+                border: '1px dashed #d1d5db',
+                borderRadius: 14,
+                padding: '48px 24px',
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 12
+              }}>
+                <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280' }}>
+                  <CreditCard size={26} />
+                </div>
+                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>Nenhum meio de pagamento ativo</h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#6b7280', maxWidth: 440 }}>
+                  Configure e ative pelo menos um gateway ou forma de pagamento para receber compras dos clientes.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={navigateToAdd}
+                  style={{
+                    marginTop: 6,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
+                    padding: '9px 18px',
+                    borderRadius: 8,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Plus size={16} /> Adicionar Meio de Pagamento
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Banner de Direcionamento para Pagamentos & Checkout e Integrações */}
+                <div style={{
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 14,
+                  padding: '16px 20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 14,
+                  marginBottom: 16
+                }}>
+                  <div>
+                    <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Regras Comerciais do Checkout da Loja</strong>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+                      Configure desconto à vista no Pix, parcelamento máximo do cartão e opções ativas em Pagamentos & Checkout.
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => navigate('/hub/pagamentos')}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.82rem' }}
+                    >
+                      <CreditCard size={14} /> Pagamentos & Checkout ↗
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => navigate('/hub/integracoes?focus=mercado_pago')}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.82rem' }}
+                    >
+                      <Zap size={14} color="#0284c7" /> Central de Integrações ↗
+                    </button>
+                  </div>
+                </div>
+
+                {/* Gateways Ativos e Configurados */}
+                <div className="catalog-gateways-grid">
+                  {activeGateways.map(gw => (
+                      <div key={gw.id} className="catalog-gateway-card is-active">
+                        <div className="catalog-card-header">
+                          <div className="catalog-card-logo-box">
+                            <GatewayLogo gateway={gw} />
+                          </div>
+                          <div className="catalog-card-badges">
+                            <span className="catalog-category-tag">{gw.category}</span>
+                            <span className="catalog-status-pill active">● Ativado</span>
+                          </div>
+                        </div>
+
+                        <div className="catalog-card-body">
+                          <div className="catalog-card-title-row">
+                            <h3 className="catalog-card-title">{gw.name}</h3>
+                            {gw.isFeatured && <span className="catalog-featured-badge">★ Mais usado</span>}
+                          </div>
+
+                          <p className="catalog-card-tagline">{gw.tagline}</p>
+
+                          <div className="catalog-chips">
+                            {gw.features.map((feat, idx) => (
+                              <span key={idx} className="catalog-chip">
+                                <Check size={12} color="#059669" />
+                                {feat}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="catalog-rates-box">
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b' }}>
+                                Taxas Ativas
+                              </span>
+                            </div>
+                            {gw.ratesSummary.map((rs, rIdx) => (
+                              <div key={rIdx} className="catalog-rate-item">
+                                <span className="catalog-rate-label">{rs.label}:</span>
+                                <span className={`catalog-rate-val ${rs.highlight ? 'highlight-green' : ''}`}>
+                                  {rs.value} <span style={{ fontWeight: 400, color: '#94a3b8', fontSize: '0.72rem' }}>({rs.note})</span>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="catalog-card-footer">
+                          <a href={gw.linkUrl} target="_blank" rel="noopener noreferrer" className="catalog-link">
+                            Site oficial <ExternalLink size={11} />
+                          </a>
+                          <div className="catalog-actions-group">
+                            <button
+                              type="button"
+                              className="btn-catalog-config"
+                              onClick={() => handleOpenConfig(gw)}
+                            >
+                              <Settings size={13} /> Configurar API
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-catalog-deactivate"
+                              onClick={() => handleToggleGateway(gw.id)}
+                            >
+                              Desativar
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+              </>
+            )}
+          </>
+        )}
 
       </div>
 

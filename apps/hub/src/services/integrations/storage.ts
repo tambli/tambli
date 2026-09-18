@@ -37,11 +37,22 @@ export class IntegrationStorage {
       const { data, error } = await supabase.rpc('fn_get_integration_statuses')
 
       if (!error && data && data.length > 0) {
-        return data.map((row: any) => ({
+        let list = data.map((row: any) => ({
           ...row,
           credentials: {}, // Zero tokens no frontend
           has_credentials: Boolean(row.has_credentials)
         }))
+
+        // Aplica overrides locais se existirem
+        try {
+          const localOverridesStr = typeof window !== 'undefined' ? localStorage.getItem('teknix_integration_overrides') : null
+          if (localOverridesStr) {
+            const overrides = JSON.parse(localOverridesStr)
+            list = list.map((item: any) => overrides[item.id] ? { ...item, ...overrides[item.id] } : item)
+          }
+        } catch {}
+
+        return list
       }
 
       // Fallback para select na view higienizada
@@ -50,11 +61,21 @@ export class IntegrationStorage {
         .select('*')
 
       if (!viewError && viewData && viewData.length > 0) {
-        return viewData.map((row: any) => ({
+        let list = viewData.map((row: any) => ({
           ...row,
           credentials: {},
           has_credentials: Boolean(row.has_credentials)
         }))
+
+        try {
+          const localOverridesStr = typeof window !== 'undefined' ? localStorage.getItem('teknix_integration_overrides') : null
+          if (localOverridesStr) {
+            const overrides = JSON.parse(localOverridesStr)
+            list = list.map((item: any) => overrides[item.id] ? { ...item, ...overrides[item.id] } : item)
+          }
+        } catch {}
+
+        return list
       }
 
       // Fallback seguro da tabela se a migration 006 ainda não foi aplicada
@@ -136,17 +157,23 @@ export class IntegrationStorage {
         updatePayload.credentials = config.credentials
       }
 
-      let { error } = await supabase
-        .from('integration_configs')
-        .update(updatePayload)
-        .eq('id', config.id)
-
-      if (error && supabaseAdmin) {
+      let updated = false
+      if (supabaseAdmin) {
         const adminRes = await supabaseAdmin
           .from('integration_configs')
           .update(updatePayload)
           .eq('id', config.id)
-        error = adminRes.error
+          .select()
+        if (adminRes.data && adminRes.data.length > 0) {
+          updated = true
+        }
+      }
+
+      if (!updated) {
+        await supabase
+          .from('integration_configs')
+          .update(updatePayload)
+          .eq('id', config.id)
       }
 
       // Salva no fallback do localStorage para persistência imediata
@@ -163,12 +190,16 @@ export class IntegrationStorage {
             updated_at: new Date().toISOString()
           }
           localStorage.setItem('teknix_integration_overrides', JSON.stringify(localOverrides))
+
+          // Sincronização em tempo real entre todas as abas e páginas do HUB
+          window.dispatchEvent(new CustomEvent('teknix_integrations_updated', { detail: { id: config.id, status: statusToSet } }))
+          if ('BroadcastChannel' in window) {
+            const bc = new BroadcastChannel('teknix_integrations_sync')
+            bc.postMessage({ id: config.id, status: statusToSet, enabled: enabledToSet })
+            bc.close()
+          }
         }
       } catch {}
-
-      if (error) {
-        console.warn('[IntegrationStorage] Falha ao atualizar integration_configs:', error.message)
-      }
     } catch (err: any) {
       console.error('Erro ao salvar credenciais:', err)
       throw err
@@ -185,7 +216,8 @@ export class IntegrationStorage {
     errorMessage?: string
   ): Promise<void> {
     try {
-      await supabase
+      const client = supabaseAdmin || supabase
+      await client
         .from('integration_configs')
         .update({
           status,
@@ -195,6 +227,28 @@ export class IntegrationStorage {
           updated_at: new Date().toISOString()
         })
         .eq('id', id)
+
+      // Atualiza também no override local para sincronização instantânea
+      try {
+        if (typeof window !== 'undefined') {
+          const localOverridesStr = localStorage.getItem('teknix_integration_overrides')
+          const localOverrides = localOverridesStr ? JSON.parse(localOverridesStr) : {}
+          if (localOverrides[id]) {
+            localOverrides[id].status = status
+            localOverrides[id].health_latency_ms = latencyMs || 0
+            localOverrides[id].last_health_check_at = new Date().toISOString()
+            localStorage.setItem('teknix_integration_overrides', JSON.stringify(localOverrides))
+          }
+
+          // Notifica páginas abertas
+          window.dispatchEvent(new CustomEvent('teknix_integrations_updated', { detail: { id, status } }))
+          if ('BroadcastChannel' in window) {
+            const bc = new BroadcastChannel('teknix_integrations_sync')
+            bc.postMessage({ id, status })
+            bc.close()
+          }
+        }
+      } catch {}
     } catch (err) {
       console.warn('Aviso ao atualizar status de saúde:', err)
     }

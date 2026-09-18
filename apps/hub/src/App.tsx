@@ -30,6 +30,7 @@ import MercadoLivreHub from './pages/MercadoLivreHub'
 import MarketplaceChannelHub from './pages/MarketplaceChannelHub'
 import IntegrationsHub from './pages/IntegrationsHub'
 import IntegrationsAdd from './pages/IntegrationsAdd'
+import IntegrationsApiHub from './pages/IntegrationsApiHub'
 import PlaceholderPage from './pages/PlaceholderPage'
 import PagesList from './pages/PagesList'
 import BlogList from './pages/BlogList'
@@ -41,6 +42,7 @@ import AdsForm from './pages/AdsForm'
 import AdsAnalytics from './pages/AdsAnalytics'
 import InvoicesList from './pages/InvoicesList'
 import NotificationsList from './pages/NotificationsList'
+import PaymentCheckoutPage from './pages/PaymentCheckoutPage'
 import { HubNotificationProvider } from './contexts/HubNotificationContext'
 
 import LoadingScreen from './components/ui/LoadingScreen'
@@ -91,7 +93,7 @@ function App() {
             <Route path="/hub/clientes" element={<CustomersList />} />
             <Route path="/hub/clientes/:id" element={<CustomerDetails />} />
             <Route path="/hub/financeiro" element={<FinanceOverview />} />
-            <Route path="/hub/pagamentos" element={<Navigate to="/hub/configuracoes?tab=payments" replace />} />
+            <Route path="/hub/pagamentos" element={<PaymentCheckoutPage />} />
             <Route path="/hub/notas-fiscais" element={<InvoicesList />} />
             <Route path="/hub/configuracoes/fiscal" element={<Navigate to="/hub/configuracoes?tab=nfe" replace />} />
             <Route path="/hub/descontos" element={<CouponsList />} />
@@ -102,6 +104,7 @@ function App() {
             <Route path="/hub/shopee" element={<MarketplaceChannelHub defaultChannel="shopee" />} />
             <Route path="/hub/amazon" element={<MarketplaceChannelHub defaultChannel="amazon" />} />
             <Route path="/hub/magalu" element={<MarketplaceChannelHub defaultChannel="magalu" />} />
+            <Route path="/hub/integracoes/api" element={<IntegrationsApiHub />} />
             <Route path="/hub/integracoes/add" element={<IntegrationsAdd />} />
             <Route path="/hub/integracoes/:channelId" element={<MarketplaceChannelHub />} />
             <Route path="/hub/mercado-pago" element={<Navigate to="/hub/pagamentos" replace />} />

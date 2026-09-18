@@ -268,7 +268,7 @@ export default function MessageCardRenderer({ message, isMe, showChannel, channe
               />
             </a>
             {message.content && message.content !== 'Imagem enviada' && message.content !== imageUrl && (
-              <p className="chat-text-content" style={{ margin: 0, paddingTop: 2 }}>
+              <p className="chat-text-content" style={{ margin: 0, paddingTop: 2, color: isMe ? '#ffffff' : undefined }}>
                 {message.content}
               </p>
             )}
@@ -278,7 +278,7 @@ export default function MessageCardRenderer({ message, isMe, showChannel, channe
 
       default:
         return (
-          <p className="chat-text-content">
+          <p className="chat-text-content" style={{ color: isMe ? '#ffffff' : undefined }}>
             {message.content}
           </p>
         )

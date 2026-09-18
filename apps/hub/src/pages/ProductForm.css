@@ -5,7 +5,7 @@
 .product-form-container {
   min-height: 100vh;
   background: #f5f5f5;
-  padding: 24px 28px 120px;
+  padding: 24px 28px 160px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -98,14 +98,14 @@
 }
 
 .product-form-title {
-  font-size: 1.45rem;
-  font-weight: 700;
+  font-size: 0.95rem;
+  font-weight: 600;
   color: #111111;
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  letter-spacing: -0.025em;
+  gap: 10px;
+  letter-spacing: -0.015em;
   min-width: 0;
   flex-wrap: nowrap;
 }
@@ -121,11 +121,11 @@
 .product-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 5px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.01em;
-  padding: 3px 10px;
+  letter-spacing: 0.02em;
+  padding: 2.5px 8px;
   border-radius: 9999px;
   flex-shrink: 0;
   user-select: none;
@@ -133,8 +133,8 @@
 }
 
 .product-status-pill .status-pill-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -249,26 +249,28 @@
 
 @media (max-width: 900px) {
   .product-form-header {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 0 0 4px 0;
   }
 
   .header-left {
-    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
   }
 
   .product-title-text {
     max-width: 100%;
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .header-right {
-    width: 100%;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-shrink: 0;
+    justify-content: flex-end;
   }
 
   .header-right .btn-secondary-action,
@@ -1535,7 +1537,7 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid #e5e5e7;
-  padding: 12px 32px;
+  padding: 14px 32px max(26px, calc(16px + env(safe-area-inset-bottom))) 32px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -1550,9 +1552,24 @@
   max-width: 1140px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 16px;
   flex-direction: row;
+  flex-wrap: nowrap;
+}
+
+.footer-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.footer-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
   flex-wrap: nowrap;
 }
 
@@ -1569,7 +1586,7 @@
 @media (max-width: 1024px) {
   .product-form-footer {
     left: 0;
-    padding: 10px 16px;
+    padding: 14px 20px max(24px, calc(14px + env(safe-area-inset-bottom))) 20px;
   }
 }
 
@@ -1581,7 +1598,7 @@
     right: 0 !important;
     width: 100% !important;
     z-index: 9999 !important;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) !important;
+    padding: 12px 14px calc(24px + env(safe-area-inset-bottom)) !important;
   }
   .product-form-footer-content {
     flex-direction: row !important;
@@ -1591,12 +1608,22 @@
     justify-content: space-between !important;
     width: 100% !important;
   }
-  .product-form-footer-content .btn-secondary-action,
-  .product-form-footer-content .btn-primary-action {
-    flex: 1 1 0 !important;
-    width: auto !important;
+  .footer-actions-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 1 1 auto !important;
     min-width: 0 !important;
-    padding: 0 8px !important;
+  }
+  .footer-actions-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .footer-actions-left .btn-secondary-action,
+  .footer-actions-right .btn-primary-action {
+    padding: 0 10px !important;
     font-size: 13px !important;
     height: 38px !important;
     min-height: 38px !important;
@@ -2083,19 +2110,20 @@
   .form-row.four-cols {
     grid-template-columns: 1fr;
   }
-  /* Header com ações empilhado verticalmente */
+  /* Header com status à direita */
   .product-form-header {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
   }
   .header-left {
-    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
   }
   .header-right {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: stretch;
+    flex-shrink: 0;
+    justify-content: flex-end;
   }
   .header-right .btn-secondary-action,
   .header-right .btn-primary-action {
@@ -2128,7 +2156,7 @@
     padding: 14px;
   }
   .product-form-title {
-    font-size: 1.15rem;
+    font-size: 0.9rem;
   }
 }
 

@@ -1,0 +1,586 @@
+/* ==========================================================================
+   TEKNIX HUB — CENTRAL DE APIS & WEBHOOKS (/hub/integracoes/api)
+   Design Oficial Apple / HUB — Clean, Leve, Branco e Profissional
+   ========================================================================== */
+
+/* ── Page Header com Respiro Elegante Padrão HUB ── */
+.integrations-page-shell .page-header,
+.integrations-container .page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid #f1f5f9;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .integrations-page-shell .page-header,
+  .integrations-container .page-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 16px !important;
+    padding-bottom: 20px;
+    margin-bottom: 26px;
+  }
+}
+
+/* ── Linha de Controles & Abas ── */
+.integrations-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+/* ── Strip Informativa de Base URL (Leve e Discreta) ── */
+.api-endpoint-strip {
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fafafa;
+  border: 1px solid #eef0f2;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: #4b5563;
+  flex-wrap: wrap;
+  box-shadow: none;
+}
+
+.api-strip-label {
+  font-weight: 500;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.api-strip-url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #111827;
+  background: #f3f4f6;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.api-strip-sep {
+  color: #d1d5db;
+}
+
+.btn-icon-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 4px;
+  color: #6b7280;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-icon-copy:hover {
+  background: #f9fafb;
+  border-color: #d1d5db;
+  color: #111827;
+}
+
+/* ── Contador nas Abas ── */
+.tab-counter {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.nav-tab-btn.active .tab-counter {
+  background: #111827;
+  color: #ffffff;
+}
+
+/* ── Tabela de Chaves de API (Estilo Oficial Hub) ── */
+.api-table-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.api-table-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid #f1f5f9;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.api-header-title-group {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.api-header-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: all 0.15s ease;
+}
+
+.api-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.api-table-header-bar h2,
+.api-header-text h2 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.015em;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.api-table-header-bar p,
+.api-header-text p {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.api-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.api-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.api-table th {
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 18px 18px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.api-table td {
+  padding: 32px 18px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 13px;
+  color: #374151;
+  vertical-align: middle;
+}
+
+.api-table tr:hover td {
+  background: #fbfcfd;
+}
+
+.api-key-name {
+  font-weight: 600;
+  color: #111827;
+}
+
+.api-key-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  background: #f3f4f6;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: #111827;
+}
+
+/* ── Grid de Webhooks (Design Leve e Limpo) ── */
+.webhooks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.webhook-item-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  transition: all 0.15s ease;
+}
+
+.webhook-item-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.webhook-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.webhook-item-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.webhook-provider-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.webhook-provider-icon img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.webhook-provider-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.webhook-provider-category {
+  font-size: 11px;
+  color: #6b7280;
+  display: block;
+}
+
+.webhook-url-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.webhook-url-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  color: #334155;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.webhook-events-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.webhook-event-chip {
+  font-size: 10.5px;
+  font-weight: 500;
+  background: #f1f5f9;
+  color: #475569;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.webhook-footer-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 10px;
+  font-size: 11.5px;
+  color: #6b7280;
+}
+
+/* ── Simulador ── */
+.simulator-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .simulator-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.simulator-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.payload-textarea {
+  width: 100%;
+  height: 200px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  background: #f8fafc;
+  color: #0f172a;
+  resize: vertical;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.payload-textarea:focus {
+  border-color: #111827;
+  background: #ffffff;
+}
+
+.response-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.response-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.response-json {
+  background: #0f172a;
+  color: #38bdf8;
+  padding: 14px;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  overflow: auto;
+  max-height: 280px;
+  white-space: pre;
+}
+
+/* ── Documentação de Endpoints REST ── */
+.endpoints-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.endpoint-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.endpoint-top-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.method-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.method-tag.get { background: #ecfdf5; color: #16a34a; border: 1px solid #bbf7d0; }
+.method-tag.post { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.method-tag.put { background: #fffbeb; color: #d97706; border: 1px solid #fef3c7; }
+.method-tag.patch { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
+
+.endpoint-path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.endpoint-desc {
+  font-size: 12.5px;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* ── Modais Limpos Padrão Hub ── */
+.api-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+  animation: fadeInModal 0.15s ease-out;
+}
+
+@keyframes fadeInModal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.api-modal-box {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.api-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.api-modal-header h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+
+.btn-modal-close {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.btn-modal-close:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.modal-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* ── Toggle de Modo de Visualização (Tabela Resumida vs Cards) ── */
+.inbound-view-toggle {
+  display: inline-flex;
+  background: #f1f5f9;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid #e2e8f0;
+}
+
+.toggle-view-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  line-height: 1;
+}
+
+.toggle-view-btn:hover {
+  color: #111827;
+}
+
+.toggle-view-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ── Webhooks Grid & Cards Compactos ── */
+.webhooks-grid.compact {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.webhook-item-card.compact {
+  padding: 14px;
+  gap: 10px;
+  border-radius: 10px;
+}
+
+.webhook-item-card.compact .webhook-url-box {
+  padding: 5px 8px;
+}
+
+.webhook-item-card.compact .webhook-events-list {
+  gap: 4px;
+}
