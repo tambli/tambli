@@ -21,4 +21,4 @@ supabase/.temp/
 Thumbs.db
 
 # Local environment files (Vercel Environment Variables remain available)
-.env*
+# .env*
