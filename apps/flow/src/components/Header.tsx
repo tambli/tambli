@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { TeknixLogo } from './TeknixLogo'
 import { usePathname, useRouter } from 'next/navigation'
@@ -588,142 +589,149 @@ function HeaderActions({
           </button>
         )}
 
-        {userOpen && (
-          <div className="flow-user-drawer-wrapper">
-            {/* Backdrop escurecido no mobile */}
-            <div
-              className="flow-user-drawer-backdrop"
-              onClick={() => setUserOpen(false)}
-              aria-hidden="true"
-            />
-
-            {/* Menu Moderno 1:1 com a Referência Visual */}
-            <div className="flow-user-dropdown mp-modern-user-menu" onClick={(e) => e.stopPropagation()}>
-              {/* 1. Header do Usuário: Nome e E-mail à Esquerda + Avatar com Anel Gradiente à Direita */}
-              <Link
-                href="/sistema/perfil"
-                className="modern-user-header-card"
+        {userOpen && (() => {
+          const drawerElement = (
+            <div className="flow-user-drawer-wrapper">
+              {/* Backdrop escurecido no mobile */}
+              <div
+                className="flow-user-drawer-backdrop"
                 onClick={() => setUserOpen(false)}
-              >
-                <div className="modern-user-header-info">
-                  <span className="modern-user-name">{userName || 'Alison'}</span>
-                  <span className="modern-user-email">{userEmail || 'alison@teknixbrasil.com.br'}</span>
-                </div>
-                <div className="modern-user-avatar-ring">
-                  {userAvatarUrl ? (
-                    <img
-                      src={userAvatarUrl}
-                      alt={userName || 'Perfil'}
-                      className="modern-user-avatar-img"
-                    />
-                  ) : (
-                    <img
-                      src={`https://api.dicebear.com/7.x/notionists/svg?seed=${userEmail || 'user'}`}
-                      alt={userName || 'Perfil'}
-                      className="modern-user-avatar-img"
-                    />
-                  )}
-                </div>
-              </Link>
+                aria-hidden="true"
+              />
 
-              {/* 2. Lista de Itens do Menu */}
-              <div className="modern-user-menu-list">
-                {/* Perfil em Destaque */}
+              {/* Menu Moderno 1:1 com a Referência Visual */}
+              <div className="flow-user-dropdown mp-modern-user-menu" onClick={(e) => e.stopPropagation()}>
+                {/* 1. Header do Usuário: Nome e E-mail à Esquerda + Avatar com Anel Gradiente à Direita */}
                 <Link
                   href="/sistema/perfil"
-                  className="modern-user-item active"
+                  className="modern-user-header-card"
                   onClick={() => setUserOpen(false)}
                 >
-                  <User size={17} className="modern-item-icon" />
-                  <span>Informações do perfil</span>
+                  <div className="modern-user-header-info">
+                    <span className="modern-user-name">{userName || 'Alison'}</span>
+                    <span className="modern-user-email">{userEmail || 'alison@teknixbrasil.com.br'}</span>
+                  </div>
+                  <div className="modern-user-avatar-ring">
+                    {userAvatarUrl ? (
+                      <img
+                        src={userAvatarUrl}
+                        alt={userName || 'Perfil'}
+                        className="modern-user-avatar-img"
+                      />
+                    ) : (
+                      <img
+                        src={`https://api.dicebear.com/7.x/notionists/svg?seed=${userEmail || 'user'}`}
+                        alt={userName || 'Perfil'}
+                        className="modern-user-avatar-img"
+                      />
+                    )}
+                  </div>
                 </Link>
 
-                {/* Troca de Conta: Foco no HUB com Badge PRO */}
-                {canAccessHub && (
-                  <a
-                    href="http://localhost:5174/hub"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                {/* 2. Lista de Itens do Menu */}
+                <div className="modern-user-menu-list">
+                  {/* Perfil em Destaque */}
+                  <Link
+                    href="/sistema/perfil"
+                    className="modern-user-item active"
+                    onClick={() => setUserOpen(false)}
+                  >
+                    <User size={17} className="modern-item-icon" />
+                    <span>Informações do perfil</span>
+                  </Link>
+
+                  {/* Troca de Conta: Foco no HUB com Badge PRO */}
+                  {canAccessHub && (
+                    <a
+                      href={typeof window !== 'undefined' && window.location.hostname.includes('teknixbrasil.com.br') ? 'https://hub.teknixbrasil.com.br' : 'http://localhost:5174/hub'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="modern-user-item"
+                      onClick={() => setUserOpen(false)}
+                      title="Acessar conta Teknix HUB (Loja Própria & E-commerce)"
+                    >
+                      <RefreshCw size={17} className="modern-item-icon" />
+                      <span>Teknix HUB</span>
+                      <span className="modern-badge hub">
+                        ⚡ HUB
+                      </span>
+                    </a>
+                  )}
+
+                  <Link
+                    href="/sistema/empresa"
                     className="modern-user-item"
                     onClick={() => setUserOpen(false)}
-                    title="Acessar conta Teknix HUB (Loja Própria & E-commerce)"
                   >
-                    <RefreshCw size={17} className="modern-item-icon" />
-                    <span>Teknix HUB</span>
-                    <span className="modern-badge hub">
-                      ⚡ HUB
-                    </span>
-                  </a>
-                )}
+                    <Building2 size={17} className="modern-item-icon" />
+                    <span>Dados da empresa</span>
+                  </Link>
 
-                <Link
-                  href="/sistema/empresa"
-                  className="modern-user-item"
-                  onClick={() => setUserOpen(false)}
-                >
-                  <Building2 size={17} className="modern-item-icon" />
-                  <span>Dados da empresa</span>
-                </Link>
+                  <Link
+                    href="/sistema/colaboradores"
+                    className="modern-user-item"
+                    onClick={() => setUserOpen(false)}
+                  >
+                    <Users size={17} className="modern-item-icon" />
+                    <span>Colaboradores & Permissões</span>
+                  </Link>
 
-                <Link
-                  href="/sistema/colaboradores"
-                  className="modern-user-item"
-                  onClick={() => setUserOpen(false)}
-                >
-                  <Users size={17} className="modern-item-icon" />
-                  <span>Colaboradores & Permissões</span>
-                </Link>
+                  <Link
+                    href="/sistema"
+                    className="modern-user-item"
+                    onClick={() => setUserOpen(false)}
+                  >
+                    <Settings size={17} className="modern-item-icon" />
+                    <span>Configurações do sistema</span>
+                  </Link>
 
-                <Link
-                  href="/sistema"
-                  className="modern-user-item"
-                  onClick={() => setUserOpen(false)}
-                >
-                  <Settings size={17} className="modern-item-icon" />
-                  <span>Configurações do sistema</span>
-                </Link>
+                  <Link
+                    href="/sistema/marketplaces"
+                    className="modern-user-item"
+                    onClick={() => setUserOpen(false)}
+                  >
+                    <Store size={17} className="modern-item-icon" />
+                    <span>Marketplaces & Integrações</span>
+                  </Link>
 
-                <Link
-                  href="/sistema/marketplaces"
-                  className="modern-user-item"
-                  onClick={() => setUserOpen(false)}
-                >
-                  <Store size={17} className="modern-item-icon" />
-                  <span>Marketplaces & Integrações</span>
-                </Link>
+                  <div className="modern-menu-divider" />
 
-                <div className="modern-menu-divider" />
+                  <Link
+                    href="/sistema/seguranca"
+                    className="modern-user-item"
+                    onClick={() => setUserOpen(false)}
+                  >
+                    <Shield size={17} className="modern-item-icon" />
+                    <span>Segurança da conta</span>
+                  </Link>
 
-                <Link
-                  href="/sistema/seguranca"
-                  className="modern-user-item"
-                  onClick={() => setUserOpen(false)}
-                >
-                  <Shield size={17} className="modern-item-icon" />
-                  <span>Segurança da conta</span>
-                </Link>
+                  <div className="modern-menu-divider" />
 
-                <div className="modern-menu-divider" />
-
-                <button
-                  type="button"
-                  className="modern-user-item modern-user-logout"
-                  onClick={async () => {
-                    setUserOpen(false)
-                    try {
-                      const supabase = createClient()
-                      await supabase.auth.signOut()
-                    } catch {}
-                    window.location.href = 'http://localhost:5174/login'
-                  }}
-                >
-                  <LogOut size={17} className="modern-item-icon" />
-                  <span>Sair</span>
-                </button>
+                  <button
+                    type="button"
+                    className="modern-user-item modern-user-logout"
+                    onClick={async () => {
+                      setUserOpen(false)
+                      try {
+                        const supabase = createClient()
+                        await supabase.auth.signOut()
+                      } catch {}
+                      window.location.href = '/login'
+                    }}
+                  >
+                    <LogOut size={17} className="modern-item-icon" />
+                    <span>Sair</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )
+
+          if (isMobile && typeof document !== 'undefined') {
+            return createPortal(drawerElement, document.body)
+          }
+          return drawerElement
+        })()}
       </div>
       )}
     </>

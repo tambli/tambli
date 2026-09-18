@@ -61,7 +61,7 @@ export default function AdminChrome({
           />
         </div>
         <div className="hub-main flex-1 flex flex-col bg-[#f5f5f5] min-w-0 max-w-full print:ml-0">
-          <div className="print:hidden">
+          <div className="print:hidden relative z-40">
             <Header
               userName={userName}
               userRole={userRole}

@@ -701,7 +701,7 @@ select {
     padding: 10px 14px 14px;
     background: #f5f5f5;
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
   }
 }
 
@@ -1036,7 +1036,7 @@ table {
       padding: 10px 14px 14px;
       background: #f5f5f5;
       min-width: 0;
-      overflow: hidden;
+      overflow: visible;
     }
 
     .hub-mobile-pill {
@@ -1867,7 +1867,8 @@ select option {
 @media (max-width: 1024px) {
   .hub-mobile-header-bar.user-dropdown-open {
     background: transparent !important;
-    z-index: 1004 !important;
+    z-index: 10000 !important;
+    overflow: visible !important;
   }
 
   .hub-mobile-header-bar.user-dropdown-open .hub-mobile-header-title-row {
@@ -1888,7 +1889,7 @@ select option {
     background: rgba(15, 23, 42, 0.45) !important;
     backdrop-filter: blur(6px) !important;
     -webkit-backdrop-filter: blur(6px) !important;
-    z-index: 1001 !important;
+    z-index: 99998 !important;
     animation: drawerFadeIn 0.2s ease-out forwards;
   }
 
@@ -1906,7 +1907,7 @@ select option {
     -webkit-overflow-scrolling: touch !important;
     border-radius: 20px !important;
     box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.08) !important;
-    z-index: 1003 !important;
+    z-index: 99999 !important;
     padding: 10px 10px !important;
     display: flex !important;
     flex-direction: column !important;
@@ -2364,20 +2365,20 @@ nextjs-portal,
   .labels-channel-filters button { flex: 1 1 auto; }
 }
 
-/* Espaçamento interno padrão das páginas do FLOW no mobile. */
+/* Espaçamento interno padrão das páginas do FLOW no mobile (alinhado 1:1 com a barra do header). */
 @media (max-width: 767px) {
   .flow-page-content {
-    padding-left: 40px !important;
-    padding-right: 40px !important;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
   }
 
   .flow-page-content .mp-stack {
-    gap: 32px !important;
+    gap: 20px !important;
   }
 
   /* Espaçamento consistente entre seções em todas as páginas do FLOW. */
   .flow-page-content > * + * {
-    margin-top: 32px;
+    margin-top: 20px;
   }
 
   /* Padding interno uniforme dos cards em todas as páginas mobile. */
@@ -2386,7 +2387,7 @@ nextjs-portal,
   .flow-page-content .dn-card,
   .flow-page-content .pd-card,
   .flow-page-content .bg-white.border {
-    padding: 20px !important;
+    padding: 16px !important;
   }
 }
 
