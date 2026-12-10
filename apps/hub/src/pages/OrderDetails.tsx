@@ -31,6 +31,7 @@ import { FiscalService, StoreInvoice, StoreReceipt, FiscalValidationResult } fro
 import { OrderWorkflow } from '../services/orderWorkflow'
 import { ReceiptModal } from '../components/ReceiptModal'
 import { HubNotificationService } from '../services/notificationService'
+import { triggerOrderStatusEmail } from '../services/orderLifecycleEmail'
 import './OrderDetails.css'
 
 // Tipagem para store_orders (loja própria — separado do FLOW)
@@ -304,6 +305,15 @@ export default function OrderDetails() {
         if (error) throw error
         setStatusMsg(`Status atualizado para "${getOrderStatusLabel(newStatus)}"`)
       }
+      void triggerOrderStatusEmail({
+        status: newStatus,
+        customerEmail: (order as any).customer_email || (order as any).customers?.email,
+        customerName: (order as any).customer_name || (order as any).customers?.name,
+        orderNumber: order.order_number || order.id,
+        total: order.total,
+        trackingCode: (order as any).tracking_code,
+        carrier: (order as any).shipping_method,
+      })
       await fetchOrder()
     } catch (err: any) {
       setStatusMsg(`Erro: ${err.message}`)

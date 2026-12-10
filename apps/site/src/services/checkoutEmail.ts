@@ -9,7 +9,7 @@ const BREVO_API_KEY =
 
 const SENDER_EMAIL =
   (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_BREVO_SENDER_EMAIL || import.meta.env?.BREVO_SENDER_EMAIL)) ||
-  'alisonsilvathiago@gmail.com'
+  'noreply@tambli.com.br'
 
 const SENDER_NAME =
   (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_BREVO_SENDER_NAME || import.meta.env?.BREVO_SENDER_NAME)) ||
@@ -22,7 +22,7 @@ function formatMoney(amount: number): string {
   }).format(amount || 0)
 }
 
-import { renderTambliEmailShell } from '../../../../packages/core/src/notifications/masterTemplate'
+import { renderTambliEmailShell, renderTambliMasterEmail } from '../../../../packages/core/src/notifications/masterTemplate'
 
 export function wrapTambliEmail(content: string, previewText = ''): string {
   return renderTambliEmailShell(content, 'Tambli', previewText)
@@ -463,4 +463,105 @@ export async function sendAccountPasswordSetupEmail(params: {
     })
   })
 }
+
+// ============================================================================
+// GATILHOS OFICIAIS DO FLUXO DE COMPRA (PADRÃO MERCADO LIVRE → TAMBLI SSOT)
+// ============================================================================
+
+export async function sendPixChargeEmail(params: {
+  customerEmail: string
+  customerName: string
+  orderNumber: string
+  total: number
+  pixCode?: string
+}) {
+  if (!params.customerEmail) return
+  const subject = `Pague seu Pix do pedido ${params.orderNumber} • Tambli`
+  const htmlContent = renderTambliMasterEmail({
+    documentTitle: subject,
+    previewText: `Código Pix gerado para o pedido ${params.orderNumber}`,
+    statusBadge: 'AGUARDANDO PIX',
+    categoryLabel: 'COBRANÇA PIX',
+    titlePrefix: 'Finalize seu ',
+    titleHighlight: 'Pix agora.',
+    subtitle: `Olá, ${params.customerName || 'Cliente Tambli'}. Seu código Pix do pedido ${params.orderNumber} está pronto.`,
+    infoMain: formatMoney(params.total),
+    infoSub: 'Aprovação instantânea com 5% de desconto',
+    infoLines: [
+      { label: 'Pedido', value: params.orderNumber },
+      ...(params.pixCode ? [{ label: 'Pix Copia e Cola', value: params.pixCode.slice(0, 48) + '…' }] : []),
+    ],
+    ctaLabel: 'Acompanhar pedido',
+    ctaUrl: 'https://tambli.com.br/pedidos',
+  })
+  return sendBrevoDirect({
+    toEmail: params.customerEmail,
+    toName: params.customerName || 'Cliente Tambli',
+    subject,
+    htmlContent,
+  })
+}
+
+export async function sendBoletoChargeEmail(params: {
+  customerEmail: string
+  customerName: string
+  orderNumber: string
+  total: number
+  boletoUrl?: string
+}) {
+  if (!params.customerEmail) return
+  const subject = `Boleto do pedido ${params.orderNumber} disponível • Tambli`
+  const htmlContent = renderTambliMasterEmail({
+    documentTitle: subject,
+    previewText: `Boleto gerado para o pedido ${params.orderNumber}`,
+    statusBadge: 'BOLETO GERADO',
+    categoryLabel: 'COBRANÇA BOLETO',
+    titlePrefix: 'Seu boleto ',
+    titleHighlight: 'está pronto.',
+    subtitle: `Olá, ${params.customerName || 'Cliente Tambli'}. Acesse o boleto do pedido ${params.orderNumber} para concluir a compra.`,
+    infoMain: formatMoney(params.total),
+    infoSub: 'Compensação em até 2 dias úteis',
+    infoLines: [{ label: 'Pedido', value: params.orderNumber }],
+    ctaLabel: 'Abrir boleto',
+    ctaUrl: params.boletoUrl || 'https://tambli.com.br/pedidos',
+  })
+  return sendBrevoDirect({
+    toEmail: params.customerEmail,
+    toName: params.customerName || 'Cliente Tambli',
+    subject,
+    htmlContent,
+  })
+}
+
+export async function sendPaymentDeclinedEmail(params: {
+  customerEmail: string
+  customerName: string
+  orderNumber?: string
+  total: number
+  reason?: string
+}) {
+  if (!params.customerEmail) return
+  const orderRef = params.orderNumber || 'Pedido Tambli'
+  const subject = `Pagamento não autorizado (${orderRef}) • Tambli`
+  const htmlContent = renderTambliMasterEmail({
+    documentTitle: subject,
+    previewText: `Não conseguimos aprovar o pagamento do pedido ${orderRef}`,
+    statusBadge: 'RECUSADO',
+    categoryLabel: 'PAGAMENTO',
+    titlePrefix: 'Pagamento não ',
+    titleHighlight: 'autorizado.',
+    subtitle: `Olá, ${params.customerName || 'Cliente Tambli'}. ${params.reason || 'A operadora não aprovou seu cartão. Tente outro cartão ou pague com Pix.'}`,
+    infoMain: formatMoney(params.total),
+    infoSub: `Referência: ${orderRef}`,
+    ctaLabel: 'Tentar novamente',
+    ctaUrl: 'https://tambli.com.br/sacola',
+  })
+  return sendBrevoDirect({
+    toEmail: params.customerEmail,
+    toName: params.customerName || 'Cliente Tambli',
+    subject,
+    htmlContent,
+  })
+}
+
 

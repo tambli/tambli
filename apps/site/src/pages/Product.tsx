@@ -10,6 +10,7 @@ import { getProductBySku, getProductById, getProducts } from '../services/produc
 import { useCart } from '../context/CartContext'
 import { useFavorites } from '../context/FavoritesContext'
 import type { Product as ProductType } from '../types/database'
+import ProductReviewsAndQA from '../components/ProductReviewsAndQA'
 import './Product.css'
 import { Ads } from '../components/Ads'
 import { FileText, ShieldCheck, Truck, RotateCcw, Headphones, Zap, BatteryCharging, Wrench, ChevronDown, ChevronUp, CheckCircle2, Search, ChevronRight, Download } from 'lucide-react'
@@ -1666,6 +1667,8 @@ export default function Product() {
 
 
           {/* SEÇÃO 8: NOTAS LEGAIS E ISENÇÕES TÉCNICAS (FUNDO CINZA CLARO #F5F5F7) */}
+          <ProductReviewsAndQA productKey={product.sku || product.id || product.slug || 'produto'} productName={product.name || 'este produto'} />
+
           <section className="teknix-ref-notes-section">
             <div className="teknix-ref-container">
               <h5 className="teknix-ref-notes-heading">NOTAS E ISENÇÕES DE RESPONSABILIDADE:</h5>

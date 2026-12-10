@@ -12,7 +12,7 @@ import { calculateMelhorEnvioQuote, type MelhorEnvioQuote } from '../services/me
 import { validateCoupon, registerCouponUse, type AppliedCoupon } from '../services/coupons'
 import { getProductById, getProductBySku } from '../services/products'
 import { supabase } from '../lib/supabase'
-import { sendPaymentConfirmedEmail } from '../services/checkoutEmail'
+import { sendPaymentConfirmedEmail, sendPixChargeEmail, sendBoletoChargeEmail, sendPaymentDeclinedEmail } from '../services/checkoutEmail'
 import pixIcon from '../assets/bf_v6_pix.svg'
 import creditIcon from '../assets/bf_v6_credito_noborde.svg'
 import boletoIcon from '../assets/bf_v6_boleto_black_noborde.svg'
@@ -1851,6 +1851,12 @@ export default function Checkout() {
         if (!isApproved) {
           setError('Cartão recusado. Confira os dados ou tente outro cartão.')
           setCardPaymentOutcome('declined')
+          void sendPaymentDeclinedEmail({
+            customerEmail: customerPayload.email,
+            customerName: customerPayload.name,
+            orderNumber: result.orderNumber,
+            total: result.total || total,
+          })
           return
         }
 
@@ -1878,6 +1884,21 @@ export default function Checkout() {
       if (payment === 'pix') {
         setPixFlowStage('confirming')
         void showCircleEffect(4000).then(() => setPixFlowStage('idle'))
+        void sendPixChargeEmail({
+          customerEmail: customerPayload.email,
+          customerName: customerPayload.name,
+          orderNumber: result.orderNumber || '',
+          total: result.total || total,
+          pixCode: result.qrCode,
+        })
+      } else if (payment === 'boleto') {
+        void sendBoletoChargeEmail({
+          customerEmail: customerPayload.email,
+          customerName: customerPayload.name,
+          orderNumber: result.orderNumber || '',
+          total: result.total || total,
+          boletoUrl: result.ticketUrl,
+        })
       }
       setComplete(result)
       clearCart()

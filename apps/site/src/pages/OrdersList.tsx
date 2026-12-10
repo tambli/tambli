@@ -11,6 +11,7 @@ import { useAuth } from '../hooks/useAuth'
 import { getOrdersByUserId, type Order as DbOrder } from '../services/customer'
 import { marketplaceCoreService } from '@tambli/core'
 import TambliLoader from '../components/TambliLoader'
+import OrderReturnModal from '../components/OrderReturnModal'
 import {
   Package,
   Truck,
@@ -96,6 +97,7 @@ export default function OrdersList() {
   // Modais de Nota Fiscal e Suporte
   const [activeNfeKey, setActiveNfeKey] = useState<string | null>(null)
   const [showHelpModal, setShowHelpModal] = useState<OrderDisplay | null>(null)
+  const [returnOrderModal, setReturnOrderModal] = useState<OrderDisplay | null>(null)
   const [copiedKey, setCopiedKey] = useState(false)
   const [copiedTracking, setCopiedTracking] = useState<string | null>(null)
 
@@ -828,15 +830,25 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                       ))}
                     </div>
 
-                    {/* Alternador de Detalhes Completo */}
-                    <button
-                      type="button"
-                      className="btn-toggle-details"
-                      onClick={() => toggleOrder(order.id)}
-                    >
-                      <span>{isExpanded ? 'Ocultar detalhes' : 'Ver detalhes'}</span>
-                      {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                    </button>
+                    {/* Alternador de Detalhes Completo + Devolução/Troca Self-Service */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn-toggle-details"
+                        onClick={() => toggleOrder(order.id)}
+                      >
+                        <span>{isExpanded ? 'Ocultar detalhes' : 'Ver detalhes'}</span>
+                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-toggle-details"
+                        onClick={() => setReturnOrderModal(order)}
+                        style={{ color: '#2454e8' }}
+                      >
+                        <span>Devolver ou trocar</span>
+                      </button>
+                    </div>
 
                     {/* Painel Expandido: Endereço, Pagamento e Nota Fiscal */}
                     {isExpanded && (
@@ -1090,6 +1102,14 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
             </div>
           </div>
         </div>
+      )}
+      {returnOrderModal && (
+        <OrderReturnModal
+          orderNumber={returnOrderModal.orderNumber}
+          customerEmail={user?.email}
+          customerName={returnOrderModal.shippingAddress?.name || user?.user_metadata?.full_name}
+          onClose={() => setReturnOrderModal(null)}
+        />
       )}
     </div>
   )

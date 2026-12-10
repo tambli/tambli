@@ -164,8 +164,18 @@
       "destination": "/api/payments/mercadopago.ts"
     },
     {
+      "source": "/api/cron/abandoned-cart",
+      "destination": "/api/cron/abandoned-cart.ts"
+    },
+    {
       "source": "/((?!api(?:/|$)|webhooks(?:/|$)|oauth(?:/|$)|auth(?:/|$)|fiscal(?:/|$)|internal(?:/|$)).*)",
       "destination": "/"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/abandoned-cart",
+      "schedule": "0 * * * *"
     }
   ]
 }

@@ -8,6 +8,7 @@ import {
 import { MelhorEnvioService } from '../services/integrations/MelhorEnvioService'
 import { HubNotificationService } from '../services/notificationService'
 import { HubDataTable, type HubColumn } from '../components/ui/HubDataTable'
+import { triggerOrderStatusEmail } from '../services/orderLifecycleEmail'
 import './ShipmentsList.css'
 import '../components/ui/HubDataTable/HubKpi.css'
 
@@ -102,6 +103,15 @@ export default function ShipmentsList() {
       const { error } = await supabase.from('store_orders').update({ status: 'preparing', notes: updatedNotes, updated_at: new Date().toISOString() }).eq('id', order.id)
       if (error) throw error
       showToast(`Etiqueta gerada! Rastreio: ${trackingCode}`)
+      void triggerOrderStatusEmail({
+        status: 'preparing',
+        customerEmail: (order as any).customer_email,
+        customerName: order.customer_name,
+        orderNumber: order.order_number || order.id,
+        total: (order as any).total,
+        trackingCode,
+        carrier: order.shipping_method || 'Melhor Envio',
+      })
       HubNotificationService.notifyShipmentLabelGenerated(
         order.id,
         order.order_number || order.id,
@@ -122,6 +132,15 @@ export default function ShipmentsList() {
       const { error } = await supabase.from('store_orders').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', selectedOrder.id)
       if (error) throw error
       showToast(newStatus === 'shipped' ? 'Pedido marcado como Postado!' : 'Pedido marcado como Entregue!')
+      void triggerOrderStatusEmail({
+        status: newStatus,
+        customerEmail: (selectedOrder as any).customer_email,
+        customerName: selectedOrder.customer_name,
+        orderNumber: selectedOrder.order_number || selectedOrder.id,
+        total: (selectedOrder as any).total,
+        trackingCode: selectedOrder.tracking_code,
+        carrier: selectedOrder.shipping_method,
+      })
       if (newStatus === 'delivered') {
         HubNotificationService.notifyOrderDelivered(
           selectedOrder.order_number || selectedOrder.id,
