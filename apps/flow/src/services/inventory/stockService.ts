@@ -6,22 +6,11 @@ async function getAdminClient() {
   if (!_adminClientPromise) {
     _adminClientPromise = (async () => {
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co'
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
       if (!key) {
-        throw new Error('[StockService] Chave de API do Supabase ausente nas variáveis de ambiente.')
+        throw new Error('[StockService] Credencial segura do servidor ausente nas variáveis de ambiente.')
       }
-      const client = createClient(supabaseUrl, key)
-      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        try {
-          await client.auth.signInWithPassword({
-            email: 'teste@teste.com',
-            password: '123456'
-          })
-        } catch {
-          // ignore
-        }
-      }
-      return client
+      return createClient(supabaseUrl, key, { auth: { autoRefreshToken: false, persistSession: false } })
     })()
   }
   return _adminClientPromise
@@ -64,13 +53,72 @@ export interface ReservationParams {
  * - Concorrência protegida: utiliza trava condicional (.gte('stock', quantity)).
  * - NUNCA permite que o estoque fique negativo (< 0).
  */
+import { propagateCentralStock } from './stockPropagationService'
+
+/**
+ * 1. Processa baixa de estoque físico central por venda em qualquer canal/anúncio.
+ *
+ * BLINDAGENS DE CONCORRÊNCIA E SEGURANÇA:
+ * - O estoque físico central é ÚNICO.
+ * - Idempotente: evita duplicidade caso o webhook seja recebido mais de uma vez.
+ * - Concorrência protegida via RPC transacional Postgres (deduct_central_stock_atomic) com .gte('stock', quantity).
+ * - NUNCA permite que o estoque fique negativo (< 0).
+ * - PROPAGAÇÃO AUTOMÁTICA: Dispara a nova quantidade disponível para todas as ofertas vinculadas nos demais canais.
+ */
 export async function processSaleDeduction(sale: SaleEventParams) {
   const { productId, channel, listingExternalId, orderId, quantity, unitPriceSold, customerName, soldAt } = sale
   const supabase = await getAdminClient()
 
   if (quantity <= 0) throw new Error('Quantidade inválida para venda')
 
-  // 1. Idempotência: verifica se a venda deste pedido já foi processada
+  // 1. Tenta executar a RPC atômica do PostgreSQL
+  const { data: rpcResult, error: rpcErr } = await supabase.rpc('deduct_central_stock_atomic', {
+    p_product_id: productId,
+    p_quantity: quantity,
+    p_order_id: orderId,
+    p_channel: channel,
+    p_listing_external_id: listingExternalId || null,
+    p_unit_price: unitPriceSold || 0,
+    p_customer_name: customerName || null
+  })
+
+  if (!rpcErr && rpcResult) {
+    if (rpcResult.duplicate) {
+      console.log(`[StockService] Venda do pedido ${orderId} já processada anteriormente (idempotência). Ignorando duplicata.`)
+      return { ok: true, duplicate: true }
+    }
+
+    if (!rpcResult.success) {
+      if (rpcResult.error === 'INSUFFICIENT_STOCK') {
+        throw new Error(`INSUFFICIENT_STOCK: Saldo físico insuficiente (solicitado: ${quantity}, disponível em estoque: ${rpcResult.current_stock || 0})`)
+      }
+      throw new Error(`Erro na baixa de estoque: ${rpcResult.error}`)
+    }
+
+    console.log(`[StockService] Baixa atômica via RPC com sucesso: Produto ${productId} | Novo Saldo Central: ${rpcResult.new_stock} | Canal: ${channel}`)
+
+    // 2. Dispara a propagação automática para todos os demais canais vinculados
+    void propagateCentralStock(productId, {
+      originListingExternalId: listingExternalId,
+      originChannel: channel,
+      soldQuantity: quantity,
+      orderId
+    }).catch(err => {
+      console.error(`[StockService] Erro na propagação pós-venda para SKU do produto ${productId}:`, err.message)
+    })
+
+    return {
+      ok: true,
+      productId,
+      newStock: rpcResult.new_stock,
+      channel,
+      listingExternalId
+    }
+  }
+
+  // ─── Fallback Condicional (caso a RPC não esteja acessível) ───
+  console.warn(`[StockService] RPC falhou ou ausente (${rpcErr?.message}), usando fallback transacional direto.`)
+
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)
   const { data: existingMovement } = await supabase
     .from('inventory_movements')
@@ -81,88 +129,54 @@ export async function processSaleDeduction(sale: SaleEventParams) {
     .maybeSingle()
 
   if (existingMovement) {
-    console.log(`[StockService] Venda do pedido ${orderId} já processada anteriormente. Ignorando duplicata.`)
+    console.log(`[StockService] Venda do pedido ${orderId} já processada anteriormente (fallback).`)
     return { ok: true, duplicate: true }
   }
 
-  // 2. Busca estoque atual do produto central
   const { data: product, error: pErr } = await supabase
     .from('products')
-    .select('id, name, sku, stock, reserved_stock, cost_purchase')
+    .select('id, name, sku, stock, reserved_stock')
     .eq('id', productId)
     .single()
 
-  if (pErr || !product) {
-    throw new Error(`Produto central não encontrado: ${productId}`)
-  }
-
+  if (pErr || !product) throw new Error(`Produto central não encontrado: ${productId}`)
   const currentStock = Number(product.stock) || 0
-
   if (currentStock < quantity) {
-    throw new Error(`INSUFFICIENT_STOCK: Saldo físico insuficiente (solicitado: ${quantity}, disponível em estoque: ${currentStock})`)
+    throw new Error(`INSUFFICIENT_STOCK: Saldo físico insuficiente (solicitado: ${quantity}, disponível: ${currentStock})`)
   }
 
   const newStock = currentStock - quantity
-
-  // 3. Atualização atômica condicional: .gte('stock', quantity)
-  // Garante que se duas vendas simultâneas chegarem, a segunda que tentar debitar além do saldo é barrada
   const { data: updatedProduct, error: updErr } = await supabase
     .from('products')
-    .update({
-      stock: newStock,
-      updated_at: new Date().toISOString()
-    })
+    .update({ stock: newStock, updated_at: new Date().toISOString() })
     .eq('id', productId)
     .gte('stock', quantity)
     .select('id, stock')
     .maybeSingle()
 
-  if (updErr) {
-    throw new Error(`Erro ao atualizar estoque central: ${updErr.message}`)
+  if (updErr || !updatedProduct) {
+    throw new Error(`RACE_CONDITION_BLOCKED: Estoque concorrente esgotado ou erro: ${updErr?.message}`)
   }
 
-  if (!updatedProduct) {
-    throw new Error(`RACE_CONDITION_BLOCKED: Estoque consumido por outra operação concorrente no mesmo instante. Operação cancelada para evitar estoque negativo.`)
-  }
-
-  // 4. Registra movimentação de estoque
   const notes = `[ORDER:${orderId}] Venda via ${channel.toUpperCase()}${listingExternalId ? ` (${listingExternalId})` : ''} — Preço unitário: R$ ${unitPriceSold.toFixed(2)} — Comprador: ${customerName || 'Cliente'}`
+  await supabase.from('inventory_movements').insert({
+    product_id: productId,
+    type: 'VENDA',
+    quantity: -quantity,
+    reference_id: isUuid ? orderId : null,
+    notes,
+    created_at: soldAt || new Date().toISOString()
+  })
 
-  await supabase
-    .from('inventory_movements')
-    .insert({
-      product_id: productId,
-      type: 'VENDA',
-      quantity: -quantity,
-      reference_id: isUuid ? orderId : null,
-      notes,
-      created_at: soldAt || new Date().toISOString()
-    })
-
-  // 5. Se houver anúncio vinculado (ex: MLB222), atualiza métricas de vendas dele
-  if (listingExternalId) {
-    const { data: listing } = await supabase
-      .from('marketplace_listings')
-      .select('id, sold_quantity, total_revenue')
-      .or(`external_id.eq.${listingExternalId},external_listing_id.eq.${listingExternalId}`)
-      .maybeSingle()
-
-    if (listing) {
-      const soldQty = (Number(listing.sold_quantity) || 0) + quantity
-      const totalRev = (Number(listing.total_revenue) || 0) + (quantity * unitPriceSold)
-
-      await supabase
-        .from('marketplace_listings')
-        .update({
-          sold_quantity: soldQty,
-          total_revenue: totalRev,
-          last_synced_at: new Date().toISOString()
-        })
-        .eq('id', listing.id)
-    }
-  }
-
-  console.log(`[StockService] Baixa efetuada com sucesso: Produto ${product.sku} | Estoque: ${currentStock} -> ${updatedProduct.stock} | Canal: ${channel}`)
+  // Propagação aos demais canais
+  void propagateCentralStock(productId, {
+    originListingExternalId: listingExternalId,
+    originChannel: channel,
+    soldQuantity: quantity,
+    orderId
+  }).catch(err => {
+    console.error(`[StockService] Erro na propagação pós-venda:`, err.message)
+  })
 
   return {
     ok: true,
@@ -181,7 +195,7 @@ export async function processSaleDeduction(sale: SaleEventParams) {
  * - Evita estorno duplicado (idempotência por orderId + tipo DEVOLUCAO).
  * - Restaura o estoque central exatamente na quantidade devolvida.
  * - Registra movimentação de auditoria.
- * - Se houver listing vinculada, estorna as métricas de venda.
+ * - Dispara a propagação do saldo restaurado para todos os canais.
  */
 export async function processSaleCancellation(cancellation: CancellationParams) {
   const { productId, channel, orderId, quantity, listingExternalId, reason } = cancellation
@@ -189,7 +203,41 @@ export async function processSaleCancellation(cancellation: CancellationParams) 
 
   if (quantity <= 0) throw new Error('Quantidade inválida para cancelamento')
 
-  // 1. Idempotência do cancelamento
+  // 1. Tenta restaurar via RPC atômica Postgres
+  const { data: rpcResult, error: rpcErr } = await supabase.rpc('restore_central_stock_atomic', {
+    p_product_id: productId,
+    p_quantity: quantity,
+    p_order_id: orderId,
+    p_channel: channel,
+    p_reason: reason || 'Cancelamento de Pedido'
+  })
+
+  if (!rpcErr && rpcResult) {
+    if (rpcResult.duplicate) {
+      console.log(`[StockService] Cancelamento do pedido ${orderId} já estornado anteriormente (idempotência). Ignorando duplicata.`)
+      return { ok: true, duplicate: true }
+    }
+
+    console.log(`[StockService] Estoque restaurado via RPC: Produto ${productId} | Novo Saldo Central: ${rpcResult.new_stock}`)
+
+    // Re-propaga o novo saldo restaurado para todos os canais vinculados
+    void propagateCentralStock(productId, {
+      originChannel: channel,
+      orderId
+    }).catch(err => {
+      console.error(`[StockService] Erro na propagação pós-cancelamento:`, err.message)
+    })
+
+    return {
+      ok: true,
+      productId,
+      newStock: rpcResult.new_stock,
+      channel,
+      restoredQuantity: quantity
+    }
+  }
+
+  // ─── Fallback Direto ───
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)
   const { data: existingReturn } = await supabase
     .from('inventory_movements')
@@ -200,75 +248,38 @@ export async function processSaleCancellation(cancellation: CancellationParams) 
     .maybeSingle()
 
   if (existingReturn) {
-    console.log(`[StockService] Cancelamento/devolução do pedido ${orderId} já processado. Ignorando duplicata.`)
+    console.log(`[StockService] Devolução do pedido ${orderId} já processada anteriormente (fallback).`)
     return { ok: true, duplicate: true }
   }
 
-  // 2. Busca estoque atual
   const { data: product, error: pErr } = await supabase
     .from('products')
     .select('id, name, sku, stock')
     .eq('id', productId)
     .single()
 
-  if (pErr || !product) {
-    throw new Error(`Produto não encontrado: ${productId}`)
-  }
-
+  if (pErr || !product) throw new Error(`Produto não encontrado: ${productId}`)
   const currentStock = Number(product.stock) || 0
   const newStock = currentStock + quantity
 
-  // 3. Incrementa estoque central
-  const { error: updErr } = await supabase
-    .from('products')
-    .update({
-      stock: newStock,
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', productId)
+  await supabase.from('products').update({ stock: newStock, updated_at: new Date().toISOString() }).eq('id', productId)
 
-  if (updErr) {
-    throw new Error(`Erro ao restaurar estoque: ${updErr.message}`)
-  }
+  await supabase.from('inventory_movements').insert({
+    product_id: productId,
+    type: 'DEVOLUCAO',
+    quantity,
+    reference_id: isUuid ? orderId : null,
+    notes: `[ORDER:${orderId}] Cancelamento/Estorno via ${channel.toUpperCase()} — Motivo: ${reason || 'Cancelamento de Pedido'}`,
+    created_at: new Date().toISOString()
+  })
 
-  // 4. Registra movimentação DEVOLUCAO
-  const notes = `[ORDER:${orderId}] Cancelamento/Estorno via ${channel.toUpperCase()}${listingExternalId ? ` (${listingExternalId})` : ''} — Motivo: ${reason || 'Cancelamento de Pedido'}`
-
-  await supabase
-    .from('inventory_movements')
-    .insert({
-      product_id: productId,
-      type: 'DEVOLUCAO',
-      quantity: quantity,
-      reference_id: isUuid ? orderId : null,
-      notes,
-      created_at: new Date().toISOString()
-    })
-
-  // 5. Se houver listing vinculada, ajusta métricas
-  if (listingExternalId) {
-    const { data: listing } = await supabase
-      .from('marketplace_listings')
-      .select('id, sold_quantity, total_revenue, price')
-      .or(`external_id.eq.${listingExternalId},external_listing_id.eq.${listingExternalId}`)
-      .maybeSingle()
-
-    if (listing) {
-      const soldQty = Math.max(0, (Number(listing.sold_quantity) || 0) - quantity)
-      const totalRev = Math.max(0, (Number(listing.total_revenue) || 0) - (quantity * Number(listing.price || 0)))
-
-      await supabase
-        .from('marketplace_listings')
-        .update({
-          sold_quantity: soldQty,
-          total_revenue: totalRev,
-          last_synced_at: new Date().toISOString()
-        })
-        .eq('id', listing.id)
-    }
-  }
-
-  console.log(`[StockService] Estoque restaurado: Produto ${product.sku} | Estoque: ${currentStock} -> ${newStock} | Pedido: ${orderId}`)
+  // Re-propaga aos canais
+  void propagateCentralStock(productId, {
+    originChannel: channel,
+    orderId
+  }).catch(err => {
+    console.error(`[StockService] Erro na propagação pós-cancelamento:`, err.message)
+  })
 
   return {
     ok: true,

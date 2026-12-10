@@ -37,6 +37,7 @@ export default function MarketplacesPage() {
   const { notify } = useNotification()
   const [filter, setFilter] = useState<'ALL' | 'CONNECTED' | 'DISCONNECTED'>('ALL')
   const [showConnectModal, setShowConnectModal] = useState(false)
+  const [selectedPlatformCode, setSelectedPlatformCode] = useState<string | null>(null)
   const [disconnectingMp, setDisconnectingMp] = useState<MarketplaceWithAccounts | null>(null)
   const [isDisconnecting, setIsDisconnecting] = useState(false)
 
@@ -69,7 +70,7 @@ export default function MarketplacesPage() {
       const mpCode = mp.code ? mp.code.toLowerCase().replace(/_/g, '') : ''
       const mpId = mp.id
 
-      // Combine accounts from both tables
+      // Combine accounts from both tables strictly for this marketplace
       const matchedAccs = [
         ...(accounts || []).filter(a => a.marketplace_id === mpId || (a.marketplace_id && a.marketplace_id.toLowerCase().replace(/_/g, '') === mpCode)),
         ...(connections || []).filter(c => c.marketplace_id === mpId || (c.marketplace_id && c.marketplace_id.toLowerCase().replace(/_/g, '') === mpCode))
@@ -115,10 +116,16 @@ export default function MarketplacesPage() {
     try {
       const mpId = disconnectingMp.id
       const mpCode = disconnectingMp.code ? disconnectingMp.code.toLowerCase() : ''
+      const isML = mpCode.includes('mercado') || disconnectingMp.name.toLowerCase().includes('mercado')
 
-      // Delete from connections and accounts
-      await supabase.from('marketplace_connections').delete().or(`marketplace_id.eq.${mpId},marketplace_id.eq.${mpCode},marketplace_id.eq.mercadolivre`)
-      await supabase.from('marketplace_accounts').delete().or(`marketplace_id.eq.${mpId},marketplace_id.eq.${disconnectingMp.code}`)
+      // Delete only for this specific marketplace
+      if (isML) {
+        await supabase.from('marketplace_connections').delete().or(`marketplace_id.eq.${mpId},marketplace_id.eq.${mpCode},marketplace_id.eq.mercadolivre,marketplace_id.eq.MERCADO_LIVRE`)
+        await supabase.from('marketplace_accounts').delete().or(`marketplace_id.eq.${mpId},marketplace_id.eq.${disconnectingMp.code}`)
+      } else {
+        await supabase.from('marketplace_connections').delete().or(`marketplace_id.eq.${mpId},marketplace_id.eq.${mpCode}`)
+        await supabase.from('marketplace_accounts').delete().or(`marketplace_id.eq.${mpId},marketplace_id.eq.${disconnectingMp.code}`)
+      }
 
       notify({
         type: 'success',
@@ -153,7 +160,10 @@ export default function MarketplacesPage() {
     <div className="mp-stack">
       {/* Header */}
       <PageHeader title="Marketplaces">
-        <PrimaryButton onClick={() => setShowConnectModal(true)}>
+        <PrimaryButton onClick={() => {
+          setSelectedPlatformCode(null)
+          setShowConnectModal(true)
+        }}>
           <Plus className="w-4 h-4" /> Novo Marketplace
         </PrimaryButton>
       </PageHeader>
@@ -161,8 +171,12 @@ export default function MarketplacesPage() {
       {/* Connect Modal */}
       <ConnectMarketplaceModal
         open={showConnectModal}
-        onClose={() => setShowConnectModal(false)}
+        onClose={() => {
+          setShowConnectModal(false)
+          setSelectedPlatformCode(null)
+        }}
         onSuccess={() => refetch()}
+        initialPlatformId={selectedPlatformCode || undefined}
       />
 
       {/* Disconnect Confirmation Popup Modal */}
@@ -311,17 +325,24 @@ export default function MarketplacesPage() {
                     )}
                   </div>
 
-                  {/* Account chips */}
+                  {/* Account chips (Clicáveis para navegar diretamente para a página exclusiva da loja) */}
                   {mp.marketplace_accounts.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mb-4">
                       {mp.marketplace_accounts.slice(0, 3).map(acc => (
-                        <span
+                        <button
                           key={acc.id}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#f0fff4] text-[#276749] border border-[#c6f6d5]"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            router.push(`/marketplaces/${mp.id}/contas/${acc.id}`)
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#f0fff4] text-[#276749] border border-[#c6f6d5] hover:bg-[#dcfce7] hover:border-[#86efac] hover:shadow-xs transition-all cursor-pointer group/chip"
+                          title={`Abrir página exclusiva da loja: ${acc.account_name}`}
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#38a169]" />
-                          {acc.account_name}
-                        </span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#38a169] group-hover/chip:scale-125 transition-transform" />
+                          <span>{acc.account_name}</span>
+                          <span className="text-[10px] text-emerald-700/70 group-hover/chip:text-emerald-900 transition-colors font-bold">→</span>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -352,9 +373,10 @@ export default function MarketplacesPage() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation()
+                          setSelectedPlatformCode(mp.code || mp.name)
                           setShowConnectModal(true)
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold text-white bg-[#1f2328] hover:bg-[#111827] rounded-lg transition-colors shadow-sm"
+                        className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold text-white bg-[#1f2328] hover:bg-[#111827] rounded-lg transition-colors shadow-sm cursor-pointer"
                       >
                         <Plus className="w-3 h-3" /> Conectar
                       </button>

@@ -1,5 +1,5 @@
 /**
- * SchemaOrg — Dados estruturados JSON-LD Schema.org para o TEKNIX SITE
+ * SchemaOrg — Dados estruturados JSON-LD Schema.org para o TAMBLI SITE
  *
  * Builders de schema prontos para cada tipo de conteúdo:
  *
@@ -12,8 +12,8 @@
  *   buildWebPageSchema()        → Páginas institucionais
  */
 
-const BASE_URL = 'https://teknixbrasil.com.br'
-const LOGO_URL = 'https://teknixbrasil.com.br/teknix-logo.png'
+const BASE_URL = 'https://tambli.com.br'
+const LOGO_URL = 'https://tambli.com.br/tambli-logo.png'
 
 // ─── WebSite ───────────────────────────────────────────────────────────────
 
@@ -21,7 +21,7 @@ export function buildWebSiteSchema() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'TEKNIX Ferramentas',
+    name: 'Tambli Ferramentas',
     url: BASE_URL,
     description: 'Ferramentas profissionais com a qualidade que você precisa para realizar qualquer projeto com excelência. Feito para fazer.',
     potentialAction: {
@@ -41,14 +41,14 @@ export function buildOrganizationSchema() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'TEKNIX Ferramentas',
+    name: 'Tambli Ferramentas',
     url: BASE_URL,
     logo: LOGO_URL,
     sameAs: [
-      'https://www.instagram.com/teknixbrasil',
-      'https://www.facebook.com/teknixbrasil',
-      'https://www.youtube.com/@teknixbrasil',
-      'https://br.linkedin.com/company/teknixbrasil'
+      'https://www.instagram.com/tambli',
+      'https://www.facebook.com/tambli',
+      'https://www.youtube.com/@tambli',
+      'https://br.linkedin.com/company/tambli'
     ],
     contactPoint: {
       '@type': 'ContactPoint',
@@ -101,7 +101,7 @@ export function buildProductSchema(product: ProductSchemaInput): Record<string, 
     return buildCourseSchema({
       name: product.name,
       description: product.description,
-      provider: product.seller || product.brand || 'TEKNIX',
+      provider: product.seller || product.brand || 'Tambli',
       offers: {
         price: currentPrice,
         url
@@ -134,20 +134,20 @@ export function buildProductSchema(product: ProductSchemaInput): Record<string, 
     })
   }
 
-  const sellerName = product.seller || 'TEKNIX Ferramentas'
-  const sellerUrl = product.seller_url || `${BASE_URL}/loja/${product.seller ? product.seller.toLowerCase().replace(/\s+/g, '-') : 'teknix'}`
+  const sellerName = product.seller || 'Tambli Ferramentas'
+  const sellerUrl = product.seller_url || `${BASE_URL}/loja/${product.seller ? product.seller.toLowerCase().replace(/\s+/g, '-') : 'tambli'}`
 
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    description: product.description || `${product.name} — TEKNIX Ferramentas`,
+    description: product.description || `${product.name} — Tambli Ferramentas`,
     image: allImages,
     url,
     sku: product.sku || product.id,
     brand: {
       '@type': 'Brand',
-      name: product.brand || 'TEKNIX'
+      name: product.brand || 'Tambli'
     },
     offers: {
       '@type': 'Offer',
@@ -169,7 +169,7 @@ export function buildProductSchema(product: ProductSchemaInput): Record<string, 
     schema.gtin13 = product.ean
   }
 
-  // Se houver avaliações/rating ou padrão 5 estrelas TEKNIX
+  // Se houver avaliações/rating ou padrão 5 estrelas Tambli
   const rating = product.ratingValue || 4.9
   const count = product.reviewCount || 12
   schema.aggregateRating = {
@@ -246,11 +246,11 @@ export function buildArticleSchema(article: ArticleSchemaInput) {
     dateModified: article.updatedAt || article.publishedAt || new Date().toISOString(),
     author: {
       '@type': 'Person',
-      name: article.author || 'TEKNIX'
+      name: article.author || 'Tambli'
     },
     publisher: {
       '@type': 'Organization',
-      name: 'TEKNIX Ferramentas',
+      name: 'Tambli Ferramentas',
       logo: {
         '@type': 'ImageObject',
         url: LOGO_URL
@@ -271,10 +271,10 @@ export function buildCategoryPageSchema(name: string, url: string, description?:
     '@type': 'CollectionPage',
     name,
     url: `${BASE_URL}${url.startsWith('/') ? url : `/${url}`}`,
-    description: description || `${name} — TEKNIX Ferramentas`,
+    description: description || `${name} — Tambli Ferramentas`,
     isPartOf: {
       '@type': 'WebSite',
-      name: 'TEKNIX Ferramentas',
+      name: 'Tambli Ferramentas',
       url: BASE_URL
     }
   }
@@ -291,7 +291,7 @@ export function buildWebPageSchema(name: string, url: string, description?: stri
     description: description || '',
     isPartOf: {
       '@type': 'WebSite',
-      name: 'TEKNIX Ferramentas',
+      name: 'Tambli Ferramentas',
       url: BASE_URL
     }
   }
@@ -315,12 +315,12 @@ export function buildStoreSchema(store: StoreSchemaInput) {
     '@context': 'https://schema.org',
     '@type': 'Store',
     name: store.name,
-    description: store.description || `Loja oficial ${store.name} na TEKNIX`,
+    description: store.description || `Loja ${store.name} na Tambli`,
     url: storeUrl,
     image: store.logo ? [store.logo] : [LOGO_URL],
     parentOrganization: {
       '@type': 'Organization',
-      name: 'TEKNIX Ferramentas',
+      name: 'Tambli Ferramentas',
       url: BASE_URL
     },
     currenciesAccepted: 'BRL',
@@ -343,7 +343,7 @@ export function buildBrandSchema(brand: BrandSchemaInput) {
     '@context': 'https://schema.org',
     '@type': 'Brand',
     name: brand.name,
-    description: brand.description || `Catálogo oficial de produtos da marca ${brand.name} na TEKNIX`,
+    description: brand.description || `Catálogo de produtos da marca ${brand.name} na Tambli`,
     url: brandUrl,
     logo: brand.logo || undefined
   }
@@ -371,7 +371,7 @@ export function buildCourseSchema(course: CourseSchemaInput) {
     image: course.image ? [course.image] : [],
     provider: {
       '@type': 'Organization',
-      name: course.provider || 'TEKNIX',
+      name: course.provider || 'Tambli',
       sameAs: BASE_URL
     },
     offers: course.offers ? {
@@ -417,7 +417,7 @@ export function buildEventSchema(event: EventSchemaInput) {
     } : undefined,
     organizer: {
       '@type': 'Organization',
-      name: 'TEKNIX Ferramentas',
+      name: 'Tambli Ferramentas',
       url: BASE_URL
     }
   }
@@ -452,7 +452,7 @@ export function buildDigitalDocumentSchema(doc: DigitalDocumentSchemaInput) {
     } : undefined,
     publisher: {
       '@type': 'Organization',
-      name: 'TEKNIX Ferramentas',
+      name: 'Tambli Ferramentas',
       url: BASE_URL
     }
   }

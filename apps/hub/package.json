@@ -1,18 +1,18 @@
 {
-  "name": "@teknix/hub",
+  "name": "@tambli/hub",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --configLoader runner",
     "build": "tsc -b && vite build",
     "lint": "oxlint src",
     "preview": "vite preview"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.4",
-    "@teknix/design-system": "workspace:*",
-    "@teknix/notifications": "workspace:*",
+    "@tambli/design-system": "workspace:*",
+    "@tambli/notifications": "workspace:*",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "lottie-web": "^5.13.0",

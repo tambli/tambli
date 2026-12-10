@@ -58,43 +58,63 @@ export function resolveNotificationUrl(notif: Partial<HubNotification>): string 
 
   const mod = String(notif.module || '').toLowerCase()
   const entityType = String(notif.entity_type || '').toLowerCase()
-  const entityId = notif.entity_id ? String(notif.entity_id).trim() : ''
+  const type = String(notif.type || '').toLowerCase()
+  const title = String(notif.title || '').toLowerCase()
 
-  // Vendas, Pedidos ou Pagamentos vinculados a um pedido
-  if (mod === 'sale' || mod === 'order' || entityType === 'order') {
-    return entityId ? `/hub/pedidos/${entityId}` : '/hub/pedidos'
+  // Extrair número ou ID do pedido (entity_id, metadata.order_number, metadata.order_id, ou do título)
+  let orderRef = notif.metadata?.order_number || notif.metadata?.order_id || (notif.entity_id ? String(notif.entity_id).trim() : '')
+  if (!orderRef) {
+    const match = notif.title?.match(/(?:#?[a-zA-Z]{2,4}-?\d+|\bMLB-?\d+|\bTK-?\d+|\bTKX-?\d+)/i)
+    if (match) {
+      orderRef = match[0]
+    }
   }
 
-  if (mod === 'payment' || mod === 'pix') {
-    return entityId ? `/hub/pedidos/${entityId}` : '/hub/financeiro'
+  // Vendas, Pedidos ou Pagamentos vinculados a um pedido
+  const isSaleOrOrder = 
+    mod === 'sale' || 
+    mod === 'order' || 
+    entityType === 'order' || 
+    type === 'order' || 
+    title.includes('venda') || 
+    title.includes('pedido')
+
+  if (isSaleOrOrder) {
+    return orderRef ? `/hub/pedidos/${encodeURIComponent(orderRef)}` : '/hub/pedidos'
+  }
+
+  if (mod === 'payment' || mod === 'pix' || type === 'payment' || title.includes('pagamento') || title.includes('pix')) {
+    return orderRef ? `/hub/pedidos/${encodeURIComponent(orderRef)}` : '/hub/financeiro'
   }
 
   // Estoque e Produtos
-  if (mod === 'stock' || entityType === 'product') {
-    return entityId ? `/hub/produtos/${entityId}` : '/hub/avisos-estoque'
+  if (mod === 'stock' || entityType === 'product' || type === 'stock' || title.includes('estoque')) {
+    const prodId = notif.entity_id || notif.metadata?.product_id
+    return prodId ? `/hub/produtos/${encodeURIComponent(prodId)}` : '/hub/produtos'
   }
 
   // Envios e Etiquetas
-  if (mod === 'shipment' || entityType === 'shipment') {
-    return entityId ? `/hub/envios?order=${encodeURIComponent(entityId)}` : '/hub/envios'
+  if (mod === 'shipment' || entityType === 'shipment' || type === 'shipment' || title.includes('envio') || title.includes('entrega')) {
+    return orderRef ? `/hub/envios?order=${encodeURIComponent(orderRef)}` : '/hub/envios'
   }
 
   // Notas Fiscais
-  if (mod === 'invoice' || entityType === 'invoice') {
+  if (mod === 'invoice' || entityType === 'invoice' || type === 'invoice' || title.includes('nota fiscal') || title.includes('nfe')) {
     return '/hub/notas-fiscais'
   }
 
   // Clientes
-  if (mod === 'customer' || entityType === 'customer') {
-    return entityId ? `/hub/clientes/${entityId}` : '/hub/clientes'
+  if (mod === 'customer' || entityType === 'customer' || type === 'customer' || title.includes('cliente')) {
+    const custId = notif.entity_id || notif.metadata?.customer_id
+    return custId ? `/hub/clientes/${encodeURIComponent(custId)}` : '/hub/clientes'
   }
 
   // Mensagens / Perguntas de marketplace
-  if (mod === 'message' || mod === 'question' || mod === 'marketplace') {
+  if (mod === 'message' || mod === 'question' || mod === 'marketplace' || title.includes('pergunta') || title.includes('mensagem')) {
     return '/hub/mercado-livre'
   }
 
-  return '/hub'
+  return '/hub/pedidos'
 }
 
 /**

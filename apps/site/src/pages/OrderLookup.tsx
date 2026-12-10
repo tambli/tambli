@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, Navigate } from 'react-router-dom'
 import { getOrdersByUserId, getOrderByNumber, type Order } from '../services/customer'
 import { useAuth } from '../hooks/useAuth'
 import {
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Editable } from '../components/page-widgets/PageWidgets'
 import './OrderLookup.css'
+import TambliLoader from '../components/TambliLoader'
 import './CheckoutReference.css'
 
 const DEMO_ORDER: Order = {
@@ -32,7 +33,7 @@ const DEMO_ORDER: Order = {
       id: 'demo-item-1',
       order_id: 'tk-demo-849204128',
       product_id: 'prod-demo-1',
-      product_name: 'Parafusadeira TEKNIX Pro 20V',
+      product_name: 'Parafusadeira Tambli Pro 20V',
       product_sku: 'TK-PRO-20V',
       product_image: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=800&auto=format&fit=crop&q=80',
       quantity: 1,
@@ -63,9 +64,23 @@ function detectCarrier(shippingMethod: string, trackingCode: string): CarrierInf
 }
 
 export default function OrderLookup() {
-  const { user, signOut } = useAuth()
+  const { user, loading: authLoading, signOut } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: 28, height: 28, border: '2px solid #e5e5ea', borderTopColor: '#000', borderRadius: '50%', animation: 'tknSpin 0.7s linear infinite' }} />
+        <style>{`@keyframes tknSpin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <Navigate to="/login?redirect=/buscar-pedido" replace />
+  }
+
   const fullDisplayName = String(user?.user_metadata?.first_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Minha conta').trim()
   const displayName = fullDisplayName.split(/\s+/)[0] || 'Minha conta'
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'TC'
@@ -79,11 +94,18 @@ export default function OrderLookup() {
   const [showHowToFindModal, setShowHowToFindModal] = useState(false)
   const [copiedTracking, setCopiedTracking] = useState(false)
 
-  // Suporte a pré-visualização direta via URL (?preview=1 ou ?demo=1)
+  // Suporte a pré-visualização direta via URL (?preview=1 ou ?demo=1) ou busca direta por código (?pedido=TK-XXXX ou ?order=TK-XXXX)
   useEffect(() => {
     if (searchParams.get('demo') === '1' || searchParams.get('preview') === '1') {
       setOrderNumber('TK-849204128')
       setFoundOrder(DEMO_ORDER)
+      return
+    }
+
+    const directCode = (searchParams.get('pedido') || searchParams.get('order') || searchParams.get('code') || searchParams.get('id') || '').trim()
+    if (directCode) {
+      setOrderNumber(directCode)
+      handleLookup(directCode)
     }
   }, [searchParams])
 
@@ -166,7 +188,7 @@ export default function OrderLookup() {
     <div className="apple-lookup-page tkn-checkout">
       <header className="tkn-checkout-top order-lookup-top">
         <div className="tkn-checkout-shell">
-          <Link to="/" aria-label="TEKNIX início"><img src="/teknix-logo.svg" alt="TEKNIX" width="122" /></Link>
+          <Link to="/" aria-label="Tambli início"><img src="/tambli-logo.svg" alt="Tambli" width="122" /></Link>
           <nav aria-label="Ajuda e conta">
             {user ? (
               <details className="tkn-checkout-account-menu">
@@ -241,6 +263,13 @@ export default function OrderLookup() {
               {/* DESKTOP: ONDA HORIZONTAL (1:1 COM A IMAGEM DE REFERÊNCIA) */}
               <div className="tracker-wave-desktop desktop-only" aria-label="Linha do tempo do pedido">
                 <svg className="tracker-wave-desktop-svg" viewBox="0 0 1000 170" fill="none" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="tracker-progress-desktop" x1="70" y1="45" x2="715" y2="85" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stopColor="#1D5EFF" />
+                      <stop offset="0.62" stopColor="#5A8EFF" />
+                      <stop offset="1" stopColor="#E4EDFF" />
+                    </linearGradient>
+                  </defs>
                   {/* Linha de fundo cinza clara */}
                   <path
                     d="M 70,45 C 177.5,45 177.5,85 285,85 C 392.5,85 392.5,45 500,45 C 607.5,45 607.5,85 715,85 C 822.5,85 822.5,45 930,45"
@@ -261,7 +290,7 @@ export default function OrderLookup() {
                         ? "M 70,45 C 177.5,45 177.5,85 285,85 C 392.5,85 392.5,45 500,45"
                         : "M 70,45 C 177.5,45 177.5,85 285,85"
                     }
-                    stroke="var(--hagor-pc, #b5f500)"
+                    stroke="url(#tracker-progress-desktop)"
                     strokeWidth="4"
                     strokeLinecap="round"
                   />
@@ -330,6 +359,13 @@ export default function OrderLookup() {
               {/* MOBILE: SERPENTINA ONDULADA CURVA (1:1 COM A IMAGEM DE REFERÊNCIA) */}
               <div className="tracker-wave-mobile mobile-only" aria-label="Linha do tempo do pedido">
                 <svg className="tracker-wave-svg" viewBox="0 0 320 530" fill="none" preserveAspectRatio="xMidYMid meet">
+                  <defs>
+                    <linearGradient id="tracker-progress-mobile" x1="45" y1="45" x2="95" y2="375" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stopColor="#1D5EFF" />
+                      <stop offset="0.62" stopColor="#5A8EFF" />
+                      <stop offset="1" stopColor="#E4EDFF" />
+                    </linearGradient>
+                  </defs>
                   {/* Linha de fundo cinza clara (upcoming) */}
                   <path
                     d="M 45,45 C 45,100 95,100 95,155 C 95,210 45,210 45,265 C 45,320 95,320 95,375 C 95,430 45,430 45,485"
@@ -350,7 +386,7 @@ export default function OrderLookup() {
                         ? "M 45,45 C 45,100 95,100 95,155 C 95,210 45,210 45,265"
                         : "M 45,45 C 45,100 95,100 95,155"
                     }
-                    stroke="var(--hagor-pc, #b5f500)"
+                    stroke="url(#tracker-progress-mobile)"
                     strokeWidth="4"
                     strokeLinecap="round"
                   />
@@ -518,7 +554,7 @@ export default function OrderLookup() {
                     target="_blank"
                     rel="noreferrer"
                     className="result-action-support-link"
-                    title="Suporte TEKNIX no WhatsApp"
+                    title="Suporte Tambli no WhatsApp"
                   >
                     <MessageCircle size={15} />
                     <span>Precisa de ajuda com este pedido?</span>
@@ -636,7 +672,7 @@ export default function OrderLookup() {
         {/* ── Footer de Atendimento ── */}
         <div className="apple-lookup-chatnow">
           <a
-            href="https://api.whatsapp.com/send?phone=5511920505472&text=Ol%C3%A1%2C%20gostaria%20de%20consultar%20meu%20pedido%20TEKNIX"
+            href="https://api.whatsapp.com/send?phone=5511920505472&text=Ol%C3%A1%2C%20gostaria%20de%20consultar%20meu%20pedido%20Tambli"
             target="_blank"
             rel="noreferrer"
             className="chatnow-title"
@@ -645,7 +681,7 @@ export default function OrderLookup() {
           </a>
           <div className="chatnow-links">
             <a
-              href="https://api.whatsapp.com/send?phone=5511920505472&text=Ol%C3%A1%2C%20gostaria%20de%20consultar%20meu%20pedido%20TEKNIX"
+              href="https://api.whatsapp.com/send?phone=5511920505472&text=Ol%C3%A1%2C%20gostaria%20de%20consultar%20meu%20pedido%20Tambli"
               target="_blank"
               rel="noreferrer"
               className="chatnow-cta"
@@ -674,7 +710,7 @@ export default function OrderLookup() {
             </button>
             <div className="apple-overlay-inner">
               <Editable as="h2" widgetId="orderlookup-6" className="apple-overlay-heading">
-                Como localizar o número do seu pedido TEKNIX
+                Como localizar o número do seu pedido Tambli
               </Editable>
 
               <div className="apple-overlay-steps">
@@ -689,7 +725,7 @@ export default function OrderLookup() {
                 <div className="apple-overlay-step-item">
                   <span className="step-number">2</span>
                   <div>
-                    <strong>Histórico na sua Conta TEKNIX</strong>
+                    <strong>Histórico na sua Conta Tambli</strong>
                     <p>Se você estava conectado ao finalizar a compra, acesse <Link to="/pedidos" style={{ color: '#059669', fontWeight: 600 }}>Meus Pedidos</Link> para ver todas as suas transações.</p>
                   </div>
                 </div>
@@ -722,7 +758,7 @@ export default function OrderLookup() {
         <div className="lookup-tracking-overlay" aria-live="polite">
           <div className="tracking-spinner-wrap">
             <span className="tracking-status-text">Carregando seu pedido...</span>
-            <div className="tracking-loader-spinner" />
+            <TambliLoader compact active size={34} />
           </div>
         </div>
       )}

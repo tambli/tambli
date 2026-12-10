@@ -403,7 +403,7 @@ export class FrenetAdapter implements ShippingProvider {
   async trackShipment(trackingCode: string) {
     return {
       status: 'Em preparação',
-      events: [{ date: new Date().toISOString(), description: 'Aguardando coleta', location: 'Centro de Distribuição TEKNIX' }]
+      events: [{ date: new Date().toISOString(), description: 'Aguardando coleta', location: 'Centro de Distribuição Tambli' }]
     }
   }
 }
@@ -456,7 +456,7 @@ export class ECommerceWorkflowManager {
         orderNumber: orderData.order_number,
         operationType: 'venda',
         customer: {
-          name: orderData.customer?.name || orderData.customer_name || 'Cliente TEKNIX',
+          name: orderData.customer?.name || orderData.customer_name || 'Cliente Tambli',
           taxId: orderData.customer?.document || orderData.customer_doc || '000.000.000-00',
           email: orderData.customer?.email || orderData.customer_email || 'cliente@teknix.com.br',
           phone: orderData.customer?.phone || '(11) 99999-9999',
@@ -471,7 +471,7 @@ export class ECommerceWorkflowManager {
           }
         },
         items: orderData.items || [
-          { description: 'Produto TEKNIX Profissional', unitPrice: orderData.total || 100, quantity: 1 }
+          { description: 'Produto Tambli Profissional', unitPrice: orderData.total || 100, quantity: 1 }
         ],
         totalAmount: orderData.total || orderData.total_amount || 100
       })
@@ -486,7 +486,7 @@ export class ECommerceWorkflowManager {
         serviceId: 'sedex',
         serviceName: 'SEDEX Express',
         sender: {
-          name: 'TEKNIX Ferramentas & Equipamentos',
+          name: 'Tambli Ferramentas & Equipamentos',
           phone: '(11) 99888-7766',
           email: 'sac@teknix.com.br',
           taxId: '12.345.678/0001-90',

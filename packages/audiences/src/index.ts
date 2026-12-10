@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — AUDIENCES & SEGMENTATION SERVICE (@teknix/audiences)
+   Tambli MONOREPO — AUDIENCES & SEGMENTATION SERVICE (@teknix/audiences)
    Filtragem de públicos por produtos comprados, categorias, valor e localização
    ========================================================================== */
 

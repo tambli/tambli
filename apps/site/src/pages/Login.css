@@ -13,6 +13,10 @@
 .identification-card label { color: #656970; font-size: 13px; }
 .identification-card input { min-height: 52px; padding: 0 14px; border: 1px solid #c8ccd1; border-radius: 8px; color: #171b24; font: inherit; font-size: 16px; outline: 0; }
 .identification-card input:focus { border-color: #141b34; box-shadow: 0 0 0 3px rgba(181, 245, 0, .34); }
+.identification-password-wrap { position: relative; }
+.identification-password-wrap input { width: 100%; padding-right: 50px; box-sizing: border-box; }
+.identification-password-toggle { position: absolute; top: 50%; right: 12px; display: grid; width: 30px; height: 30px; padding: 0; place-items: center; color: #656970; background: transparent; border: 0; border-radius: 7px; cursor: pointer; transform: translateY(-50%); }
+.identification-password-toggle:hover { color: #171b24; background: #f0f1f3; }
 .identification-card small { color: #72767d; font-size: 12px; line-height: 1.35; }
 .identification-continue { min-height: 48px; margin-top: 31px; border: 0; border-radius: 5px; background: var(--hagor-green, #b5f500); color: #000000; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; transition: background .18s ease, transform .18s ease; }
 .identification-continue:hover:not(:disabled) { background: #9cdd00; transform: translateY(-1px); }
@@ -29,4 +33,47 @@
 .recovery-code-row { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; }
 .recovery-code-row input { min-width:0; padding:0 !important; text-align:center; font-size:22px !important; font-weight:800; }
 .recovery-login-note { margin:24px 0 0 !important; font-size:14px !important; text-align:center; }.recovery-login-note a { color:#182bba; font-weight:700; text-decoration:none; }.recovery-login-note a:hover { text-decoration:underline; }
-@media (max-width: 640px) { .identification-topbar { height: 54px; padding: 0 16px; } .identification-brand img { width: 108px; } .identification-content { width: min(100% - 40px, 360px); padding: 14px 0 48px; } .identification-content h1 { margin: 20px 0 24px; font-size: 25px; } .identification-card { width: 100%; } .identification-card h2 { font-size: 21px; } .identification-card > p { margin-bottom: 24px; font-size: 13px; } .identification-card input { min-height: 48px; } .identification-continue { min-height: 46px; margin-top: 22px; } }
+.login-welcome-screen { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; overflow:hidden; background:#fff; color:#151922; }
+.login-welcome-screen::before { content:''; position:absolute; top:50%; left:50%; width:24px; height:24px; border-radius:50%; background:#b5f500; transform:translate(-50%,-50%) scale(0); }
+.login-welcome-screen.is-loading::before { animation:login-welcome-fill 1s cubic-bezier(.2,.8,.2,1) forwards; }
+.login-welcome-message,.login-welcome-loader { position:relative; z-index:1; margin:0; text-align:center; font-size:clamp(28px,4vw,48px); font-weight:700; letter-spacing:-.035em; animation:login-welcome-enter .35s ease both; }
+.login-welcome-loader { display:grid; justify-items:center; gap:18px; font-size:20px; }
+.login-welcome-loader span { width:42px; height:42px; border:4px solid rgba(21,25,34,.25); border-top-color:#151922; border-radius:50%; animation:login-welcome-spin .8s linear infinite; }
+.login-welcome-loader p { margin:0; font-weight:700; }
+@keyframes login-welcome-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes login-welcome-fill { to { transform:translate(-50%,-50%) scale(140); } }
+@keyframes login-welcome-spin { to { transform:rotate(360deg); } }
+@media (max-width: 640px) {
+  .identification-page {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .identification-topbar { height: 54px; padding: 0 16px; }
+  .identification-brand img { width: 108px; }
+
+  .identification-content {
+    width: min(100% - 40px, 360px);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    padding: 24px 0;
+    box-sizing: border-box;
+  }
+
+  .identification-back {
+    position: absolute;
+    top: 24px;
+    left: 0;
+  }
+
+  .identification-content h1 { margin: 20px 0 24px; font-size: 25px; }
+  .identification-card { width: 100%; }
+  .identification-card h2 { font-size: 21px; }
+  .identification-card > p { margin-bottom: 24px; font-size: 13px; }
+  .identification-card input { min-height: 48px; }
+  .identification-continue { min-height: 46px; margin-top: 22px; }
+}

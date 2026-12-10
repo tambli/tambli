@@ -61,10 +61,10 @@ export const DEFAULT_HOME_DATA: HomeData = {
   heroes: [
     {
       id: 'hero-1',
-      title: 'TEKNIX Pro Series',
+      title: 'Tambli Pro Series',
       subtitle: 'Tecnologia Industrial de Precisão e Alta Performance.',
       tagline: 'Lançamento Exclusivo',
-      callout: 'Pronta entrega com garantia oficial de 3 anos.',
+      callout: 'Pronta entrega com garantia de 3 anos.',
       buttonText: 'Explorar Produtos',
       buttonLink: '/produtos',
       secondaryButtonText: 'Ver Linha Completa',
@@ -93,7 +93,7 @@ export const DEFAULT_HOME_DATA: HomeData = {
     {
       id: 'prod-1',
       name: 'Parafusadeira e Furadeira de Impacto Brushless 20V Max',
-      brand: 'TEKNIX Industrial',
+      brand: 'Tambli Industrial',
       category: 'Ferramentas Elétricas',
       price: 699.90,
       sell_price: 699.90,
@@ -106,7 +106,7 @@ export const DEFAULT_HOME_DATA: HomeData = {
     {
       id: 'prod-2',
       name: 'Nível Laser Autonivelante 360 Graus Linha Verde',
-      brand: 'TEKNIX Laser',
+      brand: 'Tambli Laser',
       category: 'Medição & Laser',
       price: 849.00,
       sell_price: 849.00,
@@ -119,7 +119,7 @@ export const DEFAULT_HOME_DATA: HomeData = {
     {
       id: 'prod-3',
       name: 'Esmerilhadeira Angular 4.1/2 Pol 900W 11.000 RPM',
-      brand: 'TEKNIX Power',
+      brand: 'Tambli Power',
       category: 'Ferramentas Elétricas',
       price: 389.90,
       sell_price: 389.90,
@@ -131,7 +131,7 @@ export const DEFAULT_HOME_DATA: HomeData = {
     {
       id: 'prod-4',
       name: 'Bateria de Íons de Lítio 20V 4.0Ah Alta Autonomia',
-      brand: 'TEKNIX Energy',
+      brand: 'Tambli Energy',
       category: 'Baterias & Carregadores',
       price: 279.00,
       sell_price: 279.00,
@@ -194,7 +194,7 @@ export async function fetchHomeData(): Promise<HomeData> {
       id: p.id,
       title: p.name,
       subtitle: p.brand ? `Linha Profissional ${p.brand}` : 'Tecnologia e Performance Industrial',
-      tagline: p.category || 'Destaque TEKNIX',
+      tagline: p.category || 'Destaque Tambli',
       callout: (p.stock || 0) > 0 ? `Em estoque: ${p.stock} unidades — Frete Rápido` : 'Sob encomenda',
       buttonText: 'Comprar agora',
       buttonLink: `/${p.slug || p.sku || p.id}`,

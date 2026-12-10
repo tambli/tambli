@@ -32,13 +32,16 @@
   #root .flash-sale-timer-boxes { flex-shrink:0; gap: var(--tkn-space-4); }
   #root .flash-sale-cards-track-wrap { overflow:hidden; }
   #root .flash-sale-cards-track { padding: 0; gap: var(--tkn-space-12); scroll-snap-type:x mandatory; }
-  #root .flash-sale-card-item { flex:0 0 100%; min-width:0; max-width:none; box-sizing:border-box; min-height:134px; padding: var(--tkn-space-16) var(--tkn-space-48) var(--tkn-space-16) var(--tkn-space-12); }
-  #root .flash-sale-card-info { min-width:0; flex:1; }
-  #root .flash-sale-card-title { white-space:normal; line-height:1.4; }
+  #root .flash-sale-card-item { flex:0 0 100%; min-width:0; max-width:none; box-sizing:border-box; min-height:196px; padding: var(--tkn-space-16) var(--tkn-space-48) var(--tkn-space-16) var(--tkn-space-12); }
+  #root .flash-sale-card-img-box { width:120px; height:120px; aspect-ratio:1; overflow:hidden; }
+  #root .flash-sale-card-img-box img { width:100%; height:100%; object-fit:contain; transform:none; }
+  #root .flash-sale-card-info { min-width:0; flex:1; margin-inline: var(--tkn-space-8); }
+  #root .flash-sale-card-title { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:normal; line-height:1.4; }
   #root .flash-sale-card-price-row { flex-wrap:wrap; }
   #root .flash-sale-next-arrow { display:flex; width:30px; height:30px; right:6px; border-radius:50%; box-shadow:none; color:#111; }
   #root .flash-sale-next-arrow svg { stroke:currentColor; }
   #root .cb-shelf-header { margin-bottom: var(--tkn-space-24); }
+  #root .cb-shelf-section--recommended { margin-top: var(--tkn-space-32); }
   #root .cb-shelf-cards-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; }
   #root .cb-shelf-cards-grid > .cb-product-vertical-card { min-width:0; }
   #root .cb-old-price-line { flex-wrap:wrap; gap: var(--tkn-space-4); }

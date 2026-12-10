@@ -1,6 +1,6 @@
-@import '@teknix/design-system/index.css';
+@import '@tambli/design-system/index.css';
 
-/* Public storefront typography — Configuração Oficial TEKNIX (Inter) */
+/* Public storefront typography — Configuração Oficial Tambli (Inter) */
 :root {
   --tkn-font-family: var(--font-family-base, 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   --tkn-weight-regular: 400;
@@ -117,7 +117,7 @@ input, select, textarea {
 }
 
 /* Preço principal de destaque (produtos padrão): 24px, peso 700 */
-#root :is(.ml-current-price, .cb-current-price, .cb-bag-item-total, .cb-bag-total dd) {
+#root :is(.ml-current-price, .cb-current-price, .cb-bag-total dd) {
   font-size: var(--tkn-price-size);
   font-weight: var(--tkn-price-weight) !important;
   line-height: var(--tkn-price-line);
@@ -159,7 +159,7 @@ input, select, textarea {
   font-weight: var(--tkn-weight-bold);
 }
 
-#root :is(.cb-account-main-title, .cb-bag-heading h1, .teknix-orders-title,
+#root :is(.cb-account-main-title, .cb-bag-heading h1, .tambli-orders-title, .teknix-orders-title,
   .apple-saved-title, .apple-lookup-heading, .apple-signin-main-title, .identification-content h1, .results-title) {
   font-size: var(--tkn-page-title) !important;
   font-weight: var(--tkn-weight-bold);

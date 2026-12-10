@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL PERMISSIONS, RBAC & AUDIT (@teknix/permissions)
+   Tambli MONOREPO — CENTRAL PERMISSIONS, RBAC & AUDIT (@teknix/permissions)
    Controle de acesso granular por recurso, ação e campo + Auditoria
    ========================================================================== */
 

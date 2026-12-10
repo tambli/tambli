@@ -348,8 +348,8 @@ const LOGO_PATHS: Record<string, string> = {
   tiktok: '/logos/tiktok.svg',
   shopify: '/logos/shopify.svg',
   extra: '/logos/extra.svg',
-  site_teknix: '/teknix-logo.svg',
-  teknix: '/teknix-logo.svg'
+  site_teknix: '/tambli-wordmark.svg',
+  teknix: '/tambli-wordmark.svg'
 }
 
 export function IntegrationLogoRenderer({

@@ -1,5 +1,5 @@
 # ==============================================================
-# TEKNIX — REGRAS OFICIAIS DE ARQUITETURA DO MONOREPO
+# Tambli — REGRAS OFICIAIS DE ARQUITETURA DO MONOREPO
 # ==============================================================
 #
 # ESTE DOCUMENTO É REGRA PERMANENTE DO PROJETO.
@@ -11,7 +11,7 @@
 
 # 1. ESTRUTURA OFICIAL
 
-O monorepo TEKNIX possui três aplicações principais:
+O monorepo Tambli possui três aplicações principais:
 
 apps/
 ├── flow/
@@ -66,7 +66,7 @@ O FLOW é considerado um sistema existente e funcional.
 
 apps/hub/
 
-O HUB é o centro administrativo da loja própria TEKNIX.
+O HUB é o centro administrativo da loja própria Tambli.
 
 O HUB NÃO é o FLOW.
 
@@ -112,7 +112,7 @@ Responsabilidades:
 
 apps/site/
 
-O SITE é a experiência pública da TEKNIX.
+O SITE é a experiência pública da Tambli.
 
 Ele é destinado ao cliente final.
 
@@ -407,7 +407,7 @@ O HUB utiliza o design interno administrativo:
 
 ## SITE
 
-O SITE utiliza a identidade visual padrão oficial TEKNIX (1:1 padrão Apple):
+O SITE utiliza a identidade visual padrão oficial Tambli (1:1 padrão Apple):
 
 - Top Announcement Ribbon no topo;
 - Global Header translúcido com navegação e flyout da sacola;
@@ -883,7 +883,7 @@ Essa separação deve ser mantida permanentemente.
 
 # 42. OBJETIVO FINAL
 
-A arquitetura TEKNIX deve evoluir para:
+A arquitetura Tambli deve evoluir para:
 
 FLOW
 =
@@ -942,13 +942,13 @@ AS PORTAS ABAIXO SEM ORDEM EXPLÍCITA E DIRETA DO PROPRIETÁRIO.
 
 | Domínio | Função | Ambiente Local / Porta |
 | :--- | :--- | :--- |
-| **teknixbrasil.com.br** | Site oficial / e-commerce da Teknix | `http://localhost:5173` |
+| **teknixbrasil.com.br** | Site oficial / e-commerce da Tambli | `http://localhost:5173` |
 | **api.teknixbrasil.com.br** | API central — concentra as APIs e integrações do ecossistema | `http://localhost:3000/api` |
 | **auth.teknixbrasil.com.br** | Autenticação — login, sessão, tokens, 2FA e recuperação de acesso | `http://localhost:5173/login` |
-| **flow.teknixbrasil.com.br** | Teknix Flow — operação de marketplaces, pedidos, vendas, estoque etc. | `http://localhost:3000` |
-| **hub.teknixbrasil.com.br** | Teknix Hub — administração e gerenciamento da loja/site | `http://localhost:5174` |
+| **flow.teknixbrasil.com.br** | Tambli Flow — operação de marketplaces, pedidos, vendas, estoque etc. | `http://localhost:3000` |
+| **hub.teknixbrasil.com.br** | Tambli Hub — administração e gerenciamento da loja/site | `http://localhost:5174` |
 | **mail.teknixbrasil.com.br** | Serviço de e-mails transacionais e comunicações | `localhost` |
-| **play.teknixbrasil.com.br** | Teknix Play — checkout e fluxo de pagamento | `http://localhost:5173/checkout` |
+| **play.teknixbrasil.com.br** | Tambli Play — checkout e fluxo de pagamento | `http://localhost:5173/checkout` |
 | **security.teknixbrasil.com.br** | Central de Segurança — segurança da conta e do ecossistema | `http://localhost:3000/api/security` |
 
 ## Regras das portas:
@@ -988,5 +988,274 @@ AS PORTAS ABAIXO SEM ORDEM EXPLÍCITA E DIRETA DO PROPRIETÁRIO.
 - Criar um segundo servidor do SITE em porta diferente
 
 # ==============================================================
+# REGRA OFICIAL 45 — WORKSPACE DESIGN SYSTEM TAMBLI (16 FRENTES)
+# ==============================================================
+
+ESTA É UMA REGRA PERMANENTE DO PROJETO TAMBLI.
+
+O layout construído no Workspace é o PADRÃO VISUAL MESTRE de todo o Workspace Tambli (não apenas Tambli Empresas).
+
+NÃO CRIE UM DESIGN DIFERENTE PARA CADA PRODUTO.
+
+Este layout define a estrutura visual, comportamento, proporções e experiência global do Workspace.
+
+Todas as 16 frentes utilizam o mesmo padrão:
+1. Tambli Agenda
+2. Tambli Link
+3. Tambli Orçamentos
+4. Tambli Loja
+5. Tambli Pedidos
+6. Tambli Cardápio
+7. Tambli Catálogo
+8. Tambli Encomendas
+9. Tambli Recorrência
+10. Tambli Reservas
+11. Tambli Locação
+12. Tambli Eventos
+13. Tambli Fidelidade
+14. Tambli Compras
+15. Tambli Perto
+16. Tambli Empresas
+
+## 1. O QUE DEVE SER GLOBAL
+O Workspace Mestre deve controlar e reutilizar:
+Header, navegação superior, seletor de produto, menu lateral/flutuante, largura máxima, grid, background, espaçamentos, tipografia, cores, bordas, radius, sombras, cards, botões, inputs, selects, tabelas, gráficos, tooltips, dropdowns, estados vazios, skeletons, notificações, modais, full-screen flows, transições, microinterações e responsividade.
+
+Nunca espalhar valores visuais hardcoded pelos produtos. Utilizar sempre tokens globais do Design System:
+- `--tambli-primary`
+- `--workspace-background`
+- `--workspace-surface`
+- `--workspace-radius`
+- `--workspace-shadow`
+- `--workspace-gap`
+- `--workspace-content-width`
+
+## 2. O QUE CADA PRODUTO PODE MUDAR
+Cada frente possui sua própria experiência e define:
+conteúdo, título, navegação contextual, métricas, ações, cards, gráficos, tabelas, ferramentas, dados, estados e componentes especializados.
+
+FÓRMULA: MESMO DESIGN SYSTEM + MESMO WORKSPACE SHELL + EXPERIÊNCIA ESPECIALIZADA POR PRODUTO.
+- Agenda: construída ao redor de agenda do dia, horários, profissionais e atendimentos.
+- Link: construído ao redor de criar cobrança, links e pagamentos.
+- Pedidos: construído ao redor de fila operacional de pedidos.
+- Reservas: construído ao redor de calendário e ocupação de recursos.
+- Compras: construído ao redor de busca e análise de viabilidade de produto.
+
+NUNCA transformar em template genérico ("4 cards + gráfico + tabela" repetidos). O conteúdo é contextual à tarefa principal.
+
+## 3. EXPERIÊNCIAS DE AÇÃO (IMMERSIVE FLOW)
+Ações importantes (Novo agendamento, Criar cobrança, Criar orçamento, etc.) não abrem formulários simples: utilizam o padrão Full-Screen Immersive Flow (focado, sem mostrar "Passo 1 de 6", revelando apenas a próxima decisão necessária).
+
+## 4. REGRA FINAL
+O Workspace é a casa. Cada frente é uma experiência dentro dessa casa.
+Consistência sem engessamento.
+
+# ==============================================================
+# REGRA OFICIAL 46 — WORKSPACE UTILITY DOCK (5 FERRAMENTAS FIXAS)
+# ==============================================================
+
+ESTA É UMA REGRA PERMANENTE DO PROJETO TAMBLI.
+
+A barra flutuante lateral (Cápsula Flutuante) pertence ao **Workspace Master**, não a nenhuma frente isolada.
+Portanto, os 5 botões da cápsula são **ferramentas universais e imutáveis**.
+
+NUNCA transformar os botões da cápsula em ícones ou menus de produtos (ex: "Agenda", "Loja", "Pedidos", "Link").
+O seletor de produtos e frentes já cumpre esse papel na navegação superior.
+
+## Regra do Utility Dock:
+**O ícone nunca muda → a função nunca muda → apenas o conteúdo interno entende qual frente está ativa.**
+
+| Posição | Ícone | Função Fixa | Tooltip | Comportamento Contextual por Frente |
+|---|---|---|---|---|
+| **1** | 🔍 (`Search`) | **Buscar** | Buscar | Busca contextual (clientes/atendimentos na Agenda, cobranças no Link, propostas em Orçamentos, produtos em Loja/Catálogo) |
+| **2** | ↗ (`Share2`) | **Compartilhar** | Compartilhar | Compartilha o canal público ativo (agenda pública, link de pagamento, proposta comercial, vitrine da loja, QR Code) |
+| **3** | ⚡ (`Zap`) | **Central de Atividade** | Atividade | Feed de eventos e atividade em tempo real da frente (atendimentos confirmados, pagamentos recebidos, propostas aprovadas) |
+| **4** | ☆ (`Star`) | **Atalhos Rápidos** | Atalhos | Ações frequentes contextuais da frente (+ Novo agendamento, Bloquear horário, Criar cobrança Pix, Nova proposta, Modo escuro) |
+| **5** | 🛡 (`Shield`) | **Workspace & Segurança** | Workspace | Controles do Workspace, status de criptografia, conformidade RLS, IDMS e tenant |
+
+O Utility Dock é global e imutável nas 16 frentes Tambli:
+Agenda, Link, Orçamentos, Loja, Pedidos, Cardápio, Catálogo, Encomendas, Recorrência, Reservas, Locação, Eventos, Fidelidade, Compras, Perto e Empresas.
+
+# ==============================================================
+# REGRA OFICIAL 47 — PRINCÍPIO GLOBAL DE UX: TASK-FIRST WORKSPACE
+# (PROGRESSIVE DISCLOSURE & CONTEXTUAL UX)
+# ==============================================================
+
+ESTA É UMA REGRA PERMANENTE DO PROJETO TAMBLI.
+
+Todas as frentes do Tambli Workspace devem seguir uma arquitetura de experiência
+**Task-First / Task-Oriented UX**, com **Progressive Disclosure** e **Contextual UX**.
+
+Lema Oficial de Produto:
+> **“Simples para começar. Pronto para crescer.”**
+
+## 1. OBJETIVO
+Cada frente Tambli deve ser simples o suficiente para uma pessoa que trabalha sozinha abrir o sistema e conseguir operar seu negócio sem treinamento, sem conhecer termos técnicos e sem precisar navegar por dezenas de páginas.
+
+Isso **NÃO significa construir produtos limitados**.
+O mesmo sistema suporta naturalmente:
+- profissional autônomo / pessoa trabalhando sozinha;
+- pequeno negócio;
+- negócio com colaboradores / vários profissionais;
+- empresa com equipes e múltiplas unidades;
+- crescimento contínuo da operação.
+
+A complexidade deve existir na **arquitetura**, mas nunca ser jogada na interface antes de ser necessária.
+
+## 2. PRINCÍPIO CENTRAL
+**Comece simples. Revele complexidade conforme ela se torna necessária.**
+- 1 profissional: experiência extremamente enxuta e direta ao ponto.
+- 3 profissionais: revelam-se filtros e monitor da equipe.
+- Equipes e unidades: revelam-se controles de gestão, permissões e governança.
+
+## 3. TASK-FIRST (AÇÃO > CADASTRO)
+Nunca organizar a experiência ao redor de banco de dados ou cadastros frios (`Cadastros → Clientes → Novo → Formulário`).
+Organize ao redor das coisas que o usuário quer realizar:
+- Agenda: **+ Novo agendamento** → *Quem vamos atender?*
+- Link: **Criar cobrança Pix / Cartão** → *Quanto quer receber?*
+- Orçamentos: **Criar proposta** → *Para quem é a proposta?*
+- Loja / Catálogo: **Adicionar produto** / **Fila de pedidos**
+- Eventos: **Criar evento** / **Check-in da portaria**
+
+## 4. MENOS TELAS & MENOS TEXTO
+- Não criar páginas apenas porque existe uma entidade no banco.
+- Resolver a ação no contexto atual (Full-Screen Immersive Flows, Context Sheets, Utility Surfaces).
+- Títulos curtos, humanos e orientados à decisão (*"Com quem?"*, *"Quando fica melhor?"*, *"Quanto quer receber?"*).
+
+## 5. TESTE DE SIMPLICIDADE DE PRODUTO
+1. *"Uma pessoa que trabalha sozinha consegue entender o que fazer aqui em poucos segundos?"*
+2. *"Se esse negócio crescer, a arquitetura consegue revelar mais capacidade sem reconstruirmos o produto?"*
+
+# ==============================================================
+# REGRA OFICIAL 48 — REGRA GLOBAL DE RESPONSIVIDADE TAMBLI
+# (MOBILE-FIRST & RESPONSIVE BY DESIGN)
+# ==============================================================
+
+ESTA É UMA REGRA PERMANENTE DO PROJETO TAMBLI.
+
+Todo o Tambli Workspace deve ser **Mobile-First e Responsive by Design**, mantendo a mesma identidade visual do desktop.
+O cliente acessa pelo navegador (sem aplicativo nativo); a interface web deve entregar a melhor experiência Task-Oriented UX móvel da sua vida, provando que não precisa de aplicativo e consegue resolver tudo pelo navegador.
+
+## 1. OBJETIVO
+Em qualquer tamanho de tela, a experiência deve continuar:
+**simples · rápida · limpa · objetiva · sem excesso de texto**
+
+Não apenas diminuir componentes do desktop.
+**Reorganizar a experiência de acordo com o espaço disponível.**
+
+## 2. ADAPTAÇÃO POR DISPOSITIVO
+- **Desktop (1440px+):** Mostra contexto simultâneo (`Resumo + operação principal + informações contextuais`).
+- **Tablet (768px–1024px):** Reorganiza contexto (`3 colunas → 2 colunas`, informações secundárias recolhem, preservando a ação principal).
+- **Mobile (360px–430px):** Prioriza ação em **1 coluna** (`O que está acontecendo? O que preciso fazer? Qual é a próxima ação?`). Informações secundárias ficam sob demanda.
+
+FÓRMULA REGRA DE ADAPTAÇÃO:
+> **Desktop mostra contexto.**
+> **Tablet reorganiza contexto.**
+> **Mobile prioriza ação.**
+
+## 3. PRIORIDADE DE CONTEÚDO
+Não tentar mostrar tudo no celular:
+**Essencial → Contextual → Secundário → Avançado**
+Quanto menor a tela, maior deve ser a prioridade do essencial.
+
+## 4. TEXTO
+Não criar explicações maiores para compensar telas pequenas:
+- Preferir: **Agendar** (em vez de *Criar um novo agendamento*)
+- Preferir: **Cobrar** (em vez de *Realizar cobrança do cliente*)
+- Preferir: **Compartilhar** (em vez de explicações longas)
+
+## 5. COMPONENTES
+Cards, tabelas, timelines, gráficos e controles possuem comportamento responsivo próprio:
+- Proibido texto espremido ou botões minúsculos;
+- Proibido scroll horizontal acidental de tela inteira;
+- Proibido tabelas desktop comprimidas no celular (transforme a apresentação para cards de lista no mobile);
+- Proibido excesso de elementos simultâneos.
+
+## 6. AÇÕES & FLUXOS IMERSIVOS
+- A ação principal da tela permanece sempre fácil de alcançar (com botão de ação destacado ou fixo no mobile quando apropriado).
+- Full-Screen Flows: desktop tem experiência ampla e imersiva; mobile tem experiência 100% full-screen com **uma decisão por vez**.
+
+## 7. TESTE OBRIGATÓRIO
+Toda frente deve ser validada nos seguintes formatos:
+- `Desktop 1440+`
+- `Notebook 1024–1366`
+- `Tablet 768`
+- `Mobile 390`
+- `Mobile pequeno 360`
+
+## 8. REGRA FINAL
+> **“Menos espaço = mais prioridade, não mais aperto.”**
+Preserve a identidade Tambli, reduza ruído, reorganize conteúdo e mantenha a ação principal evidente.
+
+# ==============================================================
+# REGRA OFICIAL 49 — ARQUITETURA DE INTELIGÊNCIA EM CASCATA &
+# DIRETRIZES DE DESENVOLVIMENTO COM IA (CONTEXT7, BROWSER USE & APIS)
+# ==============================================================
+
+ESTA É UMA REGRA PERMANENTE DO PROJETO TAMBLI.
+
+Toda IA, desenvolvedor ou agente deve seguir rigorosamente as regras abaixo
+para desenvolvimento de código e orquestração de recursos externos.
+
+## 1. REGRA FUNDAMENTAL DE DESENVOLVIMENTO COM IA
+- **Biblioteca / framework / API externa → Context7**
+  Nunca invente métodos, parâmetros ou APIs desatualizadas.
+  Antes de implementar integrações (Supabase, Next.js, React, Vercel, Stripe, Mercado Pago, etc.):
+  1. Identifique a biblioteca e versão instalada no `package.json` ou `pyproject.toml`.
+  2. Consulte a documentação atualizada via **Context7** (`npx ctx7 docs <lib> <query>`).
+  3. Implemente respeitando a assinatura oficial exata da versão.
+  4. Teste a compilação e corrija pontualmente sem reescrever módulos alheios.
+- **Navegação e automação de sites externos → Browser Use**
+  Utilize quando o site não possui API pública viável e exige interpretação de tela.
+- **Banco de Dados, Autenticação e Dados Críticos → Supabase / API Oficial**
+  Estoque, pedidos, pagamentos, faturamento e dados fiscais nunca dependem de scraping.
+
+## 2. REGRA DE OURO DA CASCATA DE CUSTO & EFICIÊNCIA
+Browser Use não deve ser usado para tudo. O sistema segue uma cascata rigorosa
+para manter a plataforma ágil, econômica e resiliente:
+
+```text
+TEM API OFICIAL?
+      ↓
+     SIM ─────────────→ API Oficial (Rest / GraphQL / SDK)
+      ↓
+     NÃO
+      ↓
+Dá para obter por busca estruturada?
+      ↓
+     SIM ─────────────→ Exa / Tavily (Rápido, leve, sem abrir browser)
+      ↓
+     NÃO
+      ↓
+Dá para extrair direto da página?
+      ↓
+     SIM ─────────────→ Firecrawl (Converte URL em Markdown/JSON limpo)
+      ↓
+     NÃO
+      ↓
+Precisa navegar, clicar e interpretar UI complexa?
+      ↓
+     SIM ─────────────→ Browser Use (Agente autônomo com visão)
+
+Processo fixo, previsível e repetitivo?
+      ↓
+     SIM ─────────────→ Playwright determinístico (Sem gastar tokens de LLM)
+```
+
+## 3. ARQUITETURA MODULAR DE SERVIÇOS (`services/`)
+Nenhum provedor de IA fica acoplado ao core da aplicação. A pasta `services/` é modular e agnóstica:
+- `services/ai/`: orquestração de LLMs (OpenAI, Gemini, Anthropic) e observabilidade (Langfuse);
+- `services/browser/`: automação com `browser-use/` e scripts determinísticos `playwright/`;
+- `services/search/`: busca estruturada com `tavily/` e `exa/`;
+- `services/crawler/`: extração web de alta performance com `firecrawl/`;
+- `services/workers/`: filas assíncronas, retries e background jobs.
+
+## 4. OBSERVABILIDADE & RESILIÊNCIA
+- Toda requisição em segundo plano de IA deve possuir fallback estruturado;
+- Monitoramento de erros via Sentry;
+- Observabilidade de custo, latência e tokens via Langfuse.
+
+# ==============================================================
 # FIM DAS REGRAS OFICIAIS
 # ==============================================================
+

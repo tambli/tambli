@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL 2FA ENGINE (@teknix/2fa)
+   Tambli MONOREPO — CENTRAL 2FA ENGINE (@teknix/2fa)
    Geração e validação de tokens OTP, cooldown e integração multi-canal
    ========================================================================== */
 

@@ -1,5 +1,3 @@
-import { createClient } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
 import type { Product } from '../types/database'
 import { normalizeCommerce, cleanProductTitle, normalizeShowcase } from '../../../../packages/core/src/productCommerce'
 import {
@@ -8,34 +6,29 @@ import {
   type RuleOperator,
   type LinkingMode
 } from '../../../../packages/core/src/categoryRules'
+import { resolveCategoryDisplayName } from './categories'
+import {
+  marketplaceCoreService,
+  type ResolvedMarketplaceItem,
+  unifiedCatalogService,
+  type UnifiedProduct,
+} from '@tambli/core'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co'
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrZ3ByZnpmbmZmb29xbWZiZW94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NDM3OTEsImV4cCI6MjEwMjUxOTc5MX0.DQ-4lHwbyMW2umWSGmxfB2JUthUTKujGmZ-IACtFCIY'
+import { supabase } from '../lib/supabase'
 
-// Cliente isolado para leitura do catálogo da loja sem interferir na sessão do cliente
-export const storeClient = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    storageKey: 'teknix-store-catalog-auth'
-  }
-})
+type StorefrontRow = {
+  product: Record<string, unknown>
+  store_meta: Record<string, unknown> | null
+  created_at: string | null
+}
 
-let catalogAuthPromise: Promise<void> | null = null
-export async function ensureCatalogAuth() {
-  try {
-    const { data } = await storeClient.auth.getSession()
-    if (data?.session) return
-    if (!catalogAuthPromise) {
-      catalogAuthPromise = storeClient.auth.signInWithPassword({
-        email: 'teste@teste.com',
-        password: '123456'
-      }).then(() => {}).catch(() => {})
-    }
-    await catalogAuthPromise
-  } catch (e) {
-    // ignore
-  }
+// Compatibilidade temporária para telas legadas. Não cria sessão de catálogo
+// nem usa credenciais de teste; as regras RLS continuam sendo aplicadas.
+export const storeClient = supabase
+export async function ensureCatalogAuth() {}
+
+function storefrontProduct(row: StorefrontRow) {
+  return { ...row.product, store_meta: row.store_meta || undefined }
 }
 
 // Catálogo gerenciado exclusivamente pelo HUB/Supabase — sem produtos hardcoded
@@ -97,14 +90,15 @@ function mapProduct(p: any): Product {
     price: salePrice,
     sell_price: salePrice,
     promo_price: promoPrice && Number(promoPrice) > 0 ? Number(promoPrice) : null,
-    cost_purchase: p.cost_purchase ?? 0,
+    // O custo de compra é interno e nunca chega ao catálogo público.
+    cost_purchase: 0,
     stock: p.stock_quantity ?? Math.max(0, (Number(p.stock) || 0) - (Number(p.reserved_stock) || 0)),
     sku: p.sku || '',
     ean: p.ean || p.barcode || '',
     barcode: p.ean || p.barcode || '',
-    brand: p.brand || 'TEKNIX',
+    brand: p.brand || 'Tambli',
     model: p.model || '',
-    category: p.category || (p.category_id ? 'Loja' : 'Geral'),
+    category: resolveCategoryDisplayName(p.category || (p.category_id ? 'Loja' : 'Ferramentas')),
     weight: p.weight ? Number(p.weight) : null,
     length: p.length ? Number(p.length) : null,
     width: p.width ? Number(p.width) : null,
@@ -133,8 +127,111 @@ function mapProduct(p: any): Product {
         : []
       return { ...normalized, presentation_images: presentationImages }
     })(),
+    product_type: (p.product_type || meta?.product_type || meta?.seo?.product_type || specs?.product_type || 'physical').toLowerCase(),
+    digital_url: p.digital_url || meta?.digital_url || specs?.digital_url || '',
+    digital_instructions: p.digital_instructions || meta?.digital_instructions || specs?.digital_instructions || '',
     store_meta: meta || undefined
   }
+}
+
+function mapMarketplaceResolvedItem(item: ResolvedMarketplaceItem): Product {
+  const { product, offer, store, seller } = item
+  const salePrice = Number(offer.price) || 0
+  const promoPrice = offer.promotional_price && Number(offer.promotional_price) > 0 ? Number(offer.promotional_price) : null
+  const images = (product.images && product.images.length > 0)
+    ? product.images
+    : ['https://images.unsplash.com/photo-1504148455328-c376907d081c?w=600&auto=format&fit=crop&q=80']
+  const slug = slugify(product.title)
+  const specsList = Object.entries(product.attributes || {}).map(([k, v]) => `${k}: ${v}`)
+
+  return {
+    id: product.id,
+    sku: product.sku,
+    name: product.title,
+    brand: product.brand || 'Teknix Pro',
+    model: product.model || '',
+    category: resolveCategoryDisplayName(product.category),
+    description: product.description,
+    short_description: product.description ? product.description.slice(0, 150) : '',
+    price: salePrice,
+    sell_price: salePrice,
+    promo_price: promoPrice,
+    cost_purchase: 0,
+    stock: offer.status === 'active' ? offer.stock : 0,
+    status: offer.status === 'active' && offer.stock > 0 ? 'active' : 'paused',
+    slug,
+    image_url: images[0],
+    images,
+    specifications: specsList,
+    product_type: 'physical',
+    weight: product.weight_kg,
+    width: product.width_cm,
+    height: product.height_cm,
+    length: product.length_cm,
+    commerce: normalizeCommerce({
+      freeShipping: salePrice > 199,
+      ratingScore: store.rating || 4.9,
+      ratingCount: store.review_count || 120,
+    }),
+    store_meta: {
+      published: offer.status === 'active' && offer.stock > 0,
+      slug,
+      store_name: product.title,
+    },
+    is_site_published: offer.status === 'active' && offer.stock > 0,
+    // Vínculo relacional canônico do Marketplace
+    store_id: store.id,
+    seller_id: seller.id,
+    store_name: store.name,
+    store_slug: store.slug,
+    store_verified: store.verified,
+    store_rating: store.rating,
+    store_review_count: store.review_count,
+    offer_id: offer.id,
+  } as any
+}
+
+function mapUnifiedProduct(u: UnifiedProduct): Product {
+  const salePrice = Number(u.price) || 0
+  const promoPrice = u.promotional_price && Number(u.promotional_price) > 0 ? Number(u.promotional_price) : null
+  const images = (u.images && u.images.length > 0)
+    ? u.images
+    : (u.image_url ? [u.image_url] : ['https://images.unsplash.com/photo-1504148455328-c376907d081c?w=600&auto=format&fit=crop&q=80'])
+  const slug = slugify(u.title || u.name)
+  const specsList = Object.entries(u.attributes || {}).map(([k, v]) => `${k}: ${v}`)
+
+  return {
+    id: u.id,
+    sku: u.sku,
+    name: cleanProductTitle(u.title || u.name || 'Produto'),
+    brand: u.brand || 'Teknix Pro',
+    model: u.model || '',
+    category: resolveCategoryDisplayName(u.category || 'Geral'),
+    description: u.description || '',
+    short_description: u.description ? u.description.slice(0, 150) : '',
+    price: salePrice,
+    sell_price: salePrice,
+    promo_price: promoPrice,
+    cost_purchase: 0,
+    stock: u.stock !== undefined ? u.stock : 10,
+    status: u.status || 'active',
+    slug,
+    image_url: images[0],
+    images,
+    specifications: specsList,
+    product_type: 'physical',
+    commerce: normalizeCommerce({
+      freeShipping: salePrice > 199,
+      ratingScore: 4.9,
+      ratingCount: 84,
+    }),
+    store_meta: {
+      published: u.status === 'active' && u.is_site_published !== false,
+      slug,
+      store_name: u.title || u.name,
+    },
+    is_site_published: u.is_site_published !== false,
+  } as any
 }
 
 function normalizeSearchValue(value?: string | null) {
@@ -169,6 +266,7 @@ export async function getProducts(options?: {
   category?: string
   brand?: string
   search?: string
+  storeSlug?: string
   sort?: 'relevance' | 'price_asc' | 'price_desc' | 'newest'
   limit?: number
   offset?: number
@@ -180,44 +278,80 @@ export async function getProducts(options?: {
   manualProductIds?: string[]
   excludedProductIds?: string[]
 }) {
-  await ensureCatalogAuth()
-
   let dbData: any[] = []
+  let unifiedItems: any[] = []
+
+  // 1. Consulta prioritária no Catálogo Unificado (/api/unified-products) — evita 401 de RLS no REST público
   try {
-    let query = storeClient
-      .from('products')
-      .select('*, store_meta:product_store_metadata(*)')
-      .order('created_at', { ascending: false })
-
-    if (options?.limit) {
-      query = query.range(options.offset || 0, (options.offset || 0) + options.limit - 1)
-    }
-
-    const { data, error } = await query
-
-    if (!error && data && data.length > 0) {
-      dbData = data
-    } else {
-      // Tenta consulta de fallback na tabela products
-      const { data: altData } = await supabase
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(options?.limit || 24)
-
-      if (altData && altData.length > 0) {
-        dbData = altData
-      }
-    }
+    unifiedItems = await unifiedCatalogService.getProducts()
   } catch (err) {
-    console.warn('Erro na consulta do catálogo:', err)
+    console.warn('[getProducts] Erro ao carregar catálogo unificado:', err)
+  }
+
+  // 2. Fallback para view pública storefront_products apenas se o catálogo unificado retornar vazio
+  if (unifiedItems.length === 0) {
+    try {
+      let query = supabase
+        .from('storefront_products')
+        .select('product, store_meta, created_at')
+        .order('created_at', { ascending: false })
+
+      if (options?.limit) {
+        query = query.range(options.offset || 0, (options.offset || 0) + options.limit - 1)
+      }
+
+      const { data, error } = await query
+
+      if (!error && data && data.length > 0) {
+        dbData = data.map(storefrontProduct)
+      }
+    } catch (err) {
+      console.warn('Erro na consulta do catálogo:', err)
+    }
   }
 
   let mapped = dbData.map(mapProduct)
 
+  // Integração com a Única Fonte da Verdade do Marketplace Tambli
+  const mpItems = marketplaceCoreService.getResolvedItems({
+    onlyActive: options?.onlyPublished !== false,
+    storeSlug: options?.storeSlug,
+    search: options?.search,
+  })
+  const mappedMp = mpItems.map(mapMarketplaceResolvedItem)
+
+  // Mescla catálogo garantindo prioridade das ofertas ativas do Marketplace
+  const existingKeys = new Set(mapped.map((p) => String(p.sku || p.id).toLowerCase()))
+  for (const mpProd of mappedMp) {
+    const key = String(mpProd.sku || mpProd.id).toLowerCase()
+    if (!existingKeys.has(key)) {
+      mapped.push(mpProd)
+      existingKeys.add(key)
+      if (mpProd.id) existingKeys.add(String(mpProd.id).toLowerCase())
+      if (mpProd.sku) existingKeys.add(String(mpProd.sku).toLowerCase())
+    }
+  }
+
+  // Mescla produtos do Catálogo Unificado
+  const mappedUnified = unifiedItems.map(mapUnifiedProduct)
+  for (const uProd of mappedUnified) {
+    const key = String(uProd.sku || uProd.id).toLowerCase()
+    if (!existingKeys.has(key)) {
+      mapped.push(uProd)
+      existingKeys.add(key)
+      if (uProd.id) existingKeys.add(String(uProd.id).toLowerCase())
+      if (uProd.sku) existingKeys.add(String(uProd.sku).toLowerCase())
+    }
+  }
+
   // Filtro de publicação: oculta apenas se o lojista despublicou explicitamente no HUB ou no FLOW
   if (options?.onlyPublished !== false) {
     mapped = mapped.filter(p => p.store_meta?.published !== false && (p as any).is_site_published !== false)
+  }
+
+  // Filtro específico por Loja/Vendedor do Marketplace
+  if (options?.storeSlug) {
+    mapped = mapped.filter(p => (p as any).store_slug === options.storeSlug)
   }
 
   const segmentTerm = options?.segment || options?.category
@@ -311,49 +445,63 @@ export async function getProducts(options?: {
 export async function getProductById(id: string) {
   if (!id) return null
 
-  // Garante autenticação de catálogo para permissão de leitura no Supabase RLS
-  await ensureCatalogAuth()
   const cleanId = id.trim()
   const cleanSlug = slugify(cleanId)
-  
+
+  // 0. Consulta em tempo real no Catálogo Unificado (Hub 5174 e Marketplace 5177)
   try {
-    // 1. Busca por slug no product_store_metadata (URL pública oficial)
-    const { data: metadata } = await storeClient.from('product_store_metadata')
-      .select('product_id')
-      .or(`slug.ilike.${cleanId},slug.ilike.${cleanSlug}`)
-      .maybeSingle()
-      
-    if (metadata?.product_id) {
-      const { data } = await storeClient.from('products')
-        .select('*, store_meta:product_store_metadata(*)')
-        .eq('id', metadata.product_id)
-        .maybeSingle()
-      if (data) return mapProduct(data)
+    const unifiedProd = await unifiedCatalogService.getProductBySkuOrId(cleanId)
+    if (unifiedProd) {
+      return mapUnifiedProduct(unifiedProd)
     }
+  } catch (err) {
+    console.warn('[getProductById] Erro no catálogo unificado:', err)
+  }
 
-    // 2. Busca por ID direto (UUID) ou SKU
+  // 1. Consulta em tempo real na Única Fonte da Verdade do Marketplace
+  const directMp = marketplaceCoreService.getResolvedItemBySkuOrId(cleanId)
+  if (directMp) {
+    return mapMarketplaceResolvedItem(directMp)
+  }
+
+  const allMp = marketplaceCoreService.getResolvedItems({ onlyActive: false })
+  const foundMp = allMp.find((i) => slugify(i.product.title) === cleanSlug || i.product.sku.toLowerCase() === cleanId.toLowerCase())
+  if (foundMp) {
+    return mapMarketplaceResolvedItem(foundMp)
+  }
+
+  try {
+    // A view pública remove custos e demais campos operacionais antes da resposta.
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId)
-    const orCondition = isUuid 
-      ? `id.eq.${cleanId},sku.ilike.${cleanId}`
-      : `sku.ilike.${cleanId}`
-      
-    const { data } = await storeClient.from('products')
-      .select('*, store_meta:product_store_metadata(*)')
-      .or(orCondition)
-      .maybeSingle()
-      
-    if (data) return mapProduct(data)
-
-    // 3. Fallback inteligente: encontra produto cujo nome vira esse slug
-    const { data: allProds } = await storeClient.from('products')
-      .select('*, store_meta:product_store_metadata(*)')
+    const { data: rows, error: rowsErr } = await supabase.from('storefront_products')
+      .select('product, store_meta, created_at')
       .limit(200)
 
-    if (allProds && allProds.length > 0) {
-      const found = allProds.find(p => {
+    let allProds: any[] = []
+    if (!rowsErr && rows && rows.length > 0) {
+      allProds = rows.map(storefrontProduct)
+    } else if (rowsErr) {
+      // Fallback resiliente enquanto a view não existir no banco
+      const { data: legacyProds } = await supabase
+        .from('products')
+        .select('*, product_store_metadata(*)')
+        .eq('status', 'active')
+        .limit(200)
+      if (legacyProds && legacyProds.length > 0) {
+        allProds = legacyProds.map((p: any) => {
+          const meta = Array.isArray(p.product_store_metadata) ? p.product_store_metadata[0] : p.product_store_metadata
+          const { cost_purchase, freight_purchase, packaging_cost, other_costs, supplier_id, notes, ...safeProduct } = p
+          return { ...safeProduct, store_meta: meta || undefined }
+        })
+      }
+    }
+
+    if (allProds.length > 0) {
+      const found = allProds.find((p: any) => {
         const meta = Array.isArray(p.store_meta) ? p.store_meta[0] : p.store_meta
         const pSlug = meta?.slug || slugify(p.name)
-        return pSlug === cleanSlug || pSlug === cleanId || slugify(p.name) === cleanSlug
+        return pSlug === cleanSlug || pSlug === cleanId || slugify(p.name) === cleanSlug ||
+          (isUuid && p.id === cleanId) || String(p.sku || '').toLowerCase() === cleanId.toLowerCase()
       })
       if (found) return mapProduct(found)
     }

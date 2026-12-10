@@ -13,12 +13,12 @@ type Post = { id: string; title: string; summary?: string; cover_image?: string;
 
 const fallback: Post = {
   id: 'featured',
-  title: 'Receita da Teknix no 2º trimestre de 2026 alcança novo patamar, à medida que o maior engajamento fortalece sua vantagem competitiva',
-  summary: 'Financeiro: A receita líquida e os rendimentos cresceram consecutivamente, consolidando a posição da Teknix como referência em ferramentas.',
+  title: 'Receita da Tambli no 2º trimestre de 2026 alcança novo patamar, à medida que o maior engajamento fortalece sua vantagem competitiva',
+  summary: 'Financeiro: A receita líquida e os rendimentos cresceram consecutivamente, consolidando a posição da Tambli como referência em ferramentas.',
   cover_image: '/news-reference/blog-hero-teknix.png',
   published_at: '2026-08-05',
   blocks: [
-    { id: '1', type: 'p', content: 'A Teknix segue avançando com foco em inovação, eficiência e em experiências cada vez mais simples para seus clientes. O resultado reflete uma estratégia construída com proximidade, qualidade e visão de longo prazo.' },
+    { id: '1', type: 'p', content: 'A Tambli segue avançando com foco em inovação, eficiência e em experiências cada vez mais simples para seus clientes. O resultado reflete uma estratégia construída com proximidade, qualidade e visão de longo prazo.' },
     { id: '2', type: 'h2', content: 'Resultados que fortalecem o nosso propósito' },
     { id: '3', type: 'p', content: 'Nosso ecossistema cresce quando nossos produtos ajudam mais pessoas a transformar ideias em realizações. Continuamos investindo em tecnologia, comunidade e excelência operacional.' },
     { id: '4', type: 'p', content: 'Esse avanço é resultado do trabalho próximo com clientes e parceiros, da evolução contínua das nossas soluções e do compromisso em tornar a tecnologia mais acessível, prática e relevante para o dia a dia.' }
@@ -44,7 +44,7 @@ export default function NewsArticle() {
       .eq('status', 'published')
       .maybeSingle()
       .then(({ data }) => { if (data) setPost(data as Post) })
-    document.title = `${fallback.title} | TEKNIX`
+    document.title = `${fallback.title} | Tambli`
   }, [slug])
 
   return (
@@ -98,7 +98,7 @@ export default function NewsArticle() {
               >
                 <span>RESULTADOS</span>
                 <img src={item.cover_image || fallback.cover_image} alt="" />
-                <h3>{i ? 'Mercado Teknix encerra o ano com crescimento e novas conquistas' : item.title}</h3>
+                <h3>{i ? 'Tambli encerra o ano com crescimento e novas conquistas' : item.title}</h3>
                 <b>VER MAIS →</b>
               </Link>
             ))}

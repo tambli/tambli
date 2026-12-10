@@ -84,8 +84,8 @@ export default function Header() {
     <>
       <header className={`apple-global-header ${scrolled ? 'scrolled' : ''}`}>
         <div className="apple-global-header-inner">
-          {/* TEKNIX Official SVG Logo */}
-          <Link to="/" className="apple-nav-link apple-logo-link" aria-label="TEKNIX Home" style={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+          {/* Tambli Official SVG Logo */}
+          <Link to="/" className="apple-nav-link apple-logo-link" aria-label="Tambli Home" style={{ display: 'flex', alignItems: 'center', height: '100%' }}>
             <TeknixLogo className="h-4 w-auto" />
           </Link>
 

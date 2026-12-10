@@ -1,12 +1,12 @@
-# TEKNIX — Monorepo
+# Tambli — Monorepo
 
 ```
-/Downloads/teknix/
+/Downloads/tambli/
 │
 ├── apps/
-│   ├── flow/     ← TEKNIX FLOW (sistema existente em /Downloads/tektou)
-│   ├── hub/      ← TEKNIX HUB (administração da loja própria)
-│   └── site/     ← TEKNIX SITE (site público)
+│   ├── flow/     ← Tambli FLOW (sistema existente em /Downloads/tektou)
+│   ├── hub/      ← Tambli HUB (administração da loja própria)
+│   └── site/     ← Tambli SITE (site público)
 │
 ├── packages/
 │   ├── ui/       ← Componentes compartilhados
@@ -38,6 +38,6 @@ pnpm dev:hub
 
 ## Notas
 
-- **FLOW**: Código fonte em `/Downloads/tektou`. Este monorepo apenas referencia o sistema existente.
+- **FLOW**: Código fonte operacional dos marketplaces.
 - **HUB**: Sistema administrativo para gerenciar produtos, pedidos, clientes, etc.
-- **SITE**: Site público com catálogo de produtos.
+- **SITE**: Site público com catálogo de produtos e loja oficial da marca Tambli.

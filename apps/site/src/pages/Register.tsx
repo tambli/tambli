@@ -68,7 +68,7 @@ export default function Register() {
   return (
     <main className="register-page">
       <header className="register-topbar">
-        <Link to="/" aria-label="Ir para a página inicial"><Editable as="img" widgetId="register-1" src="/teknix-logo.svg" alt="TEKNIX" /></Link>
+        <Link to="/" aria-label="Ir para a página inicial"><Editable as="img" widgetId="register-1" src="/tambli-wordmark.svg" alt="Tambli" /></Link>
         {authLoading ? null : user ? (
           <Link className="register-account-link" to="/conta">Minha conta</Link>
         ) : (

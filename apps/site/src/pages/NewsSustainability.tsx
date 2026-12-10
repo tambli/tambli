@@ -7,7 +7,7 @@ import './News.css'
 export default function NewsSustainability() {
 
   useEffect(() => {
-    document.title = 'Sustentabilidade | Teknix News'
+    document.title = 'Sustentabilidade | Tambli News'
     window.scrollTo(0, 0)
   }, [])
 

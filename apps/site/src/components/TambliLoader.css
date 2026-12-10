@@ -1,0 +1,40 @@
+.tambli-loader {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  background: #fff;
+  opacity: 1;
+  transition: opacity 160ms cubic-bezier(.23, 1, .32, 1);
+}
+
+.tambli-loader--screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  min-height: 0;
+  pointer-events: all;
+}
+.tambli-loader--compact { min-height: 0; background: transparent; }
+.tambli-loader--leaving { opacity: 0; }
+.tambli-loader__mark { position: relative; width: 96px; height: 96px; }
+
+.tambli-loader__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tambli-loader__arc {
+  fill: none;
+  stroke: url(#tambli-loader-blue);
+  stroke-width: 12;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+@media (max-width: 640px) { .tambli-loader__mark { width: 56px; height: 56px; } }
+@media (prefers-reduced-motion: reduce) {
+  .tambli-loader { transition-duration: 0ms; }
+}

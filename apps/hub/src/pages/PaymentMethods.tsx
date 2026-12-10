@@ -6,6 +6,7 @@ import MercadoPagoSettings from './MercadoPagoSettings'
 import { usePermissions } from '../hooks/usePermissions'
 import { notifyHub } from '../lib/hubNotifications'
 import { supabase } from '../lib/supabase'
+import { IntegrationStorage } from '../services/integrations/storage'
 
 interface RateSummary {
   label: string
@@ -34,10 +35,10 @@ interface Gateway {
 const DEFAULT_GATEWAYS: Gateway[] = [
   {
     id: 'teknix_pay',
-    name: 'TEKNIX Pay',
-    tagline: 'Gateway nativo do TEKNIX com checkout transparente, Pix instantâneo, split e motor antifraude integrado.',
-    category: 'Nativo TEKNIX',
-    logoText: 'TEKNIX Pay',
+    name: 'Tambli Pay',
+    tagline: 'Gateway nativo da Tambli com checkout transparente, Pix instantâneo, split e motor antifraude integrado.',
+    category: 'Nativo Tambli',
+    logoText: 'Tambli Pay',
     logoColor: '#00a854',
     logoBg: '#e6f9f0',
     isFeatured: true,
@@ -192,7 +193,7 @@ const DEFAULT_GATEWAYS: Gateway[] = [
 
 function GatewayLogo({ gateway }: { gateway: Gateway }) {
   const labels: Record<string, string> = {
-    teknix_pay: 'TEKNIX Pay',
+    teknix_pay: 'Tambli Pay',
     mercado_pago: 'Mercado Pago',
     paypal: 'PayPal',
     cielo: 'Cielo',
@@ -325,20 +326,50 @@ export default function PaymentMethods({ embedded = false }: { embedded?: boolea
     return DEFAULT_GATEWAYS
   })
 
-  // Synchronize Mercado Pago status with store_payment_settings
+  // Synchronize gateway status with IntegrationStorage and store_payment_settings
   useEffect(() => {
     let mounted = true
-    supabase.from('store_payment_settings').select('enable_pix, enable_credit_card, enable_boleto').eq('id', 'default').maybeSingle().then(({ data }) => {
-      if (!mounted || !data) return
-      const anyActive = !!(data.enable_pix || data.enable_credit_card || data.enable_boleto)
-      setGateways(curr => curr.map(g => {
-        if (g.id === 'mercado_pago') {
-          return { ...g, status: anyActive ? 'active' : 'inactive' }
-        }
-        return g
-      }))
-    })
-    return () => { mounted = false }
+
+    const syncGatewaysWithStorage = async () => {
+      try {
+        const configs = await IntegrationStorage.getConfigs()
+        if (!mounted) return
+        setGateways(curr => curr.map(g => {
+          const matching = configs.find(c => c.id === g.id)
+          if (matching) {
+            const isConnected = (matching.status === 'connected' || matching.status === 'sandbox') && matching.enabled !== false
+            return {
+              ...g,
+              status: isConnected ? 'active' : 'inactive'
+            }
+          }
+          return g
+        }))
+      } catch (e) {
+        console.warn('[PaymentMethods] Falha ao sincronizar com IntegrationStorage:', e)
+      }
+    }
+
+    syncGatewaysWithStorage()
+
+    const handleSync = () => syncGatewaysWithStorage()
+    window.addEventListener('teknix_integrations_updated', handleSync)
+    window.addEventListener('focus', handleSync)
+
+    let bc: BroadcastChannel | null = null
+    try {
+      if ('BroadcastChannel' in window) {
+        bc = new BroadcastChannel('teknix_integrations_sync')
+        bc.onmessage = () => syncGatewaysWithStorage()
+      }
+    } catch {}
+
+    return () => {
+      mounted = false
+      window.removeEventListener('teknix_integrations_updated', handleSync)
+      window.removeEventListener('focus', handleSync)
+      bc?.close()
+    }
   }, [])
 
   function handleOpenConfig(gw: Gateway) {
@@ -367,6 +398,20 @@ export default function PaymentMethods({ embedded = false }: { embedded?: boolea
     try {
       localStorage.setItem('hub_payment_gateways', JSON.stringify(updated))
     } catch {}
+
+    // Sincroniza com o ecossistema oficial de integrações
+    try {
+      void IntegrationStorage.saveConfig({
+        id: selectedGateway.id as any,
+        name: selectedGateway.name,
+        category: 'payment',
+        status: 'connected',
+        enabled: true,
+        has_credentials: true,
+        credentials: credentialsForm
+      })
+    } catch {}
+
     notifyHub(`Credenciais da API do ${selectedGateway.name} salvas com sucesso! Gateway ativado.`)
     setSelectedGateway(null)
     if (isAddMode) {
@@ -398,6 +443,19 @@ export default function PaymentMethods({ embedded = false }: { embedded?: boolea
     try {
       localStorage.setItem('hub_payment_gateways', JSON.stringify(updated))
     } catch {}
+
+    // Sincroniza com o ecossistema oficial de integrações
+    try {
+      void IntegrationStorage.saveConfig({
+        id: id as any,
+        name: gateway?.name || id,
+        category: 'payment',
+        status: isActivating ? 'connected' : 'pending_credentials',
+        enabled: isActivating,
+        has_credentials: isActivating
+      })
+    } catch {}
+
     if (gateway) {
       notifyHub(`${gateway.name} ${isActivating ? 'ativado' : 'desativado'} com sucesso.`)
     }
@@ -1027,7 +1085,7 @@ export default function PaymentMethods({ embedded = false }: { embedded?: boolea
               {selectedGateway.id === 'teknix_pay' && (
                 <>
                   <div className="form-group">
-                    <label>Client ID TEKNIX Pay</label>
+                    <label>Client ID Tambli Pay</label>
                     <input
                       type="text"
                       className="form-input"

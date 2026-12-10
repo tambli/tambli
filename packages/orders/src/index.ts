@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL ORDERS & PAYMENT LINKS SERVICE (@teknix/orders)
+   Tambli MONOREPO — CENTRAL ORDERS & PAYMENT LINKS SERVICE (@teknix/orders)
    Geração de links de pagamento, liquidação de pedidos e roteamento de eventos
    ========================================================================== */
 

@@ -17,7 +17,7 @@ type PublishedPost = {
 }
 
 function postTag(post: PublishedPost) {
-  return post.tags?.[0] || 'TEKNIX NEWS'
+  return post.tags?.[0] || 'TAMBLI NEWS'
 }
 
 function postDate(post: PublishedPost) {
@@ -30,7 +30,7 @@ export default function News() {
   const [posts, setPosts] = useState<PublishedPost[]>([])
 
   useEffect(() => {
-    document.title = 'Home | Teknix News'
+    document.title = 'Home | Tambli News'
     void supabase
       .from('blog_posts')
       .select('id,title,slug,summary,cover_image,tags,published_at')
@@ -83,7 +83,7 @@ export default function News() {
               <div className="block-fifty-text">
                 <p>
                   Ajude-nos a impulsionar o progresso conectando pessoas, inovando e criando novas formas de comprar,
-                  vender, pagar e receber no Brasil por meio do Teknix e do Teknix Pago.
+                  vender, pagar e receber no Brasil por meio da Tambli e da Tambli Play.
                 </p>
               </div>
             </div>

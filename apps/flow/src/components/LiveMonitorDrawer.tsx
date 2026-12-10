@@ -187,7 +187,7 @@ export default function LiveMonitorDrawer({ open, onClose }: LiveMonitorDrawerPr
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           
           {/* Card Destaque Verde Padrão do Sistema - Vendas de Hoje */}
-          <div className="bg-[#B5F500] rounded-2xl p-5 shadow-sm border border-[#a2e000] text-[#111] relative overflow-hidden">
+          <div className="bg-[#1D5EFF] rounded-2xl p-5 shadow-sm border border-[#1547D4] text-white relative overflow-hidden">
             <div className="flex items-center justify-between text-[12px] font-bold text-[#333]">
               <span className="font-extrabold uppercase text-[11px] tracking-wider text-[#333]">Vendas de hoje</span>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-black/10 text-[#111] font-bold uppercase">
@@ -337,8 +337,8 @@ export default function LiveMonitorDrawer({ open, onClose }: LiveMonitorDrawerPr
           </div>
 
           {/* Recomendações */}
-          <div className="bg-[#f7fee7] rounded-2xl border border-[#d9f99d] p-4 text-[12px]">
-            <h4 className="font-bold text-[#4d7c0f] mb-1 flex items-center gap-1.5">
+          <div className="bg-[#EFF6FF] rounded-2xl border border-[#BFDBFE] p-4 text-[12px]">
+            <h4 className="font-bold text-[#1E40AF] mb-1 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#65a30d]" />
               Recomendações
             </h4>

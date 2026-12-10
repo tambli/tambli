@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import HubLayout from './components/HubLayout'
 import Login from './pages/Login'
+import SetPassword from './pages/SetPassword'
+import ForgotPassword from './pages/ForgotPassword'
 import Dashboard from './pages/Dashboard'
 import ProductsList from './pages/ProductsList'
 import ProductForm from './pages/ProductForm'
@@ -43,6 +45,9 @@ import AdsAnalytics from './pages/AdsAnalytics'
 import InvoicesList from './pages/InvoicesList'
 import NotificationsList from './pages/NotificationsList'
 import PaymentCheckoutPage from './pages/PaymentCheckoutPage'
+import BusinessesList from './pages/BusinessesList'
+import BusinessDetails from './pages/BusinessDetails'
+import ModulesGovernanceHub from './pages/ModulesGovernanceHub'
 import { HubNotificationProvider } from './contexts/HubNotificationContext'
 
 import LoadingScreen from './components/ui/LoadingScreen'
@@ -63,6 +68,8 @@ function App() {
         <BrowserRouter>
           <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/esqueci-senha" element={<ForgotPassword />} />
+          <Route path="/redefinir-senha" element={<SetPassword />} />
           <Route path="/" element={<Navigate to="/hub" />} />
           <Route path="/produtos" element={<Navigate to="/hub/produtos" />} />
           <Route path="/pedidos" element={<Navigate to="/hub/pedidos" />} />
@@ -92,6 +99,9 @@ function App() {
             <Route path="/hub/entregas" element={<Navigate to="/hub/configuracoes?tab=shipping" replace />} />
             <Route path="/hub/clientes" element={<CustomersList />} />
             <Route path="/hub/clientes/:id" element={<CustomerDetails />} />
+            <Route path="/hub/negocios" element={<BusinessesList />} />
+            <Route path="/hub/negocios/:id" element={<BusinessDetails />} />
+            <Route path="/hub/governanca" element={<ModulesGovernanceHub />} />
             <Route path="/hub/financeiro" element={<FinanceOverview />} />
             <Route path="/hub/pagamentos" element={<PaymentCheckoutPage />} />
             <Route path="/hub/notas-fiscais" element={<InvoicesList />} />

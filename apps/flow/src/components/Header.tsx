@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { TeknixLogo } from './TeknixLogo'
+import { TambliLogo } from './TambliLogo'
 import { usePathname, useRouter } from 'next/navigation'
 import { Bell, ChevronDown, LogOut, User, Settings, Calculator, BadgeDollarSign, Menu, X, ShoppingCart, AlertCircle, RefreshCw, Package, MessageSquare, CheckSquare, Eye, EyeOff, ChevronRight, CreditCard, Users, Layers, Shield, ExternalLink, Building2, Store } from 'lucide-react'
 import Image from 'next/image'
@@ -12,6 +12,7 @@ import { useSupabaseQuery } from '@/hooks/useSupabaseQuery'
 import MarginCalculator from '@/components/MarginCalculator'
 import BasicCalculatorPopup from '@/components/BasicCalculatorPopup'
 import { usePermissions } from '@/lib/permissions-context'
+import { initFlowEcosystem } from '@/lib/ecosystem'
 
 const ROUTE_LABELS: Record<string, string> = {
   dashboard: 'Início',
@@ -43,7 +44,7 @@ const ROUTE_LABELS: Record<string, string> = {
 function getPageTitle(pathname: string) {
   const parts = pathname.split('/').filter(Boolean)
   const last = parts[parts.length - 1]
-  return ROUTE_LABELS[last] || ROUTE_LABELS[parts[0]] || 'TEKNIX'
+  return ROUTE_LABELS[last] || ROUTE_LABELS[parts[0]] || 'Tambli'
 }
 
 interface HeaderProps {
@@ -88,6 +89,10 @@ function HeaderActions({
   useEffect(() => {
     onUserOpenChange?.(userOpen)
   }, [userOpen, onUserOpenChange])
+
+  useEffect(() => {
+    return initFlowEcosystem()
+  }, [])
   const [notifOpen, setNotifOpen] = useState(false)
   const [liveDrawerOpen, setLiveDrawerOpen] = useState(false)
   const userRef = useRef<HTMLDivElement>(null)
@@ -552,8 +557,8 @@ function HeaderActions({
               </div>
               <span className="flow-online-dot" aria-label="Online" title="Online" />
             </div>
-            <span className="hidden sm:block text-sm font-semibold text-[#111] max-w-[90px] truncate">{firstName}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-chevron-down w-4.5 h-4.5 text-[#111] hidden sm:block" aria-hidden="true">
+            <span className="hidden sm:block text-sm font-semibold text-white max-w-[90px] truncate">{firstName}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-chevron-down w-4.5 h-4.5 text-white hidden sm:block" aria-hidden="true">
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
@@ -636,7 +641,7 @@ function HeaderActions({
                     className="modern-user-item active"
                     onClick={() => setUserOpen(false)}
                   >
-                    <User size={17} className="modern-item-icon" />
+                    <User size={18} className="modern-item-icon" />
                     <span>Informações do perfil</span>
                   </Link>
 
@@ -648,10 +653,10 @@ function HeaderActions({
                       rel="noopener noreferrer"
                       className="modern-user-item"
                       onClick={() => setUserOpen(false)}
-                      title="Acessar conta Teknix HUB (Loja Própria & E-commerce)"
+                      title="Acessar conta Tambli HUB (Loja Própria & E-commerce)"
                     >
-                      <RefreshCw size={17} className="modern-item-icon" />
-                      <span>Teknix HUB</span>
+                      <RefreshCw size={18} className="modern-item-icon" />
+                      <span>Tambli HUB</span>
                       <span className="modern-badge hub">
                         ⚡ HUB
                       </span>
@@ -663,7 +668,7 @@ function HeaderActions({
                     className="modern-user-item"
                     onClick={() => setUserOpen(false)}
                   >
-                    <Building2 size={17} className="modern-item-icon" />
+                    <Building2 size={18} className="modern-item-icon" />
                     <span>Dados da empresa</span>
                   </Link>
 
@@ -672,7 +677,7 @@ function HeaderActions({
                     className="modern-user-item"
                     onClick={() => setUserOpen(false)}
                   >
-                    <Users size={17} className="modern-item-icon" />
+                    <Users size={18} className="modern-item-icon" />
                     <span>Colaboradores & Permissões</span>
                   </Link>
 
@@ -681,7 +686,7 @@ function HeaderActions({
                     className="modern-user-item"
                     onClick={() => setUserOpen(false)}
                   >
-                    <Settings size={17} className="modern-item-icon" />
+                    <Settings size={18} className="modern-item-icon" />
                     <span>Configurações do sistema</span>
                   </Link>
 
@@ -690,7 +695,7 @@ function HeaderActions({
                     className="modern-user-item"
                     onClick={() => setUserOpen(false)}
                   >
-                    <Store size={17} className="modern-item-icon" />
+                    <Store size={18} className="modern-item-icon" />
                     <span>Marketplaces & Integrações</span>
                   </Link>
 
@@ -701,7 +706,7 @@ function HeaderActions({
                     className="modern-user-item"
                     onClick={() => setUserOpen(false)}
                   >
-                    <Shield size={17} className="modern-item-icon" />
+                    <Shield size={18} className="modern-item-icon" />
                     <span>Segurança da conta</span>
                   </Link>
 
@@ -719,7 +724,7 @@ function HeaderActions({
                       window.location.href = '/login'
                     }}
                   >
-                    <LogOut size={17} className="modern-item-icon" />
+                    <LogOut size={18} className="modern-item-icon" />
                     <span>Sair</span>
                   </button>
                 </div>
@@ -759,9 +764,9 @@ export default function Header({ userName, userRole, userEmail, userId, userAvat
 
   return (
     <>
-      {/* ── Mobile Header Oficial — Barra Verde #B5F500 (1:1 com HUB) ── */}
+      {/* ── Mobile Header Oficial — Barra Verde #1D5EFF (1:1 com HUB) ── */}
       <div className={`lg:hidden sticky top-0 z-30 hub-mobile-header-bar ${mobileUserOpen ? 'user-dropdown-open' : ''}`}>
-        <div className="bg-[#B5F500] rounded-full flex items-center justify-between px-3.5 py-2.5 shadow-sm hub-mobile-pill relative z-[1005]">
+        <div className="bg-[#1D5EFF] rounded-full flex items-center justify-between px-3.5 py-2.5 shadow-sm hub-mobile-pill relative z-[1005]">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -776,7 +781,7 @@ export default function Header({ userName, userRole, userEmail, userId, userAvat
               </svg>
             </button>
             <Link href="/" className="flex items-center text-[#111]">
-              <TeknixLogo height={28} style={{ fill: '#111', color: '#111' }} />
+              <TambliLogo height={28} style={{ fill: '#111', color: '#111' }} />
             </Link>
           </div>
 

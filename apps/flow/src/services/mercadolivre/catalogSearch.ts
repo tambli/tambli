@@ -1,12 +1,14 @@
 import { createClient } from '@supabase/supabase-js'
 import { getValidTokenBySellerId } from './client'
 
-const DEFAULT_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrZ3ByZnpmbmZmb29xbWZiZW94Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4Njk0Mzc5MSwiZXhwIjoyMTAyNTE5NzkxfQ.mv6Asc4U7lVVFtTtBhWyVm_R5jW2ThKocGI7WTRXIts'
-
 function getAdminClient() {
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!serviceRoleKey) throw new Error('Configuração segura do servidor ausente.')
+
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co',
-    process.env.SUPABASE_SERVICE_ROLE_KEY || DEFAULT_SERVICE_KEY
+    serviceRoleKey,
+    { auth: { autoRefreshToken: false, persistSession: false } }
   )
 }
 
@@ -236,5 +238,4 @@ export async function searchMercadoLivreCatalog(params: {
     }
   ]
 }
-
 

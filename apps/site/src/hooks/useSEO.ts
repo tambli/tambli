@@ -14,7 +14,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
-const SITE_NAME = 'TEKNIX Ferramentas'
+const SITE_NAME = 'Tambli'
 const BASE_URL = 'https://teknixbrasil.com.br'
 const DEFAULT_IMAGE = 'https://teknixbrasil.com.br/teknix-og-default.png'
 

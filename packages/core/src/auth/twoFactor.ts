@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX CORE — TWO-FACTOR AUTHENTICATION (2FA) ENGINE
+   Tambli CORE — TWO-FACTOR AUTHENTICATION (2FA) ENGINE
    Gera, gerencia ciclo de vida, cooldown e validação de tokens OTP
    ========================================================================== */
 

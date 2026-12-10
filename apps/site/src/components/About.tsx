@@ -5,7 +5,7 @@ export default function About() {
     <section className="about">
       <div className="about-inner">
         <div className="about-content">
-          <span className="section-eyebrow">SOBRE A TEKNIX</span>
+          <span className="section-eyebrow">SOBRE A TAMBLI</span>
           <h2 className="about-title">
             Feito para fazer.<br />
             <span className="about-accent">Sem atalhos.</span>

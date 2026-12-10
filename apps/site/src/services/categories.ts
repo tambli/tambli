@@ -42,11 +42,16 @@ export async function fetchPublishedCategories(): Promise<CentralCategoryWithSeg
       return cachedCategories || (CORE_CATEGORIES as any)
     }
 
-    const parsed: CentralCategoryWithSegment[] = data.map(row => {
+    const seenNames = new Set<string>()
+    const parsed: CentralCategoryWithSegment[] = []
+    for (const row of data) {
       const cat = parseCategoryRow(row) as CentralCategoryWithSegment
       cat.segment_id = row.segment_id || null
-      return cat
-    })
+      const normName = String(cat.name || '').trim().toLowerCase()
+      if (normName && seenNames.has(normName)) continue
+      if (normName) seenNames.add(normName)
+      parsed.push(cat)
+    }
 
     cachedCategories = parsed
     return parsed
@@ -176,17 +181,15 @@ export async function fetchMegaMenuCatalog(): Promise<MegaMenuDepartmentData[]> 
   try {
     const { CATALOG_MENU_DEPARTMENTS } = await import('../data/catalogMenuData')
 
-    const [catsRes, segsRes, metaRes, prodsRes] = await Promise.all([
+    const [catsRes, segsRes] = await Promise.all([
       supabase.from('store_categories').select('id, name, slug, parent_id, segment_id, sort_order, seo, image_url').eq('status', 'active'),
       supabase.from('store_segments').select('id, name, slug, sort_order, description, image_url').eq('status', 'active'),
-      supabase.from('product_store_metadata').select('category_id, segment_id, specifications').eq('published', true),
-      supabase.from('products').select('id, name, model, category').eq('status', 'active')
     ])
 
     const dbCategories = catsRes.data || []
     const dbSegments = segsRes.data || []
-    const dbMeta = metaRes.data || []
-    const dbProducts = prodsRes.data || []
+    const dbMeta: any[] = []
+    const dbProducts: any[] = []
 
     // Agrupa modelos/tipos e linhas de uso por category_id e segment_id
     const modelsByCat = new Map<string, Set<string>>()
@@ -224,95 +227,47 @@ export async function fetchMegaMenuCatalog(): Promise<MegaMenuDepartmentData[]> 
       }
     }
 
-    // Mapeia os departamentos combinando CATALOG_MENU_DEPARTMENTS com os dados reais do banco
-    const result: MegaMenuDepartmentData[] = CATALOG_MENU_DEPARTMENTS.map(dept => {
-      // Procura segmento ou categoria correspondente pelo slug ou nome
-      const matchedSegment = dbSegments.find(s => s.slug === dept.slug || s.name.toLowerCase() === dept.title.toLowerCase())
-      const matchedCat = dbCategories.find(c => c.slug === dept.slug || c.name.toLowerCase() === dept.title.toLowerCase())
-      const deptId = matchedSegment?.id || matchedCat?.id || dept.slug
+    // Mapeia os departamentos estritamente com base nos segmentos reais do banco (store_segments)
+    const result: MegaMenuDepartmentData[] = (dbSegments && dbSegments.length > 0)
+      ? dbSegments.map(seg => {
+          const realCats = dbCategories
+            .filter(c => c.segment_id === seg.id || (c.parent_id && dbCategories.find(p => p.id === c.parent_id)?.segment_id === seg.id))
+            .map(c => ({ title: c.name, slug: c.slug }))
 
-      // Categorias reais do banco pertencentes a este departamento
-      const realCats = dbCategories.filter(c => 
-        (matchedSegment && c.segment_id === matchedSegment.id) ||
-        (matchedCat && c.parent_id === matchedCat.id) ||
-        (c.slug !== dept.slug && c.slug.startsWith(dept.slug.split('-')[0]))
-      ).map(c => ({ title: c.name, slug: c.slug }))
+          const dynamicModels = Array.from(modelsByCat.get(seg.id) || []).map(m => ({
+            title: m,
+            slug: `${seg.slug}?modelo=${encodeURIComponent(m)}`
+          }))
 
-      // Modelos dinâmicos do banco
-      const dynamicModels = new Set<string>()
-      if (deptId && modelsByCat.has(deptId)) {
-        modelsByCat.get(deptId)!.forEach(m => dynamicModels.add(m))
-      }
-      realCats.forEach(rc => {
-        const foundCat = dbCategories.find(c => c.slug === rc.slug)
-        if (foundCat && modelsByCat.has(foundCat.id)) {
-          modelsByCat.get(foundCat.id)!.forEach(m => dynamicModels.add(m))
-        }
-      })
+          return {
+            id: seg.id,
+            title: seg.name,
+            slug: seg.slug,
+            categories: realCats,
+            models: dynamicModels,
+            usageLines: [
+              { title: 'Uso Profissional', slug: `${seg.slug}?filtro=profissional` },
+              { title: 'Linha Premium', slug: `${seg.slug}?filtro=premium` },
+              { title: 'Ver Todos os Produtos', slug: `${seg.slug}` }
+            ]
+          }
+        })
+      : []
 
-      // Linhas de uso dinâmicas do banco
-      const dynamicUsage = new Set<string>()
-      if (deptId && usageByCat.has(deptId)) {
-        usageByCat.get(deptId)!.forEach(u => dynamicUsage.add(u))
-      }
-
-      // Constrói Coluna 1 (Categorias)
-      const subs = dept.subcategories || []
-      const half = Math.ceil(subs.length / 2)
-      const defaultCol1Cats = subs.slice(0, half).map(s => ({ title: s.title, slug: s.slug }))
-      const finalCategories = realCats.length > 0
-        ? [...realCats, ...defaultCol1Cats.filter(d => !realCats.some(r => r.title.toLowerCase() === d.title.toLowerCase()))]
-        : defaultCol1Cats
-
-      // Constrói Coluna 2 (Modelos & Tipos)
-      const defaultCol2Models = subs.slice(half).map(s => ({ title: s.title, slug: s.slug }))
-      const finalModels = Array.from(dynamicModels).map(m => ({
-        title: m,
-        slug: `${dept.slug}?modelo=${encodeURIComponent(m)}`
-      }))
-      if (finalModels.length === 0) {
-        defaultCol2Models.forEach(dm => finalModels.push(dm))
-      }
-
-      // Constrói Coluna 3 (Linha & Uso)
-      const defaultUsageLines = [
-        { title: 'Uso Profissional', slug: 'produtos?filtro=profissional' },
-        { title: 'Industrial Pesado', slug: 'produtos?filtro=industrial' },
-        { title: 'Equipamento Novo 100%', slug: 'produtos?filtro=novo' }
-      ]
-      const dynamicUsageItems = Array.from(dynamicUsage).map(u => ({
-        title: u,
-        slug: `produtos?linha=${encodeURIComponent(u)}`
-      }))
-      const finalUsage = dynamicUsageItems.length > 0
-        ? [...dynamicUsageItems, ...defaultUsageLines.filter(d => !dynamicUsageItems.some(du => du.title.toLowerCase() === d.title.toLowerCase()))]
-        : defaultUsageLines
-
-      return {
-        id: deptId,
-        title: dept.title,
-        slug: dept.slug,
-        categories: finalCategories,
-        models: finalModels,
-        usageLines: finalUsage
-      }
-    })
-
-    // Adiciona quaisquer novas categorias raiz criadas no HUB que não estejam nos 10 departamentos padrão
+    // Adiciona categorias raiz cadastradas no HUB que não tenham segmento associado
     dbCategories
-      .filter(c => !c.parent_id && !result.some(r => r.slug === c.slug || r.title.toLowerCase() === c.name.toLowerCase()))
-      .forEach(newCat => {
-        const childCats = dbCategories.filter(sub => sub.parent_id === newCat.id).map(sub => ({ title: sub.name, slug: sub.slug }))
+      .filter(c => !c.parent_id && !result.some(r => r.id === c.segment_id || r.slug === c.slug))
+      .forEach(cat => {
+        const childCats = dbCategories.filter(sub => sub.parent_id === cat.id).map(sub => ({ title: sub.name, slug: sub.slug }))
         result.push({
-          id: newCat.id,
-          title: newCat.name,
-          slug: newCat.slug,
-          categories: childCats.length > 0 ? childCats : [{ title: newCat.name, slug: newCat.slug }],
-          models: Array.from(modelsByCat.get(newCat.id) || []).map(m => ({ title: m, slug: `${newCat.slug}?modelo=${encodeURIComponent(m)}` })),
+          id: cat.id,
+          title: cat.name,
+          slug: cat.slug,
+          categories: childCats.length > 0 ? childCats : [{ title: cat.name, slug: cat.slug }],
+          models: Array.from(modelsByCat.get(cat.id) || []).map(m => ({ title: m, slug: `${cat.slug}?modelo=${encodeURIComponent(m)}` })),
           usageLines: [
-            { title: 'Uso Profissional', slug: 'produtos?filtro=profissional' },
-            { title: 'Industrial Pesado', slug: 'produtos?filtro=industrial' },
-            { title: 'Equipamento Novo 100%', slug: 'produtos?filtro=novo' }
+            { title: 'Uso Profissional', slug: `categoria/${cat.slug}?filtro=profissional` },
+            { title: 'Ver Produtos', slug: `categoria/${cat.slug}` }
           ]
         })
       })
@@ -338,3 +293,46 @@ export async function fetchMegaMenuCatalog(): Promise<MegaMenuDepartmentData[]> 
     })
   }
 }
+
+/**
+ * Resolve com precisão o nome legível de uma categoria caso ela esteja registrada como UUID ou código interno.
+ * Ex: '20000000-0000-4000-8000-000000000004' -> 'Ferramentas Manuais'
+ */
+export function resolveCategoryDisplayName(rawCategory?: string | null): string {
+  if (!rawCategory || typeof rawCategory !== 'string') return ''
+  const trimmed = rawCategory.trim()
+  if (!trimmed) return ''
+
+  const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)
+  if (isUUID) {
+    const foundCore = CORE_CATEGORIES.find(c => c.id === trimmed)
+    if (foundCore) return foundCore.name
+
+    if (cachedCategories) {
+      const foundCached = cachedCategories.find(c => c.id === trimmed)
+      if (foundCached) return foundCached.name
+    }
+
+    return 'Ferramentas'
+  }
+
+  return trimmed
+}
+
+/**
+ * Resolve o slug canônico de uma categoria para navegação correta.
+ */
+export function resolveCategorySlug(rawCategory?: string | null): string {
+  const name = resolveCategoryDisplayName(rawCategory)
+  if (!name) return 'produtos'
+  const trimmed = (rawCategory || '').trim()
+  const foundCore = CORE_CATEGORIES.find(c => c.id === trimmed || c.name.toLowerCase() === name.toLowerCase())
+  if (foundCore) return foundCore.slug
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+

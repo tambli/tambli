@@ -129,17 +129,54 @@ async function syncItem(resource: string, sellerId: string) {
 
     if (!res.ok) return
     const item = await res.json()
-    const sku = item.seller_custom_field || item.id
+    const mlStatus = item.status === 'active' ? 'ACTIVE' : item.status === 'paused' ? 'PAUSED' : 'CLOSED'
+    const mlPrice = Number(item.price) || 0
+    const mlStock = Number(item.available_quantity) || 0
 
-    await supabase
-      .from('products')
+    // 1. Localiza a conta específica para garantir isolamento estrito
+    const { data: mpAcc } = await supabase
+      .from('marketplace_accounts')
+      .select('id')
+      .eq('seller_id', sellerId)
+      .maybeSingle()
+
+    // 2. Atualiza a oferta em marketplace_listings (única fonte de verdade para /multicanal e a página da conta)
+    let query = supabase
+      .from('marketplace_listings')
       .update({
-        name: item.title,
-        stock: Number(item.available_quantity) || 0,
-        status: item.status === 'active' ? 'ACTIVE' : item.status === 'paused' ? 'PAUSED' : 'INACTIVE',
-        updated_at: new Date().toISOString()
+        title: item.title,
+        price: mlPrice,
+        stock_synced: mlStock,
+        status: mlStatus,
+        last_synced_at: new Date().toISOString(),
+        last_sync_origin: 'MERCADO_LIVRE_WEBHOOK'
       })
-      .eq('sku', sku)
+      .or(`external_id.eq.${itemId},external_listing_id.eq.${itemId}`)
+
+    if (mpAcc?.id) {
+      query = query.eq('marketplace_account_id', mpAcc.id)
+    }
+
+    const { data: updatedListings } = await query.select('id, product_id, price')
+
+    // Se o preço foi atualizado, grava auditoria em listing_price_history
+    if (updatedListings && updatedListings.length > 0 && mlPrice > 0) {
+      for (const upL of updatedListings) {
+        if (upL.product_id) {
+          await supabase.from('listing_price_history').insert({
+            listing_id: upL.id,
+            product_id: upL.product_id,
+            channel: 'mercadolivre',
+            external_id: itemId,
+            new_price: mlPrice,
+            origin: 'MERCADO_LIVRE',
+            notes: `Webhook oficial Mercado Livre — status: ${mlStatus}`
+          })
+        }
+      }
+    }
+
+    console.log(`[ML Webhook Worker] Listing ${itemId} da conta ${sellerId} atualizada via webhook: status=${mlStatus}, price=R$ ${mlPrice}`)
   } catch (err: any) {
     console.error('[ML Webhook Worker] Erro ao sincronizar item:', err.message)
   }

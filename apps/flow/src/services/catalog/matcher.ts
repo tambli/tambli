@@ -6,6 +6,7 @@ export interface ExternalListingData {
   title: string
   price: number
   stock: number
+  status?: string | null
   sellerSku?: string | null
   gtin?: string | null
   brand?: string | null
@@ -26,9 +27,13 @@ export interface MatchResult {
 }
 
 function getAdminClient() {
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!serviceRoleKey) throw new Error('Configuração segura do servidor ausente.')
+
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co',
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+    serviceRoleKey,
+    { auth: { autoRefreshToken: false, persistSession: false } }
   )
 }
 
@@ -53,19 +58,24 @@ export async function matchAndLinkExternalListing(item: ExternalListingData): Pr
     .maybeSingle()
 
   if (existingListing) {
-    // Atualiza apenas o anúncio específico (preço individual, estoque e última sync)
+    // Atualiza apenas o anúncio específico (preço individual, estoque, status e última sync)
+    const updateFields: Record<string, any> = {
+      price: item.price,
+      stock_synced: item.stock,
+      title: item.title,
+      thumbnail_url: item.thumbnailUrl,
+      permalink: item.permalink,
+      catalog_product_id: item.catalogProductId || undefined,
+      last_synced_at: new Date().toISOString(),
+      last_sync_origin: item.channel.toUpperCase()
+    }
+    if (item.status) {
+      updateFields.status = item.status.toUpperCase()
+    }
+
     await supabase
       .from('marketplace_listings')
-      .update({
-        price: item.price,
-        stock_synced: item.stock,
-        title: item.title,
-        thumbnail_url: item.thumbnailUrl,
-        permalink: item.permalink,
-        catalog_product_id: item.catalogProductId || undefined,
-        last_synced_at: new Date().toISOString(),
-        last_sync_origin: item.channel.toUpperCase()
-      })
+      .update(updateFields)
       .eq('id', existingListing.id)
 
     return {
@@ -162,7 +172,7 @@ export async function matchAndLinkExternalListing(item: ExternalListingData): Pr
         title: item.title,
         price: item.price,
         stock_synced: item.stock,
-        status: 'ACTIVE',
+        status: (item.status || 'ACTIVE').toUpperCase(),
         catalog_product_id: item.catalogProductId || null,
         thumbnail_url: item.thumbnailUrl || null,
         permalink: item.permalink || null,

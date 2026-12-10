@@ -1,44 +1,70 @@
-import { NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { syncMercadoLivreAccount } from '@/services/mercadolivre/syncCatalog'
 import { syncFullCatalog } from '@/services/mercadolivre/productSync'
+import { withApiHandler, flowSuccess, flowError, flowAccepted, HttpStatus, validateRequest, Rules, AsyncOperations } from '@/lib/api-handler'
 
-export async function POST(request: Request) {
+export const POST = withApiHandler(async (request: NextRequest, ctx) => {
+  let body: any
   try {
-    const body = await request.json()
-    const { sellerId, mode } = body
-
-    if (!sellerId) {
-      return NextResponse.json({ error: 'sellerId is required' }, { status: 400 })
-    }
-
-    const seller = sellerId.toString()
-
-    // mode=legacy → apenas pedidos (catálogo legado desativado por padrão)
-    if (mode === 'legacy') {
-      const legacyResults = await syncMercadoLivreAccount(seller, { syncCatalog: false, syncOrders: true })
-      return NextResponse.json({
-        success: true,
-        message: `Pedidos sincronizados: ${legacyResults.ordersSynced}.`,
-        ...legacyResults,
-      })
-    }
-
-    // Padrão: catálogo completo (ml_listings) + pedidos — sem corrida entre dois syncs de catálogo
-    const [catalogReport, orderResults] = await Promise.all([
-      syncFullCatalog(seller),
-      syncMercadoLivreAccount(seller, { syncCatalog: false, syncOrders: true }),
-    ])
-
-    return NextResponse.json({
-      success: true,
-      message: `Sincronização concluída! ${orderResults.ordersSynced} pedido(s). Catálogo: ${catalogReport.fullySynced}/${catalogReport.totalItems} completos.`,
-      ordersSynced: orderResults.ordersSynced,
-      productsSynced: catalogReport.fullySynced,
-      errors: [...(orderResults.errors || []), ...(catalogReport.failed ? [`${catalogReport.failed} anúncio(s) com falha`] : [])],
-      catalogReport,
-    })
-  } catch (error: any) {
-    console.error('Sync error:', error)
-    return NextResponse.json({ error: error.message || 'Erro durante a sincronização' }, { status: 500 })
+    body = await request.json()
+  } catch {
+    return flowError('Payload JSON inválido ou malformado', HttpStatus.BAD_REQUEST, ctx)
   }
-}
+
+  // 1. Validação Fail-Fast
+  const validation = validateRequest(body, {
+    sellerId: Rules.required('sellerId é obrigatório para sincronização'),
+  })
+
+  if (!validation.valid) {
+    return flowError('sellerId é obrigatório', HttpStatus.UNPROCESSABLE_ENTITY, ctx, validation.errors)
+  }
+
+  const { sellerId, mode, async: isAsync } = body
+  const seller = String(sellerId)
+
+  // 2. Processamento Assíncrono com retorno 202 Accepted e operationId
+  if (isAsync) {
+    const op = AsyncOperations.create('sync_mercadolivre', `Iniciando sincronização para o vendedor ${seller}`)
+    
+    // Executa em background sem bloquear a resposta HTTP (< 50ms)
+    ;(async () => {
+      try {
+        AsyncOperations.update(op.id, { status: 'processing', progress: 10, message: 'Processando catálogo e pedidos...' })
+        const [catalogReport, orderResults] = await Promise.all([
+          syncFullCatalog(seller),
+          syncMercadoLivreAccount(seller, { syncCatalog: false, syncOrders: true }),
+        ])
+        AsyncOperations.complete(op.id, {
+          ordersSynced: orderResults.ordersSynced,
+          productsSynced: catalogReport.fullySynced,
+          catalogReport,
+        }, `Sincronização concluída: ${orderResults.ordersSynced} pedidos, ${catalogReport.fullySynced} produtos.`)
+      } catch (err: any) {
+        AsyncOperations.fail(op.id, err?.message || 'Falha durante a sincronização em segundo plano')
+      }
+    })()
+
+    return flowAccepted(op.id, ctx, 'Sincronização iniciada em segundo plano.')
+  }
+
+  // 3. Processamento Síncrono Padrão
+  if (mode === 'legacy') {
+    const legacyResults = await syncMercadoLivreAccount(seller, { syncCatalog: true, syncOrders: true })
+    return flowSuccess({
+      message: `Sincronização concluída: ${legacyResults.productsSynced} anúncios e ${legacyResults.ordersSynced} pedidos sincronizados.`,
+      ...legacyResults,
+    }, ctx)
+  }
+
+  // Padrão: catálogo completo (marketplace_listings) + pedidos
+  const syncResults = await syncMercadoLivreAccount(seller, { syncCatalog: true, syncOrders: true })
+
+  return flowSuccess({
+    message: `Sincronização concluída! ${syncResults.productsSynced} anúncio(s) e ${syncResults.ordersSynced} pedido(s) sincronizados.`,
+    ordersSynced: syncResults.ordersSynced,
+    productsSynced: syncResults.productsSynced,
+    errors: syncResults.errors || []
+  }, ctx)
+})
+

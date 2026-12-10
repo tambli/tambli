@@ -362,7 +362,7 @@ export default function Dashboard() {
     return <span className={`dash-badge ${s.cls}`}>{s.label}</span>
   }
 
-  const channelLabel = channelFilter === 'ALL' ? 'Todos os canais' : channelFilter === 'loja' ? 'Loja Própria TEKNIX' : 'Mercado Livre'
+  const channelLabel = channelFilter === 'ALL' ? 'Todos os canais' : channelFilter === 'loja' ? 'Loja Própria Tambli' : 'Mercado Livre'
   const categoryLabel = categoryFilter === 'ALL' ? 'Todas as categorias' : categoryFilter
   const periodLabel = period === '7' ? 'Últimos 7 dias' : period === '30' ? 'Últimos 30 dias' : period === '90' ? 'Últimos 90 dias' : 'Últimos 12 meses'
 
@@ -399,7 +399,7 @@ export default function Dashboard() {
             onChange={e => setChannelFilter(e.target.value as any)}
           >
             <option value="ALL">Todos os canais</option>
-            <option value="loja">Loja Própria TEKNIX</option>
+            <option value="loja">Loja Própria Tambli</option>
             <option value="ml">Mercado Livre</option>
           </select>
           <select
@@ -583,13 +583,13 @@ export default function Dashboard() {
                   <defs>
                     <linearGradient id="dn-areaGrad" x1="0" x2="0" y1="0" y2="1">
                       <stop offset="0%" stopColor="#B4F400" stopOpacity="0.35" />
-                      <stop offset="40%" stopColor="#84CC16" stopOpacity="0.12" />
+                      <stop offset="40%" stopColor="#1D5EFF" stopOpacity="0.12" />
                       <stop offset="100%" stopColor="#fff" stopOpacity="0" />
                     </linearGradient>
                     <linearGradient id="dn-lineGrad" x1="0" x2="1" y1="0" y2="0">
                       <stop offset="0%" stopColor="#65A30D" />
-                      <stop offset="50%" stopColor="#84CC16" />
-                      <stop offset="100%" stopColor="#D9F99D" />
+                      <stop offset="50%" stopColor="#1D5EFF" />
+                      <stop offset="100%" stopColor="#BFDBFE" />
                     </linearGradient>
                     <pattern height="28" id="dn-dots" patternUnits="userSpaceOnUse" width="28">
                       <circle cx="2" cy="2" fill="#E2E8F0" opacity="0.6" r="1" />
@@ -829,7 +829,7 @@ export default function Dashboard() {
             <h3 style={{ fontSize: 16, fontWeight: 600, color: 'rgb(255, 255, 255)' }}>Produtos ativos</h3>
             <div style={{ fontSize: 40, fontWeight: 600, color: 'rgb(255, 255, 255)', marginTop: 24 }}>{stats.products}</div>
             <p style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.7)', marginTop: 8 }}>
-              Cadastrados no catálogo TEKNIX
+              Cadastrados no catálogo Tambli
             </p>
           </div>
           <Link to="/hub/produtos" className="dash-dark-card-btn" data-discover="true">
@@ -922,7 +922,7 @@ export default function Dashboard() {
           <aside className="dash-live-monitor-drawer" role="dialog" aria-modal="true" aria-labelledby="dash-live-monitor-title">
             <div className="dash-live-monitor-header">
               <div>
-                <span className="dash-live-monitor-eyebrow">Loja Própria TEKNIX</span>
+                <span className="dash-live-monitor-eyebrow">Loja Própria Tambli</span>
                 <h2 id="dash-live-monitor-title">Monitor ao vivo</h2>
               </div>
               <button

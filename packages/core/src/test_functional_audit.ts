@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — FUNCTIONAL AUDIT & INTEGRATION TEST SUITE
+   Tambli MONOREPO — FUNCTIONAL AUDIT & INTEGRATION TEST SUITE
    Validação funcional ponta a ponta: FLOW, HUB, LOJA, MARKETPLACES, ESTOQUE
    ========================================================================== */
 

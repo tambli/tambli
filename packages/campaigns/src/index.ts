@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CAMPAIGNS & MARKETING SERVICE (@teknix/campaigns)
+   Tambli MONOREPO — CAMPAIGNS & MARKETING SERVICE (@teknix/campaigns)
    Criação de campanhas segmentadas, disparo em lote e histórico de envios
    ========================================================================== */
 

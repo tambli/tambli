@@ -54,14 +54,36 @@ export function productPricing(price = 0, promo: number | null | undefined, sett
 }
 
 /**
+ * Resume títulos longos para uso seguro e elegante em breadcrumbs, evitando quebras de linha e poluição visual.
+ * Ex: "Kit Multifuncional Brocas Bits Soquetes 111 Peças - Bomvink" -> "Kit Multifuncional Brocas Bits..."
+ */
+export function summarizeBreadcrumbTitle(rawTitle?: string | null, maxChars: number = 32): string {
+  const clean = cleanProductTitle(rawTitle)
+  if (!clean) return ''
+  if (clean.length <= maxChars) return clean
+
+  const cut = clean.substring(0, maxChars)
+  const lastSpace = cut.lastIndexOf(' ')
+  if (lastSpace > 12) {
+    return `${cut.substring(0, lastSpace).trim()}...`
+  }
+  return `${cut.trim()}...`
+}
+
+/**
  * Remove palavras repetidas, termos duplicados e repetições de SEO de títulos de produtos.
  * Ex: "Brocas Parafusadeira Kit Brocas De Madeira Jogo De Brocas Concreto Jogo De Brocas..."
  * -> "Kit Jogo de Brocas Parafusadeira Madeira Concreto..."
  */
 export function cleanProductTitle(rawTitle?: string | null): string {
   if (!rawTitle || typeof rawTitle !== 'string') return ''
-  const trimmed = rawTitle.trim()
+  let trimmed = rawTitle.trim()
   if (!trimmed) return ''
+
+  // Limpa sufixos acidentais de scraper como "- Remover dos favoritos" ou "Adicionar aos favoritos"
+  trimmed = trimmed
+    .replace(/\s*[-–—]?\s*(remover|adicionar)\s+(dos?|aos?)\s+favoritos\b.*$/i, '')
+    .trim()
 
   const words = trimmed.split(/\s+/)
   if (words.length <= 3) return trimmed
@@ -112,7 +134,7 @@ export function cleanProductTitle(rawTitle?: string | null): string {
 }
 
 /* ==========================================================================
-   TEKNIX SHOWCASE EDITORIAL & STORYTELLING DO PRODUTO (1:1 APPLE STORE)
+   Tambli SHOWCASE EDITORIAL & STORYTELLING DO PRODUTO (1:1 APPLE STORE)
    ========================================================================== */
 
 export interface EditorialBenefit {
@@ -175,6 +197,8 @@ export interface ProductEditorialShowcase {
     rows: EditorialComparisonRow[]
   }
   faqs: EditorialFaq[]
+  presentation_images?: string[]
+  custom_faqs?: Array<{ question: string; answer: string }>
 }
 
 export function createDefaultShowcase(
@@ -293,8 +317,8 @@ export function createDefaultShowcase(
         },
         {
           attr: 'Garantia e Procedência',
-          col1_val: '12 Meses com Nota Fiscal TEKNIX',
-          col2_val: '12 Meses com Nota Fiscal TEKNIX'
+          col1_val: '12 Meses com Nota Fiscal Tambli',
+          col2_val: '12 Meses com Nota Fiscal Tambli'
         }
       ]
     },
@@ -308,7 +332,7 @@ export function createDefaultShowcase(
         a: 'Acompanha estojo rígido organizador com conjunto completo de soquetes em aço cromo-vanádio temperado, prolongadores e adaptadores para as mais diversas fixações.'
       },
       {
-        q: 'O produto possui garantia oficial TEKNIX e Nota Fiscal?',
+        q: 'O produto possui garantia oficial Tambli e Nota Fiscal?',
         a: 'Sim. Todos os nossos produtos são 100% novos e originais, despachados com Nota Fiscal Eletrônica (NF-e) emitida no seu CPF/CNPJ e garantia oficial de fábrica.'
       },
       {
@@ -357,7 +381,9 @@ export function normalizeShowcase(raw: unknown, productName?: string, images?: s
       col2_title: typeof s.comparison?.col2_title === 'string' && s.comparison.col2_title.trim() ? s.comparison.col2_title : fallback.comparison.col2_title,
       rows: Array.isArray(s.comparison?.rows) && s.comparison.rows.length > 0 ? s.comparison.rows : fallback.comparison.rows
     },
-    faqs: Array.isArray(s.faqs) && s.faqs.length > 0 ? s.faqs : fallback.faqs
+    faqs: Array.isArray(s.faqs) && s.faqs.length > 0 ? s.faqs : fallback.faqs,
+    presentation_images: Array.isArray(s.presentation_images) ? s.presentation_images : (fallback.presentation_images || []),
+    custom_faqs: Array.isArray(s.custom_faqs) ? s.custom_faqs : []
   }
 }
 

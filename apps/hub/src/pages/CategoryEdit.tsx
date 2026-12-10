@@ -40,6 +40,7 @@ import {
   ChevronUp
 } from 'lucide-react'
 import './CategoryEdit.css'
+import MediaLibraryModal from '../components/MediaLibraryModal'
 
 const PRESET_CUTOUTS = [
   { label: 'Microfones & Áudio', url: '/images/referencias/microfones.png', alt: 'Microfone' },
@@ -65,6 +66,7 @@ export default function CategoryEdit() {
   // Upload de Foto da Categoria
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  const [catMediaLibOpen, setCatMediaLibOpen] = useState(false)
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -560,13 +562,7 @@ export default function CategoryEdit() {
                   <h3 className="cat-card-title">Foto</h3>
                 </div>
 
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/*"
-                  onChange={handleFileUpload}
-                  style={{ display: 'none' }}
-                />
+                {/* input[type=file] removido — biblioteca de mídia usada via setCatMediaLibOpen */}
 
                 <div className="cat-photo-manager-box" style={{ background: '#F7F7F7', padding: 14, borderRadius: 12, border: '1px solid #e2e8f0' }}>
                   <div className="cat-photo-preview-container">
@@ -587,7 +583,7 @@ export default function CategoryEdit() {
                         </button>
                       </div>
                     ) : (
-                      <div className="cat-photo-placeholder" onClick={() => fileInputRef.current?.click()} title="Clique para enviar foto">
+                      <div className="cat-photo-placeholder" onClick={() => setCatMediaLibOpen(true)} title="Clique para escolher foto da biblioteca">
                         <Image size={24} color="#94a3b8" />
                         <span className="cat-photo-placeholder-text">Enviar foto</span>
                       </div>
@@ -599,7 +595,7 @@ export default function CategoryEdit() {
                       <button
                         type="button"
                         className="cat-upload-file-btn"
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={() => setCatMediaLibOpen(true)}
                         disabled={uploadingPhoto}
                       >
                         <Upload size={14} />
@@ -971,13 +967,7 @@ export default function CategoryEdit() {
                   <label className="cat-form-label">Foto</label>
 
                   <div className="cat-photo-manager-box">
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      accept="image/*"
-                      onChange={handleFileUpload}
-                      style={{ display: 'none' }}
-                    />
+                    {/* input oculto removido — biblioteca de mídia usada agora */}
 
                     <div className="cat-photo-preview-container">
                       {form.image_url ? (
@@ -997,9 +987,9 @@ export default function CategoryEdit() {
                           </button>
                         </div>
                       ) : (
-                        <div className="cat-photo-placeholder" onClick={() => fileInputRef.current?.click()} title="Clique para enviar foto">
+                        <div className="cat-photo-placeholder" onClick={() => setCatMediaLibOpen(true)} title="Clique para escolher foto da biblioteca">
                           <Image size={28} color="#94a3b8" />
-                          <span className="cat-photo-placeholder-text">Enviar imagem</span>
+                          <span className="cat-photo-placeholder-text">Escolher da Biblioteca</span>
                         </div>
                       )}
                     </div>
@@ -1009,7 +999,7 @@ export default function CategoryEdit() {
                         <button
                           type="button"
                           className="cat-upload-file-btn"
-                          onClick={() => fileInputRef.current?.click()}
+                          onClick={() => setCatMediaLibOpen(true)}
                           disabled={uploadingPhoto}
                         >
                           <Upload size={14} />
@@ -1664,6 +1654,19 @@ export default function CategoryEdit() {
           </div>
         </div>
       )}
+      <MediaLibraryModal
+        isOpen={catMediaLibOpen}
+        onClose={() => setCatMediaLibOpen(false)}
+        onSelectMedia={(url) => {
+          setForm(prev => ({
+            ...prev,
+            image_url: url,
+            mosaic_image_url: prev.mosaic_image_url || url
+          }))
+          setCatMediaLibOpen(false)
+        }}
+        title="Foto da Categoria"
+      />
     </div>
   )
 }

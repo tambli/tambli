@@ -53,7 +53,7 @@
 .flow-login-logo {
   height: 34px;
   width: auto;
-  color: #111111;
+  color: #000000;
 }
 
 .flow-login-system-badge {
@@ -67,16 +67,16 @@
   border-radius: 6px;
   text-transform: uppercase;
   line-height: 1;
-  background: #B5F500;
-  color: #111111;
-  border: 1px solid #a2e000;
+  background: #1D5EFF;
+  color: #ffffff;
+  border: 1px solid #1547D4;
 }
 
 .flow-login-system-badge.hub,
 .flow-login-system-badge.flow {
-  background: #B5F500;
-  color: #111111;
-  border: 1px solid #a2e000;
+  background: #1D5EFF;
+  color: #ffffff;
+  border: 1px solid #1547D4;
 }
 
 /* Form Container */
@@ -95,6 +95,55 @@
   gap: 8px;
   text-align: center;
   align-items: center;
+}
+
+.flow-reset-logo {
+  color: #000000;
+  margin: 24px 0 10px;
+}
+
+/* Mantém uma separação externa confortável entre a marca e o título da senha. */
+.flow-reset-logo + .flow-login-title {
+  margin-top: 10px;
+}
+
+.flow-reset-header-logo {
+  margin-top: 24px;
+  margin-bottom: 10px;
+}
+
+.flow-reset-header-logo + .flow-login-title {
+  margin-top: 10px;
+}
+
+.flow-password-input-wrap {
+  position: relative;
+}
+
+.flow-password-input {
+  padding-right: 48px;
+}
+
+.flow-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  color: #666666;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.flow-password-toggle:hover {
+  color: #111111;
+  background: #e9e9e9;
 }
 
 .flow-login-title {
@@ -132,6 +181,30 @@
   background: #fff0f1;
   border: 1px solid #ffcdd2;
   border-radius: 12px;
+}
+
+.flow-login-success {
+  padding: 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #176b3a;
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.flow-back-to-login {
+  align-self: center;
+  color: #555555;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.flow-back-to-login:hover {
+  color: #111111;
+  text-decoration: underline;
 }
 
 .flow-login-form {
@@ -273,6 +346,81 @@
   margin-top: 24px;
 }
 
+/* ── Welcome sequence after a successful Hub login ── */
+.flow-login-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #ffffff;
+  color: #000000;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.flow-login-welcome-orb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1D5EFF;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1);
+  transition: opacity .12s ease, transform 1.1s cubic-bezier(.7, 0, .2, 1);
+}
+
+.flow-login-welcome-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  transition: opacity .25s ease;
+}
+
+.flow-login-welcome-content p {
+  max-width: min(82vw, 520px);
+  margin: 0;
+  font-size: clamp(22px, 3.2vw, 42px);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  color: #000000;
+}
+
+@media (max-width: 640px) {
+  .flow-login-welcome-content p {
+    font-size: 36px;
+  }
+}
+
+.flow-login-welcome-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(17, 17, 17, .25);
+  border-top-color: #111111;
+  border-radius: 50%;
+  animation: flow-login-welcome-spin .75s linear infinite;
+}
+
+.flow-login-welcome--finishing .flow-login-welcome-orb {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(120);
+}
+
+.flow-login-welcome--finishing .flow-login-welcome-content {
+  color: #000000;
+}
+
+@keyframes flow-login-welcome-spin {
+  to { transform: rotate(360deg); }
+}
+
 /* ── Right Column - Graphic (removido) ── */
 .flow-login-right {
   display: none !important;
@@ -297,7 +445,7 @@
   width: 320px;
   height: 320px;
   border-radius: 50%;
-  background: #B5F500;
+  background: #1D5EFF;
   opacity: 0.18;
   filter: blur(90px);
 }
@@ -311,7 +459,7 @@
 
 .flow-login-promo-kicker {
   display: inline-block;
-  color: #b5f500;
+  color: #1D5EFF;
   font-size: 12px;
   font-weight: 500;
   letter-spacing: .08em;
@@ -343,7 +491,7 @@
   font-size: 15px;
 }
 
-.flow-login-promo-points span::first-letter { color: #b5f500; }
+.flow-login-promo-points span::first-letter { color: #1D5EFF; }
 
 .flow-login-promo-orbit {
   display: flex;
@@ -359,7 +507,7 @@
   border: 1px solid rgba(181,245,0,.5);
   border-radius: 50%;
   background: rgba(181,245,0,.08);
-  color: #b5f500;
+  color: #1D5EFF;
   font-size: 22px;
 }
 

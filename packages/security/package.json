@@ -1,12 +1,12 @@
 {
-  "name": "@teknix/security",
+  "name": "@tambli/security",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
-    "@teknix/database": "workspace:*",
-    "@teknix/notifications": "workspace:*",
-    "@teknix/permissions": "workspace:*"
+    "@tambli/database": "workspace:*",
+    "@tambli/notifications": "workspace:*",
+    "@tambli/permissions": "workspace:*"
   }
 }

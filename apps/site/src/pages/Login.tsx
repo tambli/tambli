@@ -1,8 +1,10 @@
 import { Editable } from '../components/page-widgets/PageWidgets'
-import React, { useState, useEffect } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import React, { useState, useEffect, useRef } from 'react'
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Mail, Sparkles } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { supabase } from '../lib/supabase'
+import { sendAccountPasswordSetupEmail } from '../services/checkoutEmail'
 import './Login.css'
 
 export default function Login({ customTitle }: { onGuestContinue?: () => void; customTitle?: string }) {
@@ -11,19 +13,38 @@ export default function Login({ customTitle }: { onGuestContinue?: () => void; c
   const [searchParams] = useSearchParams()
   const redirectTarget = searchParams.get('redirect') || '/conta'
 
-  const [step, setStep] = useState<'identify' | 'password'>('identify')
+  const [step, setStep] = useState<'identify' | 'password' | 'first_access'>('identify')
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [resendStatus, setResendStatus] = useState<string | null>(null)
+  const [customerName, setCustomerName] = useState('')
+  const [welcomeStage, setWelcomeStage] = useState<number | null>(null)
+  const holdPostLoginRedirect = useRef(false)
 
   // Se já estiver logado, redireciona para o destino
   useEffect(() => {
-    if (user) {
+    if (user && !holdPostLoginRedirect.current) {
       navigate(redirectTarget, { replace: true })
     }
   }, [user, navigate, redirectTarget])
+
+  useEffect(() => {
+    if (welcomeStage === null) return
+
+    const timer = window.setTimeout(() => {
+      if (welcomeStage === 1) {
+        navigate('/', { replace: true })
+        return
+      }
+      setWelcomeStage(current => current === null ? null : current + 1)
+    }, 2000)
+
+    return () => window.clearTimeout(timer)
+  }, [welcomeStage, navigate])
 
   // Trata erro de retorno do provedor OAuth se houver na URL ou em sessionStorage
   useEffect(() => {
@@ -49,12 +70,64 @@ export default function Login({ customTitle }: { onGuestContinue?: () => void; c
   const digits = identifier.replace(/\D/g, '')
   const isDocument = digits.length === 11 || digits.length === 14
 
-  function handleIdentify(event: React.FormEvent) {
+  async function handleIdentify(event: React.FormEvent) {
     event.preventDefault()
     setErrorMsg(null)
-    if (isEmail) return setStep('password')
-    if (isDocument) return navigate(`/cadastro?document=${encodeURIComponent(digits)}&redirect=${encodeURIComponent(redirectTarget)}`)
-    setErrorMsg('Informe um e-mail válido, CPF ou CNPJ.')
+    if (isDocument) {
+      return navigate(`/cadastro?document=${encodeURIComponent(digits)}&redirect=${encodeURIComponent(redirectTarget)}`)
+    }
+    if (!isEmail) {
+      return setErrorMsg('Informe um e-mail válido, CPF ou CNPJ.')
+    }
+
+    setLoading(true)
+    try {
+      // 1. Busca dados do cliente nas compras/pedidos
+      const [{ data: custData }, { data: orderData }] = await Promise.all([
+        supabase.from('customers').select('id, name, email').eq('email', email).maybeSingle(),
+        supabase.from('store_orders').select('id, customer_name, customer_email').eq('customer_email', email).limit(1)
+      ])
+
+      const foundName = custData?.name || orderData?.[0]?.customer_name || ''
+      setCustomerName(foundName)
+
+      // 2. Se o cliente comprou e ainda não tem senha ativa (ou é primeiro acesso)
+      // Dispara o e-mail de primeiro acesso e mostra a tela de boas-vindas
+      const isStoreCustomer = Boolean(custData || (orderData && orderData.length > 0))
+
+      if (isStoreCustomer) {
+        // Envia e-mail de primeiro acesso para definir senha
+        void sendAccountPasswordSetupEmail({
+          customerEmail: email,
+          customerName: foundName,
+          setupUrl: `${window.location.origin}/definir-senha?email=${encodeURIComponent(email)}`
+        })
+        setStep('first_access')
+      } else {
+        // Cliente padrão com senha cadastrada previamente
+        setStep('password')
+      }
+    } catch (err) {
+      console.warn('[Login] Verificação de e-mail:', err)
+      setStep('password')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleResendSetupEmail() {
+    setResendStatus('Enviando...')
+    try {
+      await sendAccountPasswordSetupEmail({
+        customerEmail: email,
+        customerName,
+        setupUrl: `${window.location.origin}/definir-senha?email=${encodeURIComponent(email)}`
+      })
+      setResendStatus('E-mail reenviado com sucesso!')
+      setTimeout(() => setResendStatus(null), 4000)
+    } catch {
+      setResendStatus('Não foi possível reenviar. Tente novamente em instantes.')
+    }
   }
 
   async function handleSignIn(event: React.FormEvent) {
@@ -62,14 +135,17 @@ export default function Login({ customTitle }: { onGuestContinue?: () => void; c
     if (!password) return setErrorMsg('Informe sua senha para continuar.')
     setErrorMsg(null)
     setLoading(true)
+    holdPostLoginRedirect.current = true
     try {
       const result = await signIn(email, password)
       if (result.error) {
-        setErrorMsg('Não encontramos uma conta com esses dados. Você pode criar sua conta agora.')
+        holdPostLoginRedirect.current = false
+        setErrorMsg('Senha incorreta ou usuário não encontrado. Se esta é sua primeira compra, clique em "Cadastrar minha senha".')
         return
       }
-      navigate(redirectTarget)
+      setWelcomeStage(0)
     } catch {
+      holdPostLoginRedirect.current = false
       setErrorMsg('Não foi possível entrar. Confira seus dados e tente novamente.')
     } finally {
       setLoading(false)
@@ -85,54 +161,163 @@ export default function Login({ customTitle }: { onGuestContinue?: () => void; c
         setErrorMsg('O login com Google não está disponível no momento. Tente com e-mail e senha.')
         setGoogleLoading(false)
       }
-      // Se não houver erro, o navegador será redirecionado para a tela de login do Google
     } catch {
       setErrorMsg('O login com Google não está disponível no momento.')
       setGoogleLoading(false)
     }
   }
 
+  if (welcomeStage !== null) {
+    const displayName = (customerName || String(user?.user_metadata?.first_name || user?.user_metadata?.name || email.split('@')[0] || ''))
+      .trim()
+      .split(' ')[0]
+    const messages = [
+      `Olá${displayName ? `, ${displayName}` : ''}.`,
+      'Aguarde...'
+    ]
+
+    return (
+      <main className="login-welcome-screen" aria-live="polite">
+        <p className="login-welcome-message">{messages[welcomeStage]}</p>
+      </main>
+    )
+  }
+
   return (
     <main className="identification-page">
       <header className="identification-topbar">
         <button type="button" className="identification-brand" onClick={() => navigate('/')} aria-label="Ir para a página inicial">
-          <Editable as="img" widgetId="login-1" src="/teknix-logo.svg" alt="TEKNIX" />
+          <Editable as="img" widgetId="login-1" src="/tambli-logo.svg" alt="Tambli" />
         </button>
       </header>
       <div className="identification-content">
-        <button type="button" className="identification-back" onClick={() => step === 'password' ? setStep('identify') : navigate(-1)}>
+        <button
+          type="button"
+          className="identification-back"
+          onClick={() => step !== 'identify' ? setStep('identify') : navigate(-1)}
+        >
           <ArrowLeft size={16} aria-hidden="true" /> Voltar
         </button>
         <Editable content={{}} as="h1" widgetId="login-2">{customTitle || 'Identificação'}</Editable>
         <Editable content={{}} as="section" widgetId="login-3" className="identification-card" aria-labelledby="identification-form-title">
-          <Editable content={{}} as="h2" widgetId="login-4" id="identification-form-title">{step === 'identify' ? 'Entre ou cadastre-se' : 'Digite sua senha'}</Editable>
-          <Editable content={{}} as="p" widgetId="login-5">{step === 'identify' ? 'Para começar, digite seu CPF, CNPJ ou e-mail no campo abaixo.' : `Entre com a senha da conta ${email}.`}</Editable>
-          {errorMsg && <div className="identification-message" role="alert">{errorMsg}</div>}
-          {step === 'identify' ? (
-            <form onSubmit={handleIdentify}>
-              <label htmlFor="identifier">CPF, CNPJ ou e-mail</label>
-              <input id="identifier" value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="Digite seu CPF, CNPJ ou e-mail" autoComplete="username" autoFocus />
-              <small>Exemplo: 123.456.789-00 ou nome@exemplo.com</small>
-              <button className="identification-continue" type="submit" disabled={!identifier.trim()}>Continuar</button>
-            </form>
-          ) : (
+          {step === 'identify' && (
+            <>
+              <Editable content={{}} as="h2" widgetId="login-4" id="identification-form-title">Entre ou cadastre-se</Editable>
+              <Editable content={{}} as="p" widgetId="login-5">Para começar, digite seu CPF, CNPJ ou e-mail no campo abaixo.</Editable>
+              {errorMsg && <div className="identification-message" role="alert">{errorMsg}</div>}
+              <form onSubmit={handleIdentify}>
+                <label htmlFor="identifier">CPF, CNPJ ou e-mail</label>
+                <input
+                  id="identifier"
+                  value={identifier}
+                  onChange={(event) => setIdentifier(event.target.value)}
+                  placeholder="Digite seu CPF, CNPJ ou e-mail"
+                  autoComplete="username"
+                  autoFocus
+                />
+                <small>Exemplo: 123.456.789-00 ou nome@exemplo.com</small>
+                <button className="identification-continue" type="submit" disabled={!identifier.trim() || loading}>
+                  {loading ? 'Verificando...' : 'Continuar'}
+                </button>
+              </form>
+              <div className="identification-divider"><span>ou entre com</span></div>
+              <button type="button" className="identification-google" onClick={handleGoogleSignIn} disabled={googleLoading || loading}>
+                <svg className="identification-google-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5a4.7 4.7 0 0 1-2 3.1v2.5h3.3c1.9-1.8 3-4.3 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1H3v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3A10 10 0 0 0 3 16.6L6.4 14Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.9.5 4 1.6l3-3A10 10 0 0 0 3 7.4L6.4 10C7.2 7.6 9.4 5.9 12 5.9Z"/></svg>
+                {googleLoading ? 'Conectando com o Google...' : 'Continuar com o Google'}
+              </button>
+            </>
+          )}
+
+          {step === 'first_access' && (
+            <div style={{ display: 'grid', gap: 16, textAlign: 'center' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 60, height: 60, borderRadius: '50%', background: '#F0FDE4', color: '#15803d', margin: '0 auto 6px' }}>
+                <Sparkles size={30} />
+              </div>
+              <h2 style={{ fontSize: 24, fontWeight: 700, color: '#111827', margin: 0 }}>
+                Primeiro Acesso Identificado!
+              </h2>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '16px 18px', textAlign: 'left', color: '#334155', fontSize: 14, lineHeight: 1.6 }}>
+                <p style={{ margin: '0 0 10px 0' }}>
+                  Olá{customerName ? ` ${customerName.split(' ')[0]}` : ''}! Você vai receber um e-mail para cadastrar a sua senha em <strong>{email}</strong>.
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0f766e', fontWeight: 600 }}>
+                  <Mail size={18} />
+                  <span>Enviamos o link de ativação da sua conta.</span>
+                </div>
+              </div>
+
+              {resendStatus && (
+                <div style={{ fontSize: 13, color: '#15803d', fontWeight: 600 }}>
+                  {resendStatus}
+                </div>
+              )}
+
+              <button
+                className="identification-continue"
+                type="button"
+                onClick={() => navigate(`/definir-senha?email=${encodeURIComponent(email)}`)}
+                style={{ marginTop: 8 }}
+              >
+                Cadastrar Minha Senha Agora →
+              </button>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="identification-text-link"
+                  onClick={handleResendSetupEmail}
+                  style={{ margin: 0 }}
+                >
+                  Reenviar e-mail
+                </button>
+                <button
+                  type="button"
+                  className="identification-text-link"
+                  onClick={() => setStep('password')}
+                  style={{ margin: 0 }}
+                >
+                  Já tenho uma senha
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 'password' && (
             <form onSubmit={handleSignIn}>
+              <Editable content={{}} as="h2" widgetId="login-4" id="identification-form-title">Digite sua senha</Editable>
+              <Editable content={{}} as="p" widgetId="login-5">Entre com a senha da conta <strong>{email}</strong>.</Editable>
+              {errorMsg && <div className="identification-message" role="alert">{errorMsg}</div>}
               <label htmlFor="password">Senha</label>
-              <input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" autoFocus />
-              <button className="identification-continue" type="submit" disabled={!password || loading}>{loading ? 'Entrando...' : 'Entrar'}</button>
-              <div className="identification-login-actions">
-                <button type="button" className="identification-text-link" onClick={() => navigate('/password')}>Esqueceu a senha?</button>
-                {errorMsg && <button type="button" className="identification-text-link" onClick={() => navigate(`/cadastro?email=${encodeURIComponent(email)}`)}>Criar uma conta</button>}
+              <div className="identification-password-wrap">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
+                  autoFocus
+                />
+                <button className="identification-password-toggle" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              <button className="identification-continue" type="submit" disabled={!password || loading}>
+                {loading ? 'Entrando...' : 'Entrar'}
+              </button>
+              <div className="identification-login-actions" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginTop: 14 }}>
+                <button type="button" className="identification-text-link" onClick={() => navigate('/password')}>
+                  Esqueceu a senha?
+                </button>
+                <button
+                  type="button"
+                  className="identification-text-link"
+                  onClick={() => navigate(`/definir-senha?email=${encodeURIComponent(email)}`)}
+                >
+                  Primeiro acesso? Cadastre sua senha
+                </button>
               </div>
             </form>
           )}
-          {step === 'identify' && <>
-            <div className="identification-divider"><span>ou entre com</span></div>
-            <button type="button" className="identification-google" onClick={handleGoogleSignIn} disabled={googleLoading || loading}>
-              <svg className="identification-google-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5a4.7 4.7 0 0 1-2 3.1v2.5h3.3c1.9-1.8 3-4.3 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1H3v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3A10 10 0 0 0 3 16.6L6.4 14Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.9.5 4 1.6l3-3A10 10 0 0 0 3 7.4L6.4 10C7.2 7.6 9.4 5.9 12 5.9Z"/></svg>
-              {googleLoading ? 'Conectando com o Google...' : 'Continuar com o Google'}
-            </button>
-          </>}
         </Editable>
       </div>
     </main>

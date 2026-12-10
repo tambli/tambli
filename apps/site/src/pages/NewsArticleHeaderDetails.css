@@ -3,4 +3,4 @@
 .news-article-site{font-family:'Roboto',Arial,sans-serif}
 .news-article-site .article-hero{background:#686868;color:#fff}
 .news-article-site .article-hero aside{position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:20}
-.news-article-site .news-header .news-logo{display:flex;align-items:center;gap:5px;font-size:0}.news-article-site .news-header .news-logo:before{content:'';display:block;width:114px;height:27px;background:url('/teknix-logo.svg') center/contain no-repeat}.news-article-site .news-header .news-logo small{font-size:8px}
+.news-article-site .news-header .news-logo{display:flex;align-items:center;gap:5px;font-size:0}.news-article-site .news-header .news-logo:before{content:'';display:block;width:114px;height:27px;background:url('/tambli-logo.svg') center/contain no-repeat}.news-article-site .news-header .news-logo small{font-size:8px}

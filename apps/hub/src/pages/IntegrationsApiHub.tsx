@@ -58,7 +58,7 @@ const DEFAULT_API_KEYS: ApiKeyItem[] = [
   },
   {
     id: 'key_2',
-    name: 'App Mobile TEKNIX Loja',
+    name: 'App Mobile Tambli Loja',
     prefix: 'tkx_live_41c0...993b',
     fullKey: 'tkx_live_41c0948b81204cf8a729993b8219a5cd',
     role: 'full',
@@ -84,7 +84,7 @@ const DEFAULT_OUTBOUND_WEBHOOKS: OutboundWebhookItem[] = [
   {
     id: 'out_1',
     name: 'ERP Protheus / Bling — Notificação de Vendas',
-    url: 'https://api.meuerp.com.br/webhook/teknix-orders',
+    url: 'https://api.meuerp.com.br/webhook/tambli-orders',
     events: ['order.created', 'payment.approved'],
     secret: 'whsec_out_9182391029',
     active: true,
@@ -97,7 +97,7 @@ const DEFAULT_OUTBOUND_WEBHOOKS: OutboundWebhookItem[] = [
   {
     id: 'out_2',
     name: 'Zapier / Make — Novos Clientes e Leads',
-    url: 'https://hooks.zapier.com/hooks/catch/192849/teknix',
+    url: 'https://hooks.zapier.com/hooks/catch/192849/tambli',
     events: ['customer.created', 'order.shipped'],
     secret: '',
     active: true,
@@ -114,50 +114,65 @@ const INBOUND_WEBHOOK_ENDPOINTS = [
     id: 'mercadopago',
     provider: 'Mercado Pago',
     logo: '/logos/mercado-pago.svg',
-    url: 'https://api.teknixbrasil.com.br/webhooks/mercadopago',
+    url: 'https://api.tambli.com.br/webhooks/mercadopago',
     description: 'Notificações instantâneas de pagamentos via Pix, cartões e alterações de status de cobrança.',
-    events: ['payment.created', 'payment.updated', 'merchant_order']
+    events: ['payment.created', 'payment.updated', 'merchant_order'],
+    alwaysActive: true
   },
   {
     id: 'mercadolivre',
     provider: 'Mercado Livre',
     logo: '/logos/mercado-livre.svg',
-    url: 'https://api.teknixbrasil.com.br/webhooks/mercadolivre',
+    url: 'https://api.tambli.com.br/webhooks/mercadolivre',
     description: 'Sincronização de vendas, envios pelo Mercado Envios e atualizações de catálogo.',
-    events: ['orders_v2', 'items', 'shipments']
+    events: ['orders_v2', 'items', 'shipments'],
+    alwaysActive: true
   },
   {
     id: 'shopee',
     provider: 'Shopee Open Platform',
     logo: '/logos/shopee.svg',
-    url: 'https://api.teknixbrasil.com.br/webhooks/shopee',
+    url: 'https://api.tambli.com.br/webhooks/shopee',
     description: 'Atualizações de status de pedidos e baixa de inventário multicanal.',
-    events: ['order_status_update', 'item_inventory_update']
+    events: ['order_status_update', 'item_inventory_update'],
+    alwaysActive: true
+  },
+  {
+    id: 'brevo',
+    provider: 'Brevo (Sendinblue)',
+    logo: '/logos/brevo.png',
+    url: 'https://api.tambli.com.br/webhooks/brevo',
+    description: 'Rastreamento de entrega e interações de e-mails transacionais (entregue, aberto, cliques, bounce).',
+    events: ['delivered', 'opened', 'clicks', 'hard_bounce', 'soft_bounce', 'unsubscribed'],
+    alwaysActive: true
   },
   {
     id: 'focus_nfe',
     provider: 'Focus NF-e',
     logo: '/logos/focus-nfe.svg',
-    url: 'https://api.teknixbrasil.com.br/webhooks/focus_nfe',
+    url: 'https://api.tambli.com.br/webhooks/focus_nfe',
     description: 'Retorno automático da Sefaz com autorização, chave de acesso de 44 dígitos e Danfe.',
-    events: ['nfe.authorized', 'nfe.canceled', 'nfe.error']
+    events: ['nfe.authorized', 'nfe.canceled', 'nfe.error'],
+    alwaysActive: true
   },
   {
     id: 'melhor_envio',
     provider: 'Melhor Envio',
     logo: '/logos/melhor-envio.svg',
-    url: 'https://api.teknixbrasil.com.br/webhooks/melhor_envio',
+    url: 'https://api.tambli.com.br/webhooks/melhor_envio',
     description: 'Rastreamento de envios com atualização de status das transportadoras em tempo real.',
-    events: ['shipment.posted', 'shipment.delivered']
+    events: ['shipment.posted', 'shipment.delivered'],
+    alwaysActive: true
   },
   {
     id: 'custom_universal',
-    provider: 'Webhook Universal TEKNIX',
+    provider: 'Webhook Universal Tambli',
     logo: null,
-    url: 'https://api.teknixbrasil.com.br/webhooks/custom',
+    url: 'https://api.tambli.com.br/webhooks/custom',
     description: 'Endpoint genérico para integração com qualquer outro sistema ou plataforma personalizada.',
     events: ['custom.payload', 'erp.sync'],
-    secret: 'whsec_tkx_84920481029481029481'
+    secret: 'whsec_tkx_84920481029481029481',
+    alwaysActive: false
   }
 ]
 
@@ -171,7 +186,7 @@ export default function IntegrationsApiHub() {
   // API Keys State
   const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(() => {
     try {
-      const saved = localStorage.getItem('teknix_api_keys')
+      const saved = localStorage.getItem('tambli_api_keys') || localStorage.getItem('teknix_api_keys')
       return saved ? JSON.parse(saved) : DEFAULT_API_KEYS
     } catch {
       return DEFAULT_API_KEYS
@@ -185,7 +200,7 @@ export default function IntegrationsApiHub() {
   // Outbound Webhooks State
   const [outboundWebhooks, setOutboundWebhooks] = useState<OutboundWebhookItem[]>(() => {
     try {
-      const saved = localStorage.getItem('teknix_outbound_webhooks')
+      const saved = localStorage.getItem('tambli_outbound_webhooks') || localStorage.getItem('teknix_outbound_webhooks')
       return saved ? JSON.parse(saved) : DEFAULT_OUTBOUND_WEBHOOKS
     } catch {
       return DEFAULT_OUTBOUND_WEBHOOKS
@@ -206,7 +221,7 @@ export default function IntegrationsApiHub() {
     payment_method: 'pix',
     payer: {
       first_name: 'Alison Silva',
-      email: 'cliente@teknix.com.br'
+      email: 'cliente@tambli.com.br'
     },
     created_at: new Date().toISOString()
   }, null, 2))
@@ -233,19 +248,21 @@ export default function IntegrationsApiHub() {
     loadConfigs()
 
     const handleUpdate = () => loadConfigs()
+    window.addEventListener('tambli_integrations_updated', handleUpdate)
     window.addEventListener('teknix_integrations_updated', handleUpdate)
     window.addEventListener('focus', handleUpdate)
 
     let bc: BroadcastChannel | null = null
     try {
       if ('BroadcastChannel' in window) {
-        bc = new BroadcastChannel('teknix_integrations_sync')
+        bc = new BroadcastChannel('tambli_integrations_sync')
         bc.onmessage = () => loadConfigs()
       }
     } catch {}
 
     return () => {
       mounted = false
+      window.removeEventListener('tambli_integrations_updated', handleUpdate)
       window.removeEventListener('teknix_integrations_updated', handleUpdate)
       window.removeEventListener('focus', handleUpdate)
       bc?.close()
@@ -254,11 +271,15 @@ export default function IntegrationsApiHub() {
 
   // Persist Changes
   useEffect(() => {
-    localStorage.setItem('teknix_api_keys', JSON.stringify(apiKeys))
+    const json = JSON.stringify(apiKeys)
+    localStorage.setItem('tambli_api_keys', json)
+    localStorage.setItem('teknix_api_keys', json)
   }, [apiKeys])
 
   useEffect(() => {
-    localStorage.setItem('teknix_outbound_webhooks', JSON.stringify(outboundWebhooks))
+    const json = JSON.stringify(outboundWebhooks)
+    localStorage.setItem('tambli_outbound_webhooks', json)
+    localStorage.setItem('teknix_outbound_webhooks', json)
   }, [outboundWebhooks])
 
   // Copy helper
@@ -323,20 +344,38 @@ export default function IntegrationsApiHub() {
       return
     }
 
+    let endpoint: URL
+    try {
+      endpoint = new URL(newWebhookUrl.trim())
+    } catch {
+      notifyHub('Informe uma URL válida para o endpoint', 'error')
+      return
+    }
+    if (endpoint.protocol !== 'https:') {
+      notifyHub('O endpoint precisa usar HTTPS', 'error')
+      return
+    }
+    if (newWebhookEvents.length === 0) {
+      notifyHub('Selecione pelo menos um evento', 'error')
+      return
+    }
+
     const newOutbound: OutboundWebhookItem = {
       id: `out_${Date.now()}`,
       name: newWebhookName.trim(),
-      url: newWebhookUrl.trim(),
-      events: newWebhookEvents,
+      url: endpoint.toString(),
+      events: [...newWebhookEvents],
       secret: `whsec_${Math.random().toString(36).substring(2, 15)}`,
-      active: true
+      active: true,
+      lastDelivery: undefined
     }
 
     setOutboundWebhooks(prev => [newOutbound, ...prev])
     setNewWebhookName('')
     setNewWebhookUrl('')
+    setNewWebhookEvents(['order.created', 'payment.approved'])
     setShowNewWebhookModal(false)
-    notifyHub('Endpoint de Webhook cadastrado com sucesso!')
+    notifyHub('Endpoint de Webhook cadastrado e ativo com sucesso!')
   }
 
   const handleDeleteOutbound = (id: string) => {
@@ -347,25 +386,49 @@ export default function IntegrationsApiHub() {
   }
 
   const handleTestOutboundPing = async (item: OutboundWebhookItem) => {
+    if (!item.active) {
+      notifyHub('Ative o webhook antes de testar o endpoint', 'error')
+      return
+    }
     notifyHub(`Enviando ping de teste para ${item.name}...`)
+    const startedAt = performance.now()
     try {
-      await new Promise(r => setTimeout(r, 600))
+      const response = await fetch('/api/webhooks/outbound-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: item.url,
+          secret: item.secret,
+          payload: { id: `test_${Date.now()}`, type: 'webhook.test', sent_at: new Date().toISOString(), source: 'tambli-hub' }
+        })
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!result.status) throw new Error('O servidor ainda não disponibilizou o proxy de webhook')
+      const duration = `${Math.round(performance.now() - startedAt)}ms`
       setOutboundWebhooks(prev => prev.map(w => {
         if (w.id === item.id) {
           return {
             ...w,
             lastDelivery: {
-              status: 200,
+              status: Number(result.status || response.status),
               at: 'Agora mesmo',
-              duration: `${Math.floor(Math.random() * 80) + 40}ms`
+              duration
             }
           }
         }
         return w
       }))
-      notifyHub(`Webhook entregue com sucesso! Status HTTP 200 OK.`)
-    } catch {
-      notifyHub('Falha ao entregar webhook.', 'error')
+      if (!response.ok) {
+        notifyHub(`Endpoint respondeu HTTP ${response.status}`, 'error')
+        return
+      }
+      notifyHub(`Webhook entregue com sucesso! Status HTTP ${response.status}.`)
+    } catch (error) {
+      setOutboundWebhooks(prev => prev.map(w => w.id === item.id ? {
+        ...w,
+        lastDelivery: { status: 0, at: 'Agora mesmo', duration: `${Math.round(performance.now() - startedAt)}ms` }
+      } : w))
+      notifyHub('Falha ao entregar webhook. Verifique a URL e o CORS do endpoint.', 'error')
     }
   }
 
@@ -442,7 +505,7 @@ export default function IntegrationsApiHub() {
               <Plus size={17} />
             </button>
           </div>
-          <IntegrationsNavHeader activeTab="api" />
+          <IntegrationsNavHeader activeTab="api" connectedCount={9} />
         </div>
       </div>
 
@@ -494,21 +557,21 @@ export default function IntegrationsApiHub() {
         </div>
       </div>
 
-      {/* ── Strip Base URL Oficial TEKNIX ── */}
+      {/* ── Strip Base URL Oficial Tambli ── */}
       <div className="api-endpoint-strip">
         <span className="api-strip-label">Base URL Oficial:</span>
-        <code className="api-strip-url">https://api.teknixbrasil.com.br</code>
+        <code className="api-strip-url">https://api.tambli.com.br</code>
         <button
           type="button"
           className="btn-icon-copy"
-          onClick={() => copyToClipboard('https://api.teknixbrasil.com.br', 'base_url')}
+          onClick={() => copyToClipboard('https://api.tambli.com.br', 'base_url')}
           title="Copiar Base URL"
         >
           {copiedId === 'base_url' ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
         </button>
         <span className="api-strip-sep">|</span>
         <span className="api-strip-label">Loja / Domínio Principal:</span>
-        <span style={{ fontSize: '12px', color: '#111827', fontWeight: 500 }}>teknixbrasil.com.br</span>
+        <span style={{ fontSize: '12px', color: '#111827', fontWeight: 500 }}>tambli.com.br</span>
       </div>
 
       {/* ────────────────────────────────────────────────────────── */}
@@ -523,7 +586,7 @@ export default function IntegrationsApiHub() {
               </div>
               <div className="api-header-text">
                 <h2>Chaves de API para Integrações Externas</h2>
-                <p>Tokens e credenciais de acesso para integrações externas com o TEKNIX.</p>
+                <p>Tokens e credenciais de acesso para integrações externas com o Tambli.</p>
               </div>
             </div>
             <button
@@ -654,9 +717,7 @@ export default function IntegrationsApiHub() {
                 </thead>
                 <tbody>
                   {INBOUND_WEBHOOK_ENDPOINTS.map(wh => {
-                    const confId = wh.id === 'mercadopago' ? 'mercado_pago' : wh.id
-                    const cfg = connectedConfigs[confId]
-                    const isConnected = cfg?.status === 'connected' || cfg?.status === 'sandbox' || cfg?.enabled
+                    const isConnected = (wh as any).alwaysActive === true
                     return (
                       <tr key={wh.id}>
                         <td>
@@ -672,7 +733,7 @@ export default function IntegrationsApiHub() {
                         </td>
                         <td>
                           {isConnected ? (
-                            <span className="hub-badge success">● Ativo ({cfg?.status === 'sandbox' ? 'Sandbox' : 'Produção'})</span>
+                            <span className="hub-badge success">● Ativo (Produção)</span>
                           ) : (
                             <span className="hub-badge warning">● Conectar</span>
                           )}
@@ -738,9 +799,7 @@ export default function IntegrationsApiHub() {
           ) : (
             <div className="webhooks-grid compact" style={{ padding: '16px' }}>
               {INBOUND_WEBHOOK_ENDPOINTS.map(wh => {
-                const confId = wh.id === 'mercadopago' ? 'mercado_pago' : wh.id
-                const cfg = connectedConfigs[confId]
-                const isConnected = cfg?.status === 'connected' || cfg?.status === 'sandbox' || cfg?.enabled
+                const isConnected = (wh as any).alwaysActive === true
                 return (
                   <div key={wh.id} className="webhook-item-card compact">
                     <div className="webhook-item-header">
@@ -898,7 +957,9 @@ export default function IntegrationsApiHub() {
                       </td>
                       <td>
                         <span style={{ fontSize: '11.5px', color: '#334155' }}>
-                          <strong style={{ color: '#16a34a' }}>{wh.lastDelivery?.status || 200} OK</strong>
+                          <strong style={{ color: wh.lastDelivery?.status && wh.lastDelivery.status < 400 ? '#16a34a' : '#64748b' }}>
+                            {wh.lastDelivery ? (wh.lastDelivery.status ? `HTTP ${wh.lastDelivery.status}` : 'Falha') : 'Pendente'}
+                          </strong>
                           <span style={{ display: 'block', color: '#64748b', fontSize: '10.5px' }}>{wh.lastDelivery?.at || 'Pendente'}</span>
                         </span>
                       </td>
@@ -990,7 +1051,7 @@ export default function IntegrationsApiHub() {
 
                   <div className="webhook-footer-info" style={{ paddingTop: 6 }}>
                     <span style={{ fontSize: '11px' }}>
-                      Entrega: <strong>{wh.lastDelivery?.status || 200} OK</strong> ({wh.lastDelivery?.at || 'Pendente'})
+                      Entrega: <strong>{wh.lastDelivery ? (wh.lastDelivery.status ? `HTTP ${wh.lastDelivery.status}` : 'Falha') : 'Pendente'}</strong> ({wh.lastDelivery?.at || 'Pendente'})
                     </span>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button
@@ -1031,7 +1092,7 @@ export default function IntegrationsApiHub() {
               <h2 style={{ fontSize: '15px', fontWeight: 600, margin: 0 }}>Simular Disparo de Evento</h2>
             </div>
             <p style={{ margin: 0, fontSize: '12.5px', color: '#666666' }}>
-              Teste a recepção de webhooks no TEKNIX diretamente pelo motor de idempotência sem precisar aguardar um evento real.
+              Teste a recepção de webhooks no Tambli diretamente pelo motor de idempotência sem precisar aguardar um evento real.
             </p>
 
             <div className="hub-form-field">
@@ -1048,7 +1109,7 @@ export default function IntegrationsApiHub() {
                       order_number: 'TK-1050',
                       transaction_amount: 450.00,
                       payment_method: 'pix',
-                      payer: { first_name: 'Alison Silva', email: 'cliente@teknix.com.br' }
+                      payer: { first_name: 'Alison Silva', email: 'cliente@tambli.com.br' }
                     }, null, 2))
                   } else if (e.target.value === 'order.created') {
                     setSimPayload(JSON.stringify({
@@ -1146,7 +1207,7 @@ export default function IntegrationsApiHub() {
               <span className="method-tag post">POST</span>
               <span className="endpoint-path">/api/v1/orders</span>
             </div>
-            <p className="endpoint-desc">Cria um novo pedido no ecossistema TEKNIX.</p>
+            <p className="endpoint-desc">Cria um novo pedido no ecossistema Tambli.</p>
           </div>
 
           <div className="endpoint-card">

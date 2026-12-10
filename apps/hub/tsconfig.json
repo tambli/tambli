@@ -17,6 +17,12 @@
     "noUncheckedSideEffectImports": true,
     "paths": {
       "@/*": ["./src/*"],
+      "@tambli/core": ["../../packages/core/src/index.ts"],
+      "@tambli/types": ["../../packages/types"],
+      "@tambli/config": ["../../packages/config"],
+      "@tambli/supabase": ["../../packages/supabase"],
+      "@tambli/design-system": ["../../packages/design-system"],
+      "@tambli/notifications": ["../../packages/notifications"],
       "@teknix/types": ["../../packages/types"],
       "@teknix/config": ["../../packages/config"],
       "@teknix/supabase": ["../../packages/supabase"]

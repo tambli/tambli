@@ -4,6 +4,7 @@ import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { logActivity } from '@/lib/activity-logger'
+import { processSaleDeduction, processSaleCancellation } from '@/services/inventory/stockService'
 
 export async function createSale(formData: FormData) {
   const supabase = await createClient()
@@ -71,22 +72,18 @@ export async function createSale(formData: FormData) {
 
   if (itemError) throw new Error(itemError.message)
 
-  const newStock = product.stock - quantity
-  const { error: stockError } = await supabase
-    .from('products')
-    .update({ stock: newStock })
-    .eq('id', product_id)
+  // Baixa central atômica e propagação automática para todos os canais
+  const deductionResult = await processSaleDeduction({
+    productId: product_id,
+    channel: 'flow_admin',
+    orderId: order_id || `SALE-${sale.id.slice(0, 8)}`,
+    quantity,
+    unitPriceSold: unit_price,
+    customerName: 'Venda Balcão FLOW',
+    soldAt: date ? new Date(date).toISOString() : new Date().toISOString()
+  })
 
-  if (stockError) throw new Error(stockError.message)
-
-  await supabase.from('inventory_movements').insert([{
-    product_id,
-    type: 'SALE',
-    quantity: -quantity,
-    reference_id: sale.id,
-    notes: `Venda Pedido: ${order_id}`,
-    user_id: user?.id || null
-  }])
+  const newStock = deductionResult.newStock ?? Math.max(0, (product.stock || 0) - quantity)
 
   // Auto-create notification
   await supabase.from('notifications').insert([{
@@ -129,14 +126,23 @@ export async function createSale(formData: FormData) {
 export async function deleteSale(id: string) {
   const supabase = await createClient()
 
-  // Get sale items to restore stock
+  // Get sale items to restore stock and propagate
   const { data: items } = await supabase.from('sale_items').select('product_id, quantity').eq('sale_id', id)
 
   if (items) {
     for (const item of items) {
-      const { data: product } = await supabase.from('products').select('stock').eq('id', item.product_id).single()
-      if (product) {
-        await supabase.from('products').update({ stock: product.stock + item.quantity }).eq('id', item.product_id)
+      if (item.product_id && item.quantity > 0) {
+        try {
+          await processSaleCancellation({
+            productId: item.product_id,
+            channel: 'flow_admin',
+            orderId: `SALE-${id.slice(0, 8)}`,
+            quantity: item.quantity,
+            reason: 'Exclusão de Venda no FLOW'
+          })
+        } catch (err: any) {
+          console.error(`[deleteSale] Erro ao restaurar estoque:`, err.message)
+        }
       }
     }
   }

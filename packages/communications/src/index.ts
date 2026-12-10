@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL COMMUNICATIONS SERVICE (@teknix/communications)
+   Tambli MONOREPO — CENTRAL COMMUNICATIONS SERVICE (@teknix/communications)
    Integração Brevo (Transacional vs Marketing), SMS, WhatsApp e Sync de Contatos
    ========================================================================== */
 

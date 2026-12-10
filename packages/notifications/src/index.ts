@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL NOTIFICATIONS SERVICE (@teknix/notifications)
+   Tambli MONOREPO — CENTRAL NOTIFICATIONS SERVICE (@teknix/notifications)
    Pipeline multi-canal, orquestrador de eventos e provedor de e-mail Brevo
    ========================================================================== */
 
@@ -61,7 +61,7 @@ export class BrevoEmailProvider {
     this.apiKey = apiKey || globalObj.process?.env?.BREVO_API_KEY || ''
     this.defaultSender = sender || {
       email: 'nao-responda@teknixbrasil.com.br',
-      name: 'TEKNIX'
+      name: 'Tambli'
     }
   }
 
@@ -126,7 +126,7 @@ export class NotificationService {
     }
   ): Promise<{ success: boolean; dispatchedCount: number; errors?: string[] }> {
     const errors: string[] = []
-    const subject = `[TEKNIX] ${eventType}`
+    const subject = `[Tambli] ${eventType}`
     const bodyText = `Notificação do evento ${eventType} para ${context.targetUser?.name || 'usuário'}.`
 
     const payload: NotificationPayload = {

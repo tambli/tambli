@@ -133,9 +133,9 @@ function ModernAreaLineChart({
           <defs>
             {/* Gradiente Verde Oficial */}
             <linearGradient id="chartSignatureGreenGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#B5F500" stopOpacity="0.55" />
-              <stop offset="60%" stopColor="#B5F500" stopOpacity="0.20" />
-              <stop offset="100%" stopColor="#B5F500" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#1D5EFF" stopOpacity="0.55" />
+              <stop offset="60%" stopColor="#1D5EFF" stopOpacity="0.20" />
+              <stop offset="100%" stopColor="#1D5EFF" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
@@ -248,7 +248,7 @@ function ModernAreaLineChart({
       <div className="flex items-center justify-between pt-3 border-t border-[#f0f0f0] text-xs">
         <div className="flex items-center gap-4 text-[11px] font-bold text-[#666]">
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-[#B5F500] border border-[#a2e000]" /> Linha de Vendas
+            <span className="w-3 h-3 rounded-full bg-[#1D5EFF] border border-[#1547D4]" /> Linha de Vendas
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#16a34a]" /> Tendência de Alta
@@ -405,7 +405,7 @@ export default function FinanceiroPage() {
     { label: 'Taxas ML & Marketplaces', value: financialData.fees, pct: ((financialData.fees / financialData.revenue) * 100).toFixed(1), color: '#f59e0b' },
     { label: 'Frete & Logística (Envios)', value: financialData.freight, pct: ((financialData.freight / financialData.revenue) * 100).toFixed(1), color: '#3b82f6' },
     { label: 'Impostos (Simples / NF)', value: financialData.taxes, pct: ((financialData.taxes / financialData.revenue) * 100).toFixed(1), color: '#ef4444' },
-    { label: 'Lucro Líquido Real', value: financialData.profit, pct: financialData.avgMargin, color: '#B5F500' },
+    { label: 'Lucro Líquido Real', value: financialData.profit, pct: financialData.avgMargin, color: '#1D5EFF' },
   ]
 
   return (
@@ -468,7 +468,7 @@ export default function FinanceiroPage() {
                 <p className="text-[11px] font-normal text-[#888] uppercase tracking-wider">Lucro Líquido</p>
                 <p className="text-2xl font-semibold text-[#16a34a] mt-1 tracking-tight">{formatBRL(financialData.profit)}</p>
                 <div className="flex items-center gap-1 text-[11px] font-medium text-[#16a34a] mt-2">
-                  <Sparkles className="w-3.5 h-3.5 text-[#84cc16]" /> {financialData.avgMargin}% de Margem Real
+                  <Sparkles className="w-3.5 h-3.5 text-[#1D5EFF]" /> {financialData.avgMargin}% de Margem Real
                 </div>
               </div>
 
@@ -527,7 +527,7 @@ export default function FinanceiroPage() {
                       <div className="h-full bg-[#f59e0b] transition-all" style={{ width: '16%' }} title="Taxas ML: 16%" />
                       <div className="h-full bg-[#3b82f6] transition-all" style={{ width: '8%' }} title="Frete: 8%" />
                       <div className="h-full bg-[#ef4444] transition-all" style={{ width: '6%' }} title="Impostos: 6%" />
-                      <div className="h-full bg-[#B5F500] rounded-r-lg transition-all" style={{ width: '28%' }} title="Lucro Líquido: 28%" />
+                      <div className="h-full bg-[#1D5EFF] rounded-r-lg transition-all" style={{ width: '28%' }} title="Lucro Líquido: 28%" />
                     </div>
                   </div>
 
@@ -568,16 +568,16 @@ export default function FinanceiroPage() {
                 </div>
 
                 {/* Card de Destaque no Verde Oficial Teknix */}
-                <div className="p-4 bg-[#B5F500]/25 rounded-2xl border-2 border-[#a2e000] flex items-center justify-between shadow-2xs">
+                <div className="p-4 bg-[#1D5EFF]/25 rounded-2xl border-2 border-[#1547D4] flex items-center justify-between shadow-2xs">
                   <div>
                     <span className="text-[#3f6212] font-black text-xs uppercase tracking-wide flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#4d7c0f]" /> Lucro Líquido Real:
+                      <ShieldCheck className="w-4 h-4 text-[#1E40AF]" /> Lucro Líquido Real:
                     </span>
-                    <p className="text-[11px] text-[#4d7c0f] font-semibold mt-0.5">Livre de todas as despesas</p>
+                    <p className="text-[11px] text-[#1E40AF] font-semibold mt-0.5">Livre de todas as despesas</p>
                   </div>
                   <div className="text-right">
                     <span className="font-black text-[#111] text-lg">{formatBRL(financialData.profit)}</span>
-                    <span className="block text-[10px] font-black text-[#4d7c0f]">{financialData.avgMargin}% da receita</span>
+                    <span className="block text-[10px] font-black text-[#1E40AF]">{financialData.avgMargin}% da receita</span>
                   </div>
                 </div>
               </div>

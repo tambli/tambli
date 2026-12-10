@@ -3,7 +3,8 @@ import ProductDataControls from '../components/editor/ProductDataControls'
 import { WIDGET_DEFINITIONS } from '../types/pageBuilder'
 import ImageEditorModal from '../components/editor/ImageEditorModal'
 import IconPickerModal, { renderDynamicIcon } from '../components/editor/IconPickerModal'
-import TeknixLogo from '../components/TeknixLogo'
+import TambliLogo from '../components/TambliLogo'
+const TeknixLogo = TambliLogo
 import { supabase } from '../lib/supabase'
 import Navigator from '../components/editor/Navigator'
 import { Children, cloneElement, createContext, isValidElement, useContext, useId, useEffect, useMemo, useRef, useState } from 'react'
@@ -75,7 +76,7 @@ const ELEMENTOR_PRO_WIDGETS = [
   { type: 'login', label: 'Login', icon: Lock, desc: 'Acesso do cliente' },
   { type: 'slides', label: 'Slides', icon: PlaySquare, desc: 'Apresentação de slides' },
   { type: 'horizontal-menu', label: 'Menu Horizontal da Loja', icon: Menu, desc: 'Departamentos e categorias' },
-  { type: 'navMenu', label: 'Menu TEKNIX', icon: Menu, desc: 'Navegação do site' },
+  { type: 'navMenu', label: 'Menu Tambli', icon: Menu, desc: 'Navegação do site' },
   { type: 'shareButtons', label: 'Share Buttons', icon: Share2, desc: 'Compartilhamento' },
 ]
 
@@ -95,7 +96,7 @@ const ELEMENTOR_GENERAL_WIDGETS = [
 ]
 
 const ELEMENTOR_STORE_WIDGETS = [
-  { type: 'storefrontCard', label: 'Card de produto', icon: ShoppingBag, desc: 'Card comercial TEKNIX' },
+  { type: 'storefrontCard', label: 'Card de produto', icon: ShoppingBag, desc: 'Card comercial Tambli' },
   { type: 'storefrontShelf', label: 'Vitrine de produtos', icon: Grid, desc: 'Grid ou carrossel' },
   { type: 'ads', label: 'Espaço de anúncio', icon: Megaphone, desc: 'Campanhas de anúncios' },
   { type: 'categoryMosaic', label: 'Mosaico de categorias', icon: LayoutTemplate, desc: 'Grid 2x2 de categorias' },
@@ -135,7 +136,7 @@ const ELEMENTOR_PRODUCT_WIDGETS = [
 const PROMO_COLOR_PRESETS = [
   { label: 'Verde Oferta', color: '#22c55e' },
   { label: 'Vermelho Desconto', color: '#ef4444' },
-  { label: 'Azul Teknix', color: '#0071e3' },
+  { label: 'Azul Tambli', color: '#0071e3' },
   { label: 'Laranja Black Friday', color: '#f97316' },
   { label: 'Roxo VIP', color: '#8b5cf6' },
   { label: 'Dourado Premium', color: '#d97706' },
@@ -173,10 +174,10 @@ function RepeaterField({
 function initialWidgetContent(type: string): Record<string, any> {
   switch (type) {
     case 'heading': return { text: 'Título', tag: 'h2' }
-    case 'text': return { text: 'Insira aqui a descrição detalhada do seu produto, serviço ou diferencial da TEKNIX. Este bloco suporta formatação de texto e parágrafos completos.' }
+    case 'text': return { text: 'Insira aqui a descrição detalhada do seu produto, serviço ou diferencial da Tambli. Este bloco suporta formatação de texto e parágrafos completos.' }
     case 'button': return { text: 'Comprar Agora', label: 'Comprar Agora', button_link: '#', button_size: 'md' }
-    case 'image': return { src: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80', image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80', alt: 'Imagem TEKNIX' }
-    case 'video': return { url: 'https://www.youtube.com/watch?v=XHTrA56kH10', title: 'Vídeo Demonstrativo TEKNIX' }
+    case 'image': return { src: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80', image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80', alt: 'Imagem Tambli' }
+    case 'video': return { url: 'https://www.youtube.com/watch?v=XHTrA56kH10', title: 'Vídeo Demonstrativo Tambli' }
     case 'divider': return { color: '#d1d5db', thickness: 1, width: '100%' }
     case 'spacer': return { height: 48 }
     case 'icon': return { icon: 'star', icon_size: 28, icon_color: '#0071e3' }
@@ -186,7 +187,7 @@ function initialWidgetContent(type: string): Record<string, any> {
     case 'form':
     case 'formPro':
     case 'form-pro': return {
-      title: 'Fale com a TEKNIX',
+      title: 'Fale com a Tambli',
       subtitle: 'Preencha o formulário abaixo e retornaremos em até 2 horas úteis.',
       submit_label: 'Enviar Mensagem',
       button_text: 'Enviar Mensagem',
@@ -198,9 +199,9 @@ function initialWidgetContent(type: string): Record<string, any> {
         { id: '4', field_type: 'textarea', field_label: 'Mensagem', placeholder: 'Como podemos te ajudar?', column_width: '100%', required: false }
       ]
     }
-    case 'tabs': return { tabs: [{ title: 'Visão Geral', content: 'Desenvolvido para máxima durabilidade e performance industrial em qualquer trabalho.' }, { title: 'Especificações', content: 'Potência: 21V Max | Bateria: 4.0Ah Li-Ion | Mandril: 1/2" metálico | Peso: 1.6kg.' }, { title: 'Garantia', content: '12 meses de garantia oficial com suporte direto TEKNIX e troca expressa.' }] }
+    case 'tabs': return { tabs: [{ title: 'Visão Geral', content: 'Desenvolvido para máxima durabilidade e performance industrial em qualquer trabalho.' }, { title: 'Especificações', content: 'Potência: 21V Max | Bateria: 4.0Ah Li-Ion | Mandril: 1/2" metálico | Peso: 1.6kg.' }, { title: 'Garantia', content: '12 meses de garantia oficial com suporte direto Tambli e troca expressa.' }] }
     case 'accordion':
-    case 'toggle': return { items: [{ title: 'Qual é o prazo de entrega?', content: 'Enviamos todos os pedidos em até 24h úteis para todo o Brasil.' }, { title: 'As ferramentas possuem garantia de fábrica?', content: 'Sim, todas as ferramentas TEKNIX contam com 12 meses de garantia oficial e rede de assistência técnica.' }, { title: 'Como funciona o suporte técnico?', content: 'Nosso suporte funciona via WhatsApp e telefone direto com engenheiros especializados.' }] }
+    case 'toggle': return { items: [{ title: 'Qual é o prazo de entrega?', content: 'Enviamos todos os pedidos em até 24h úteis para todo o Brasil.' }, { title: 'As ferramentas possuem garantia de fábrica?', content: 'Sim, todas as ferramentas Tambli contam com 12 meses de garantia oficial e rede de assistência técnica.' }, { title: 'Como funciona o suporte técnico?', content: 'Nosso suporte funciona via WhatsApp e telefone direto com engenheiros especializados.' }] }
     case 'imageBox': return { title: 'Qualidade Extrema', text: 'Engenharia de precisão com componentes forjados e garantia vitalícia no chassi.', image: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80' }
     case 'iconBox': return { title: 'Entrega Imediata', text: 'Estoque próprio com envio expresso e seguro total da carga até o seu endereço.', icon: 'truck', icon_size: 36, icon_color: '#0071e3' }
     case 'imageCarousel':
@@ -215,7 +216,7 @@ function initialWidgetContent(type: string): Record<string, any> {
       columns: 3,
       gap: 16
     }
-    case 'iconList': return { items: ['Motor Brushless 21V de alto torque', 'Bateria Íon-Lítio com autonomia estendida', 'Mandril de aperto rápido metálico 1/2"', 'Garantia oficial de 12 meses TEKNIX'] }
+    case 'iconList': return { items: ['Motor Brushless 21V de alto torque', 'Bateria Íon-Lítio com autonomia estendida', 'Mandril de aperto rápido metálico 1/2"', 'Garantia oficial de 12 meses Tambli'] }
     case 'counter': return { number: 10000, suffix: '+', title: 'Clientes Satisfeitos no Brasil', prefix: '' }
     case 'progress':
     case 'progressBar': return { title: 'Meta de Produtividade', percent: 85, color: '#0071e3' }
@@ -224,8 +225,8 @@ function initialWidgetContent(type: string): Record<string, any> {
     case 'reviewsPro': return {
       reviews: [
         { author: 'Carlos Silva', role: 'Mestre de Obras', text: 'Ferramentas com torque sensacional, aguentam o dia a dia pesado sem oscilar bateria.', rating: 5 },
-        { author: 'Mariana Costa', role: 'Arquiteta', text: 'Excelente acabamento e precisão nos cortes. Atendimento impecável da equipe TEKNIX.', rating: 5 },
-        { author: 'Roberto Lima', role: 'Oficina Mecânica', text: 'Substituí todo meu ferramental antigo pela TEKNIX e a produtividade subiu 100%. Recomendo!', rating: 5 }
+        { author: 'Mariana Costa', role: 'Arquiteta', text: 'Excelente acabamento e precisão nos cortes. Atendimento impecável da equipe Tambli.', rating: 5 },
+        { author: 'Roberto Lima', role: 'Oficina Mecânica', text: 'Substituí todo meu ferramental antigo pela Tambli e a produtividade subiu 100%. Recomendo!', rating: 5 }
       ]
     }
     case 'socialIcons':
@@ -234,19 +235,19 @@ function initialWidgetContent(type: string): Record<string, any> {
     case 'loopGrid': return { title: 'Grade Dinâmica', columns: 3, count: 6, data_source: 'products' }
     case 'loopCarousel': return { title: 'Carrossel Dinâmico', count: 6, data_source: 'products' }
     case 'posts':
-    case 'postsCarousel': return { title: 'Últimas Dicas e Notícias TEKNIX', limit: 3, count: 3, columns: 3 }
+    case 'postsCarousel': return { title: 'Últimas Dicas e Notícias Tambli', limit: 3, count: 3, columns: 3 }
     case 'portfolio': return { title: 'Projetos e Aplicações Reais', columns: 3 }
     case 'login':
     case 'loginPro':
     case 'login-pro': return {
-      title: 'Acesse sua Conta TEKNIX',
+      title: 'Acesse sua Conta Tambli',
       subtitle: 'Entre com seu e-mail e senha para acompanhar seus pedidos e orçamentos.',
       submit_label: 'Entrar',
       register_link: '/cadastro',
       forgot_link: '/recuperar-senha'
     }
     case 'slides': return {
-      title: 'Tecnologia Industrial TEKNIX',
+      title: 'Tecnologia Industrial Tambli',
       subtitle: 'Ferramentas Brushless de alta performance e máxima autonomia para quem exige perfeição.',
       button_text: 'Conhecer Linha Completa',
       button_link: '/ferramentas',
@@ -266,7 +267,7 @@ function initialWidgetContent(type: string): Record<string, any> {
     }
     case 'priceList':
     case 'priceListPro': return {
-      title: 'Lista de Preços TEKNIX',
+      title: 'Lista de Preços Tambli',
       items: [
         { name: 'Parafusadeira Brushless 21V', label: 'Parafusadeira Brushless 21V', price: 'R$ 489,90', description: 'Mandril 1/2", 2 baterias 4.0Ah e maleta rígida.' },
         { name: 'Jogo de Brocas Titânio 13 Peças', label: 'Jogo de Brocas Titânio 13 Peças', price: 'R$ 79,90', description: 'Brocas de alta resistência para metal e alvenaria.' },
@@ -283,7 +284,7 @@ function initialWidgetContent(type: string): Record<string, any> {
       period: '/mês',
       ribbon_title: 'MAIS POPULAR',
       ribbon_bg: '#0071e3',
-      features: ['Acesso a todo o catálogo TEKNIX', 'Suporte prioritário 24/7', 'Garantia estendida oficial', 'Frete rápido incluso'],
+      features: ['Acesso a todo o catálogo Tambli', 'Suporte prioritário 24/7', 'Garantia estendida oficial', 'Frete rápido incluso'],
       button_label: 'Escolher Plano',
       button_link: '#'
     }
@@ -303,7 +304,7 @@ function initialWidgetContent(type: string): Record<string, any> {
       front_bg: '#1e293b',
       front_color: '#ffffff',
       front_icon: 'star',
-      back_title: 'Garantia TEKNIX',
+      back_title: 'Garantia Tambli',
       back_description: 'Assistência técnica permanente e peças de reposição imediatas.',
       back_bg: '#0071e3',
       back_color: '#ffffff',
@@ -321,12 +322,12 @@ function initialWidgetContent(type: string): Record<string, any> {
       before_text: 'A maior linha de',
       highlighted_text: 'Ferramentas',
       after_text: 'do Brasil',
-      stroke_color: '#a2e000',
+      stroke_color: '#1547D4',
       color: '#1d1d1f'
     }
     case 'cta':
     case 'call-to-action': return {
-      title: 'Oferta Especial TEKNIX',
+      title: 'Oferta Especial Tambli',
       description: 'Garanta até 40% de desconto em kits selecionados.',
       button_label: 'Aproveitar Agora',
       button_link: '#',
@@ -445,14 +446,14 @@ function initialWidgetContent(type: string): Record<string, any> {
     case 'grid': return { columns: 2, gap: '16px', width_type: 'boxed', tag: 'div' }
     case 'container': return { direction: 'column', gap: '16px', width_type: 'boxed', tag: 'div' }
     case 'storefrontCard': return { product_id: '', custom_title: '', custom_price: '', badge: 'Destaque' }
-    case 'storefrontShelf': return { title: 'Mais Vendidos TEKNIX', category: '', limit: 4, layout: 'grid' }
+    case 'storefrontShelf': return { title: 'Mais Vendidos Tambli', category: '', limit: 4, layout: 'grid' }
     case 'chrome:header': return { title: 'Cabeçalho da Loja', link: '/', image: '' }
     case 'chrome:footer': return {
       title: 'Rodapé da Loja',
-      company_info: 'TEKNIX FERRAMENTAS LTDA • CNPJ: 63.623.515/0001-68',
+      company_info: 'TAMBLI FERRAMENTAS LTDA • CNPJ: 63.623.515/0001-68',
       copyright: 'Todos os direitos reservados.',
       whatsapp: '11920505472',
-      email: 'sac@teknix.com.br',
+      email: 'sac@tambli.com.br',
       searched_heading: 'PRODUTOS MAIS BUSCADOS',
       searched_columns: 7,
       searched_items: DEFAULT_FOOTER_SEARCHED_ITEMS
@@ -468,7 +469,7 @@ function initialWidgetContent(type: string): Record<string, any> {
       featured_item_text: '🏷️ Cupom',
       featured_item_style: 'badge',
       featured_item_link: '/cupons',
-      featured_item_bg: '#b5f500',
+      featured_item_bg: '#1D5EFF',
       featured_item_color: '#102419',
       manual_categories: ['Telefonia', 'Eletrodomésticos', 'Tvs e Vídeo', 'Móveis', 'Eletroportáteis', 'Informática', 'Ferramentas'],
       items: [
@@ -508,7 +509,7 @@ function initialWidgetContent(type: string): Record<string, any> {
     case 'productBreadcrumb': return {}
     case 'productCarousel': return { title: 'Produtos Relacionados', filter: 'all', limit: 8 }
     case 'productGrid': return { product_columns: 4, product_limit: 8 }
-    default: return { title: 'Novo Bloco TEKNIX', text: 'Descrição do bloco configurável no painel.' }
+    default: return { title: 'Novo Bloco Tambli', text: 'Descrição do bloco configurável no painel.' }
   }
 }
 
@@ -575,7 +576,7 @@ export default function PageEditor() {
     content?: Record<string, any>
   } | null>(() => {
     try {
-      const raw = localStorage.getItem('teknix_editor_clipboard')
+      const raw = localStorage.getItem('tambli_editor_clipboard') || localStorage.getItem('teknix_editor_clipboard')
       return raw ? JSON.parse(raw) : null
     } catch { return null }
   })
@@ -1150,7 +1151,9 @@ export default function PageEditor() {
     setClipboard(clip)
     setCopiedStyles({ schema, style })
     try {
-      localStorage.setItem('teknix_editor_clipboard', JSON.stringify(clip))
+      const payload = JSON.stringify(clip)
+      localStorage.setItem('tambli_editor_clipboard', payload)
+      localStorage.setItem('teknix_editor_clipboard', payload)
     } catch { /* storage quota */ }
     showNotice(`"${clip.label}" copiado!`)
   }
@@ -3912,7 +3915,7 @@ export default function PageEditor() {
                             </ControlRow>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                               <ControlRow label="Cor do Destaque">
-                                <input type="color" value={String(c.stroke_color || c.highlight_color || '#a2e000')} onChange={e => patch({ content: { stroke_color: e.target.value, highlight_color: e.target.value } })} />
+                                <input type="color" value={String(c.stroke_color || c.highlight_color || '#1547D4')} onChange={e => patch({ content: { stroke_color: e.target.value, highlight_color: e.target.value } })} />
                               </ControlRow>
                               <ControlRow label="Cor do Texto">
                                 <input type="color" value={String(c.color || '#1d1d1f')} onChange={e => patch({ content: { color: e.target.value } })} />
@@ -4037,7 +4040,7 @@ export default function PageEditor() {
                               <input type="number" min="0" max="100" value={Number(c.percent || 75)} onChange={e => patch({ content: { percent: Number(e.target.value) } })} />
                             </ControlRow>
                             <ControlRow label="Cor da Barra">
-                              <input type="color" value={String(c.color || '#a2e000')} onChange={e => patch({ content: { color: e.target.value } })} />
+                              <input type="color" value={String(c.color || '#1547D4')} onChange={e => patch({ content: { color: e.target.value } })} />
                             </ControlRow>
                           </ElementorAccordion>
                         )}
@@ -4362,7 +4365,7 @@ export default function PageEditor() {
                               </button>
 
                               <ControlRow label="Cor do Marcador / Ícone">
-                                <input type="color" value={String(c.icon_color || '#a2e000')} onChange={e => patch({ content: { icon_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
+                                <input type="color" value={String(c.icon_color || '#1547D4')} onChange={e => patch({ content: { icon_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
                               </ControlRow>
                             </ElementorAccordion>
                           )
@@ -5379,7 +5382,7 @@ export default function PageEditor() {
                                   <ControlRow label="Cor de Fundo">
                                     <input
                                       type="color"
-                                      value={String(c.featured_item_bg || '#b5f500')}
+                                      value={String(c.featured_item_bg || '#1D5EFF')}
                                       onChange={e => patch({ content: { featured_item_bg: e.target.value } })}
                                       style={{ width: '100%', height: 32, padding: 0 }}
                                     />
@@ -7448,7 +7451,7 @@ export default function PageEditor() {
                                       { label: 'Branco', color: '#ffffff' },
                                       { label: 'Cinza Original TEKNIX', color: '#f7f7f7' },
                                       { label: 'Preto Oficial', color: '#000000' },
-                                      { label: 'TEKNIX Lime', color: '#a2e000' },
+                                      { label: 'TEKNIX Lime', color: '#1547D4' },
                                       { label: 'Azul Apple', color: '#0071e3' }
                                     ].map(p => {
                                       const active = (p.color === 'transparent' && isTransparent) || (!isTransparent && currentBg.toLowerCase() === p.color.toLowerCase())
@@ -8263,7 +8266,7 @@ export default function PageEditor() {
                             <ElementorAccordion title="Barra de Progresso" icon={Activity} isOpen={openSections.s_prog_bar !== false} onToggle={() => toggleSection('s_prog_bar')}>
                               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                                 <ControlRow label="Cor da Barra">
-                                  <input type="color" value={String(s.bar_color || c.bar_color || c.color || '#B5F500')} onChange={e => patch({ schema: { bar_color: e.target.value }, content: { bar_color: e.target.value, color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
+                                  <input type="color" value={String(s.bar_color || c.bar_color || c.color || '#1D5EFF')} onChange={e => patch({ schema: { bar_color: e.target.value }, content: { bar_color: e.target.value, color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
                                 </ControlRow>
                                 <ControlRow label="Fundo da Trilha">
                                   <input type="color" value={String(s.bar_bg || c.bar_bg || '#e8e8ed')} onChange={e => patch({ schema: { bar_bg: e.target.value }, content: { bar_bg: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
@@ -8399,7 +8402,7 @@ export default function PageEditor() {
                           <ElementorAccordion title="Lista com Ícones" icon={List} isOpen={openSections.s_il_style !== false} onToggle={() => toggleSection('s_il_style')}>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                               <ControlRow label="Cor do Ícone">
-                                <input type="color" value={String(s.icon_color || c.icon_color || '#a2e000')} onChange={e => patch({ schema: { icon_color: e.target.value }, content: { icon_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
+                                <input type="color" value={String(s.icon_color || c.icon_color || '#1547D4')} onChange={e => patch({ schema: { icon_color: e.target.value }, content: { icon_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
                               </ControlRow>
                               <ControlRow label="Cor do Texto">
                                 <input type="color" value={String(s.text_color || c.text_color || s.color || '#1d1d1f')} onChange={e => patch({ schema: { text_color: e.target.value, color: e.target.value }, content: { text_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
@@ -8535,7 +8538,7 @@ export default function PageEditor() {
                           <ElementorAccordion title="Estilo da Contagem Regressiva" icon={Clock} isOpen={openSections.s_cd_style !== false} onToggle={() => toggleSection('s_cd_style')}>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                               <ControlRow label="Cor dos Dígitos">
-                                <input type="color" value={String(s.number_color || c.number_color || '#B5F500')} onChange={e => patch({ schema: { number_color: e.target.value }, content: { number_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
+                                <input type="color" value={String(s.number_color || c.number_color || '#1D5EFF')} onChange={e => patch({ schema: { number_color: e.target.value }, content: { number_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
                               </ControlRow>
                               <ControlRow label="Fundo dos Blocos">
                                 <input type="color" value={String(s.item_bg || c.item_bg || '#2a2a30')} onChange={e => patch({ schema: { item_bg: e.target.value }, content: { item_bg: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
@@ -8580,7 +8583,7 @@ export default function PageEditor() {
                                 <input type="color" value={String(s.color || '#1d1d1f')} onChange={e => patch({ schema: { color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
                               </ControlRow>
                               <ControlRow label="Cor do Destaque">
-                                <input type="color" value={String(s.highlight_color || c.highlight_color || '#B5F500')} onChange={e => patch({ schema: { highlight_color: e.target.value }, content: { highlight_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
+                                <input type="color" value={String(s.highlight_color || c.highlight_color || '#1D5EFF')} onChange={e => patch({ schema: { highlight_color: e.target.value }, content: { highlight_color: e.target.value } })} style={{ width: '100%', height: 30, padding: 0 }} />
                               </ControlRow>
                             </div>
                             <ControlRow label="Alinhamento">
@@ -10032,7 +10035,7 @@ function ColorPickerControl({ id, label, child, description }: { id: string; lab
     },
     {
       title: 'TEKNIX Lime',
-      value: '#a2e000',
+      value: '#1547D4',
       style: { background: 'rgb(162, 224, 0)' }
     },
     {

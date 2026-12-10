@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX HUB — DESIGN SYSTEM GLOBAL UNIFICADO (BASE: /hub/usuarios)
+   Tambli HUB — DESIGN SYSTEM GLOBAL UNIFICADO (BASE: /hub/usuarios)
    Este arquivo é a FONTE ÚNICA DE VERDADE para a estética administrativa do HUB.
    Qualquer ajuste em tokens aqui reflete automaticamente em todas as páginas.
    ========================================================================== */
@@ -69,7 +69,7 @@
   --hub-btn-radius: 8px;
   --hub-btn-gap: 8px;
   
-  /* Botão Primário (AZUL OFICIAL TEKNIX) */
+  /* Botão Primário (AZUL OFICIAL Tambli) */
   --hub-btn-primary-bg: var(--button-primary, #0071e3);
   --hub-btn-primary-hover: var(--button-primary-hover, #0062c4);
   --hub-btn-primary-active: var(--button-primary-active, #004f9e);

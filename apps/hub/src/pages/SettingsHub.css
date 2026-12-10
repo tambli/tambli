@@ -16,6 +16,10 @@
   align-items: flex-start;
 }
 
+.settings-page-layout.settings-page-layout-no-sidebar {
+  gap: 0;
+}
+
 /* Sidebar Menu of Settings */
 .settings-nav-sidebar {
   width: 260px;

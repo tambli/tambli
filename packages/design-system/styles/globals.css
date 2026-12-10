@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX DESIGN SYSTEM — REGRAS GLOBAIS E HIERARQUIA
+   Tambli DESIGN SYSTEM — REGRAS GLOBAIS E HIERARQUIA
    ========================================================================== */
 
 /* ── Reset & Tipografia Base Universal ── */
@@ -262,18 +262,59 @@ button, .btn {
 }
 
 /* ==========================================================================
-   PREVENÇÃO GLOBAL DE ZOOM EM FORMULÁRIOS NO MOBILE (iOS SAFARI / CHROME)
+   REGRA GLOBAL — EXPERIÊNCIA MOBILE DO TAMBLI WORKSPACE
    ========================================================================== */
+
+/* ── Toque, Ergonomia e Prevenção de Tap Highlight ── */
+button, a, input, select, textarea, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  button:active,
+  .btn:active,
+  [role="button"]:active {
+    transform: scale(0.985);
+    opacity: 0.92;
+    transition: transform 80ms ease, opacity 80ms ease;
+  }
+}
+
 @media (max-width: 768px) {
+  /* 2. IMPEDIR ZOOM AUTOMÁTICO EM INPUTS NO IOS (>= 16px) */
   input,
   select,
   textarea {
-    font-size: max(16px, 1rem) !important;
+    font-size: 16px !important;
+    min-height: 44px;
+    box-sizing: border-box;
   }
+
+  /* 3. VIEWPORT E PREVENÇÃO DE OVERFLOW */
   html,
   body {
     max-width: 100%;
     overflow-x: hidden;
+    min-height: 100dvh;
+  }
+
+  /* 5. ÁREA DE TOQUE CONFORTÁVEL (MÍNIMO APROXIMADO 44x44px) */
+  .btn,
+  .pt-icon-btn,
+  .pt-subview-btn-primary,
+  .pt-subview-btn-secondary {
+    min-height: 44px;
+  }
+}
+
+/* 8. RESPEITO A PREFERS-REDUCED-MOTION */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

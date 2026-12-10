@@ -224,7 +224,7 @@ export default function DashboardClient({ metrics }: { metrics: DashboardMetrics
               ) : (
                 metrics.recentNotifications?.map((notif) => (
                   <div key={notif.id} className="flex gap-3 py-4 border-b border-[#eeeeee] last:border-0">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${notif.type === 'NEW_SALE' ? 'bg-[#e6f9ef] text-[#00a650]' : notif.type === 'WARNING' ? 'bg-[#EEFFB3] text-[#e67e22]' : 'bg-[#f5f5f5] text-[#1f2328]'}`}>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${notif.type === 'NEW_SALE' ? 'bg-[#e6f9ef] text-[#00a650]' : notif.type === 'WARNING' ? 'bg-[#EFF6FF] text-[#e67e22]' : 'bg-[#f5f5f5] text-[#1f2328]'}`}>
                       {notif.type === 'NEW_SALE' ? <CheckCircle2 className="w-4 h-4" strokeWidth={2} /> : notif.type === 'WARNING' ? <AlertCircle className="w-4 h-4" strokeWidth={2} /> : <Bell className="w-4 h-4" strokeWidth={2} />}
                     </div>
                     <div className="min-w-0">

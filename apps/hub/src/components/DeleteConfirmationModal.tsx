@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { X, AlertTriangle } from 'lucide-react'
+import './DeleteConfirmationModal.css'
 
 interface DeleteConfirmationModalProps {
   isOpen: boolean
@@ -20,6 +21,23 @@ export default function DeleteConfirmationModal({
 }: DeleteConfirmationModalProps) {
   const [confirmationText, setConfirmationText] = useState('')
 
+  useEffect(() => {
+    if (!isOpen) {
+      setConfirmationText('')
+    }
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
+
   if (!isOpen) return null
 
   const isConfirmed = confirmationText.trim().toUpperCase() === actionWord.toUpperCase()
@@ -38,51 +56,54 @@ export default function DeleteConfirmationModal({
 
   return (
     <div 
-      className="fixed inset-0 bg-black/50 backdrop-blur-[4px] z-[150] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200" 
+      className="tk-modal-overlay" 
       onClick={handleClose}
+      role="dialog"
+      aria-modal="true"
     >
       <div 
-        className="bg-white rounded-3xl border border-[#e6e6e6] w-full max-w-[440px] shadow-[0_20px_60px_rgba(0,0,0,0.12)] p-6 sm:p-8 animate-in zoom-in-95 duration-200"
+        className="tk-modal-card"
         onClick={e => e.stopPropagation()}
       >
         {/* Topo com Ícone de Alerta e Botão Fechar */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-5 h-5" />
+        <div className="tk-modal-header">
+          <div className="tk-modal-icon-badge">
+            <AlertTriangle size={22} strokeWidth={2.2} />
           </div>
           <button 
             type="button"
             onClick={handleClose} 
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#94a3b8] hover:text-[#111111] hover:bg-[#f1f5f9] transition-colors cursor-pointer"
+            className="tk-modal-close-btn"
             title="Fechar"
+            aria-label="Fechar"
           >
-            <X className="w-4 h-4" />
+            <X size={18} strokeWidth={2} />
           </button>
         </div>
 
-        {/* Título e Texto com área de respiro limpa */}
-        <div className="mt-4 space-y-1.5">
-          <h2 className="text-[17px] font-bold text-[#111111] tracking-tight">
+        {/* Título e Texto */}
+        <div className="tk-modal-body">
+          <h2 className="tk-modal-title">
             Confirmar {actionTitle}
           </h2>
-          <p className="text-[13.5px] text-[#475569] leading-relaxed">
-            Deseja realmente excluir <strong className="text-[#111111] font-semibold">"{itemName || 'este item'}"</strong>? Esta ação é irreversível.
+          <p className="tk-modal-text">
+            Deseja realmente excluir <strong className="tk-modal-highlight">"{itemName || 'este item'}"</strong>? Esta ação é irreversível.
           </p>
           {description && (
-            <p className="text-xs text-[#94a3b8] leading-relaxed pt-1">
+            <p className="tk-modal-description">
               {description}
             </p>
           )}
         </div>
 
-        {/* Campo de Confirmação Objetivo */}
-        <div className="mt-5 space-y-2">
-          <label className="block text-xs font-medium text-[#64748b]">
-            Digite <span className="font-mono font-bold text-[#dc2626] bg-[#fef2f2] px-1.5 py-0.5 rounded border border-[#fecaca] tracking-wider">{actionWord}</span> para confirmar:
+        {/* Campo de Confirmação */}
+        <div className="tk-modal-field">
+          <label className="tk-modal-label">
+            Digite <span className="tk-modal-keyword">{actionWord}</span> para confirmar:
           </label>
           <input 
             type="text" 
-            placeholder={`Digite ${actionWord}`}
+            placeholder={`DIGITE ${actionWord}`}
             value={confirmationText}
             onChange={(e) => setConfirmationText(e.target.value.toUpperCase())}
             onKeyDown={(e) => {
@@ -91,17 +112,17 @@ export default function DeleteConfirmationModal({
                 handleConfirm()
               }
             }}
-            className="w-full h-11 px-3.5 border-2 border-[#e2e8f0] focus:border-[#dc2626] focus:ring-4 focus:ring-[#fee2e2] rounded-xl text-sm font-mono font-bold text-[#111111] placeholder:text-[#cbd5e1] placeholder:font-sans placeholder:font-normal focus:outline-none transition-all uppercase tracking-wider"
+            className="tk-modal-input"
             autoFocus
           />
         </div>
 
-        {/* Ações com Botões Espaçosos */}
-        <div className="flex items-center gap-3 mt-6 pt-1">
+        {/* Ações com Botões Espaçados */}
+        <div className="tk-modal-actions">
           <button 
             type="button"
             onClick={handleClose}
-            className="flex-1 h-11 px-4 border border-[#e2e8f0] text-[#475569] hover:text-[#111111] text-xs font-bold rounded-xl hover:bg-[#f8fafc] transition-colors cursor-pointer"
+            className="tk-modal-btn tk-modal-btn-cancel"
           >
             Cancelar
           </button>
@@ -109,7 +130,7 @@ export default function DeleteConfirmationModal({
             type="button"
             onClick={handleConfirm}
             disabled={!isConfirmed}
-            className="flex-1 h-11 px-5 bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold rounded-xl shadow-xs transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
+            className="tk-modal-btn tk-modal-btn-confirm"
           >
             {buttonText}
           </button>

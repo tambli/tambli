@@ -27,7 +27,7 @@ function ConfigCard({ icon, title, description, badge, badgeColor, onClick }: Co
       className="bg-white border border-[#e6e6e6] rounded-xl p-5 text-left hover:border-[#16a34a] hover:shadow-xs transition-all group w-full h-auto min-h-[92px] block cursor-pointer"
     >
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 rounded-xl bg-[#f5f5f5] flex items-center justify-center flex-shrink-0 group-hover:bg-[#EEFFB3]/50 transition-colors">
+        <div className="w-10 h-10 rounded-xl bg-[#f5f5f5] flex items-center justify-center flex-shrink-0 group-hover:bg-[#EFF6FF]/50 transition-colors">
           {icon}
         </div>
         <div className="flex-1 min-w-0">

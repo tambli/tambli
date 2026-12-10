@@ -8,12 +8,13 @@ import { AuthProvider } from './hooks/useAuth'
 import { CartProvider } from './context/CartContext'
 import { FavoritesProvider } from './context/FavoritesContext'
 import { CompareProvider } from './context/CompareContext'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import Contact from './pages/Contact'
 import PagePreview from './pages/PagePreview'
 import Home from './pages/Home'
 import Login from './pages/Login'
+import DefinirSenha from './pages/DefinirSenha'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
 import AuthCallback from './pages/AuthCallback'
@@ -22,6 +23,7 @@ import OrderLookup from './pages/OrderLookup'
 import SavedItems from './pages/SavedItems'
 import Bag from './pages/Bag'
 import Checkout from './pages/Checkout'
+import OrderConfirmedPage from './pages/OrderConfirmed'
 import Product from './pages/Product'
 import SearchResults from './pages/SearchResults'
 import CategoryPage from './pages/CategoryPage'
@@ -47,15 +49,17 @@ import BrandPage from './pages/BrandPage'
 import StorePage from './pages/StorePage'
 import './App.css'
 
-import TeknixHeader from './components/TeknixHeader'
-import TeknixFooter from './components/TeknixFooter'
+import TambliHeader from './components/TambliHeader'
+import TambliFooter from './components/TambliFooter'
 import CartTray from './components/CartTray'
 import CompareTray from './components/CompareTray'
 import WhatsAppFloat from './components/WhatsAppFloat'
 import { Ads } from './components/Ads'
 import CookieNotice from './components/CookieNotice'
 import NewsHeader from './components/NewsHeader'
+import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './hooks/useAuth'
+import TambliLoader from './components/TambliLoader'
 
 function NativePageCanvas({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation()
@@ -77,6 +81,44 @@ function NativePageCanvas({ children }: { children: React.ReactNode }) {
   )
 }
 
+/** Feedback imediato para toda navegação interna, antes que a nova rota termine de montar. */
+function GlobalNavigationLoader({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const [isNavigating, setIsNavigating] = useState(false)
+
+  useEffect(() => {
+    if (!isNavigating) return
+    const timer = window.setTimeout(() => setIsNavigating(false), 620)
+    return () => window.clearTimeout(timer)
+  }, [isNavigating, pathname])
+
+  const handleLinkCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+    const anchor = (event.target as Element | null)?.closest('a[href]') as HTMLAnchorElement | null
+    if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return
+
+    const href = anchor.getAttribute('href')
+    if (!href || href.startsWith('#') || /^(mailto:|tel:)/.test(href)) return
+
+    const destination = new URL(href, window.location.href)
+    if (destination.origin !== window.location.origin || destination.pathname === pathname) return
+
+    setIsNavigating(true)
+  }
+
+  return (
+    <div className="site-navigation-loader-root" onClickCapture={handleLinkCapture}>
+      {children}
+      {isNavigating && (
+        <div className="site-navigation-loader" role="status" aria-live="polite" aria-label="Carregando página">
+          <TambliLoader compact active size={84} duration={520} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function SiteLayout({ children, hideHeader, hideFooter }: { children: React.ReactNode; hideHeader?: boolean; hideFooter?: boolean }) {
   const { pathname } = useLocation()
   const { user } = useAuth()
@@ -86,7 +128,7 @@ export function SiteLayout({ children, hideHeader, hideFooter }: { children: Rea
   return (
     <div className={`site-layout-wrapper${isHelp ? ' help-layout' : ''}`} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {!hideHeader && !isHelp && <Ads position="promo-bar" />}
-      {!hideHeader && (isHelp ? <NewsHeader activePage="" hideMenu loggedUserName={loggedUserName} /> : <TeknixHeader />)}
+      {!hideHeader && (isHelp ? <NewsHeader activePage="" hideMenu loggedUserName={loggedUserName} /> : <TambliHeader />)}
       {!hideHeader && !isHelp && <Ads position="global-header" />}
       {isBlog && <Ads position="blog-header" />}
       <main style={{ flex: '1 0 auto' }}>
@@ -95,7 +137,7 @@ export function SiteLayout({ children, hideHeader, hideFooter }: { children: Rea
       {isBlog && <Ads position="blog-middle" />}
       {isBlog && <Ads position="blog-footer" />}
       {!hideFooter && <Ads position="global-footer" />}
-      {!hideFooter && <TeknixFooter />}
+      {!hideFooter && <TambliFooter />}
       {pathname !== '/sacola' && !isHelp && <CartTray />}
       <CompareTray />
       <WhatsAppFloat />
@@ -112,7 +154,8 @@ function CheckoutEntryTransition() {
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setReady(true), 3000)
+    // A assinatura Tambli deve nascer uma única vez — sem repetir como spinner.
+    const timer = window.setTimeout(() => setReady(true), 4000)
     return () => window.clearTimeout(timer)
   }, [])
 
@@ -121,7 +164,7 @@ function CheckoutEntryTransition() {
       <div className="checkout-entry-transition" role="status" aria-live="polite">
         <div className="checkout-entry-transition__content">
           <strong>Preparando tudo para sua compra</strong>
-          <span className="checkout-entry-transition__loader" aria-hidden="true" />
+          <TambliLoader compact duration={3850} />
         </div>
       </div>
     )
@@ -134,26 +177,28 @@ function CheckoutEntryTransition() {
 function App() {
   const { pathname } = useLocation()
   const isNewsHost = typeof window !== 'undefined' && window.location.hostname.startsWith('news.')
-  const isNewsRoute = pathname.startsWith('/news') || pathname.startsWith('/blog') || pathname === '/noticias'
+  const isNewsRoute = pathname.startsWith('/news') || pathname.startsWith('/blog') || pathname === '/noticias' || pathname === '/sobre' || pathname === '/sobre-nos' || pathname === '/quem-somos' || pathname === '/nosso-ecossistema'
   if (isNewsHost || isNewsRoute) {
     if (pathname === '/noticias') return <NewsIndex />
     if (pathname.startsWith('/blog/')) return <NewsArticle />
-    if (pathname === '/news/sobre-nos' || pathname === '/news/sobrenos' || pathname === '/news/acercade') return <NewsAbout />
-    if (pathname === '/news/nosso-ecossistema' || pathname === '/news/nuestro-ecosistema') return <NewsEcosystem />
+    if (pathname === '/news/sobre-nos' || pathname === '/news/sobrenos' || pathname === '/news/acercade' || pathname === '/sobre' || pathname === '/sobre-nos' || pathname === '/quem-somos') return <NewsAbout />
+    if (pathname === '/news/nosso-ecossistema' || pathname === '/news/nuestro-ecosistema' || pathname === '/nosso-ecossistema') return <NewsEcosystem />
     if (pathname === '/news/investidores' || pathname === '/news/inversores') return <NewsInvestors />
     if (pathname === '/news/sustentabilidade' || pathname === '/news/sustentabilidad') return <NewsSustainability />
     return <News />
   }
 
   const hostname = typeof window !== 'undefined' ? window.location.hostname : ''
-  const isPlayHost = hostname.startsWith('play.') || hostname === 'play.teknixbrasil.com.br'
-  const isMainProdSite = hostname === 'teknixbrasil.com.br' || hostname === 'www.teknixbrasil.com.br'
+  const isPlayHost = hostname.startsWith('play.') || hostname === 'play.tambli.com.br' || hostname === 'play.tamblibrasil.com.br' || hostname === 'play.teknixbrasil.com.br'
+  const isMainProdSite = hostname === 'tambli.com.br' || hostname === 'www.tambli.com.br' || hostname === 'tamblibrasil.com.br' || hostname === 'www.tamblibrasil.com.br' || hostname === 'teknixbrasil.com.br' || hostname === 'www.teknixbrasil.com.br'
+  const officialPlayDomain = 'https://play.tambli.com.br'
+  const officialMainDomain = 'https://tambli.com.br'
 
-  // Redirecionamento de produção do site oficial para o domínio oficial play.teknixbrasil.com.br
+  // Redirecionamento de produção do site oficial para o domínio oficial de checkout play.*
   if (isMainProdSite) {
     if (pathname.startsWith('/checkout')) {
       const rawCode = pathname.replace(/^\/checkout\/?/, '')
-      const targetUrl = rawCode ? `https://play.teknixbrasil.com.br/${rawCode}` : 'https://play.teknixbrasil.com.br/'
+      const targetUrl = rawCode ? `${officialPlayDomain}/${rawCode}` : `${officialPlayDomain}/`
       window.location.replace(targetUrl)
       return null
     }
@@ -161,7 +206,7 @@ function App() {
     const cleanPath = pathname.replace(/^\/+|\/+$/g, '')
     // Se for um código numérico de sessão de sacola/checkout (ex: 998904892 ou 049034384083)
     if (/^\d{6,14}$/.test(cleanPath)) {
-      window.location.replace(`https://play.teknixbrasil.com.br/${cleanPath}${window.location.search}`)
+      window.location.replace(`${officialPlayDomain}/${cleanPath}${window.location.search}`)
       return null
     }
   }
@@ -182,7 +227,7 @@ function App() {
     const siteExitRoutes = ['/conta', '/pedidos', '/buscar-pedido', '/salvos', '/itens-salvos', '/login', '/cadastro', '/ajuda', '/contato', '/produtos', '/noticias', '/blog']
     const isExit = siteExitRoutes.some(r => pathname === r || pathname.startsWith(r + '/'))
     if (isExit) {
-      window.location.replace(`https://teknixbrasil.com.br${pathname}`)
+      window.location.replace(`${officialMainDomain}${pathname}`)
       return null
     }
 
@@ -220,7 +265,7 @@ function App() {
         <FavoritesProvider>
           <CompareProvider>
             <CookieNotice />
-            <SiteStandards><PageScope key={pathname} path={pathname}><Routes>
+            <GlobalNavigationLoader><SiteStandards><PageScope key={pathname} path={pathname}><Routes>
               {/* Ambiente privado de homologação, fora do layout e da navegação pública. */}
               <Route path="/integracoes/melhor-envio/teste" element={<MelhorEnvioTest />} />
               <Route path="/preview/:id" element={<SiteLayout><PagePreview /></SiteLayout>} />
@@ -243,22 +288,24 @@ function App() {
               <Route path="/login" element={<NativePageCanvas><Login /></NativePageCanvas>} />
               <Route path="/cadastro" element={<NativePageCanvas><Register /></NativePageCanvas>} />
               <Route path="/password" element={<NativePageCanvas><ForgotPassword /></NativePageCanvas>} />
+              <Route path="/definir-senha" element={<NativePageCanvas><DefinirSenha /></NativePageCanvas>} />
+              <Route path="/redefinir-senha" element={<NativePageCanvas><DefinirSenha /></NativePageCanvas>} />
               <Route path="/auth/callback" element={<AuthCallback />} />
 
               {/* 2. Páginas Nativas e Protegidas do Sistema */}
-              <Route path="/conta" element={<SiteLayout><Account /></SiteLayout>} />
-              {['dados-cadastrais', 'enderecos', 'seguranca', 'garantias', 'lojas-fisicas', 'atendimento'].map(section => (
-                <Route key={section} path={`/conta/${section}`} element={<SiteLayout><Account /></SiteLayout>} />
+              <Route path="/conta" element={<ProtectedRoute><SiteLayout><Account /></SiteLayout></ProtectedRoute>} />
+              {['dados-cadastrais', 'enderecos', 'seguranca', 'garantias', 'lojas-fisicas', 'atendimento', 'downloads', 'produtos-digitais'].map(section => (
+                <Route key={section} path={`/conta/${section}`} element={<ProtectedRoute><SiteLayout><Account /></SiteLayout></ProtectedRoute>} />
               ))}
-              <Route path="/minha-conta" element={<SiteLayout><Account /></SiteLayout>} />
-              <Route path="/account" element={<SiteLayout><Account /></SiteLayout>} />
-              <Route path="/pedidos" element={<SiteLayout><OrdersList /></SiteLayout>} />
-              <Route path="/order/list" element={<SiteLayout><OrdersList /></SiteLayout>} />
-              <Route path="/buscar-pedido" element={<SiteLayout hideHeader hideFooter><OrderLookup /></SiteLayout>} />
-              <Route path="/localizar-pedido" element={<SiteLayout><OrderLookup /></SiteLayout>} />
-              <Route path="/order/link/verify" element={<SiteLayout><OrderLookup /></SiteLayout>} />
-              <Route path="/salvos" element={<SiteLayout><SavedItems /></SiteLayout>} />
-              <Route path="/itens-salvos" element={<SiteLayout><SavedItems /></SiteLayout>} />
+              <Route path="/minha-conta" element={<ProtectedRoute><SiteLayout><Account /></SiteLayout></ProtectedRoute>} />
+              <Route path="/account" element={<ProtectedRoute><SiteLayout><Account /></SiteLayout></ProtectedRoute>} />
+              <Route path="/pedidos" element={<ProtectedRoute><SiteLayout><OrdersList /></SiteLayout></ProtectedRoute>} />
+              <Route path="/order/list" element={<ProtectedRoute><SiteLayout><OrdersList /></SiteLayout></ProtectedRoute>} />
+              <Route path="/buscar-pedido" element={<ProtectedRoute><SiteLayout hideHeader hideFooter><OrderLookup /></SiteLayout></ProtectedRoute>} />
+              <Route path="/localizar-pedido" element={<ProtectedRoute><SiteLayout><OrderLookup /></SiteLayout></ProtectedRoute>} />
+              <Route path="/order/link/verify" element={<ProtectedRoute><SiteLayout><OrderLookup /></SiteLayout></ProtectedRoute>} />
+              <Route path="/salvos" element={<ProtectedRoute><SiteLayout><SavedItems /></SiteLayout></ProtectedRoute>} />
+              <Route path="/itens-salvos" element={<ProtectedRoute><SiteLayout><SavedItems /></SiteLayout></ProtectedRoute>} />
               <Route path="/sacola" element={<SiteLayout><Bag /></SiteLayout>} />
 
               {/* 3. Suporte e Contato */}
@@ -271,6 +318,7 @@ function App() {
               {/* 4. Checkout Oficial */}
               <Route path="/checkout" element={<CheckoutEntryTransition />} />
               <Route path="/checkout/:code" element={<CheckoutEntryTransition />} />
+              <Route path="/checkout/:code/confirmado" element={<NativePageCanvas><OrderConfirmedPage /></NativePageCanvas>} />
 
               {/* 4b. Pré-visualizador dos Templates de E-mail Brevo */}
               <Route path="/email-preview" element={<EmailPreview />} />
@@ -312,7 +360,7 @@ function App() {
 
               {/* 9. Rota catch-all — páginas dinâmicas do Page Builder */}
               <Route path="*" element={<DynamicPage />} />
-            </Routes></PageScope></SiteStandards>
+            </Routes></PageScope></SiteStandards></GlobalNavigationLoader>
           </CompareProvider>
         </FavoritesProvider>
       </CartProvider>

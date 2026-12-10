@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useLocation, useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
-const SITE_URL = 'https://teknixbrasil.com.br'
+const SITE_URL = 'https://tambli.com.br'
 
 const PRIVATE_SLUGS = [
   'login', 'cadastro', 'password', 'conta', 'checkout',

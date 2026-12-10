@@ -347,7 +347,7 @@ export const ELEMENTOR_BUILTIN_TEMPLATES: ElementorBuiltinTemplate[] = [
                 before_text: 'A revolução em',
                 highlighted_text: 'Ferramentas Industriais',
                 after_text: 'chegou ao Brasil.',
-                stroke_color: '#a2e000',
+                stroke_color: '#1547D4',
                 color: '#ffffff',
                 font_size: '36px',
                 align: 'center'
@@ -385,7 +385,7 @@ export const ELEMENTOR_BUILTIN_TEMPLATES: ElementorBuiltinTemplate[] = [
                 text: 'GARANTIR MINHA OFERTA AGORA',
                 label: 'GARANTIR MINHA OFERTA AGORA',
                 button_link: '/ferramentas',
-                background: '#a2e000',
+                background: '#1547D4',
                 color: '#000000',
                 font_weight: '800',
                 font_size: '16px',

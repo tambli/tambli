@@ -101,17 +101,21 @@ export default function OrderDetails() {
   async function fetchOrder() {
     setLoading(true)
     try {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || '')
+      const rawId = (id || '').trim()
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId)
       
       // Usa supabaseAdmin no HUB para garantir permissão administrativa, com fallback para supabase
-      let query = (supabaseAdmin || supabase)
+      const client = supabaseAdmin || supabase
+      let query = client
         .from('store_orders')
         .select('*, items:store_order_items(*)')
 
       if (isUuid) {
-        query = query.eq('id', id)
+        query = query.eq('id', rawId)
       } else {
-        query = query.eq('order_number', id)
+        const cleanNoHash = rawId.replace(/^#/, '')
+        const cleanWithHash = `#${cleanNoHash}`
+        query = query.or(`order_number.eq.${rawId},order_number.eq.${cleanNoHash},order_number.eq.${cleanWithHash}`)
       }
 
       let { data, error } = await query.maybeSingle()
@@ -122,7 +126,7 @@ export default function OrderDetails() {
         const fbRes = await fallbackClient
           .from('store_orders')
           .select('*, items:store_order_items(*)')
-          .eq(isUuid ? 'id' : 'order_number', id)
+          .ilike('order_number', `%${rawId.replace(/^#/, '')}%`)
           .maybeSingle()
         if (fbRes.data) {
           data = fbRes.data
@@ -283,7 +287,7 @@ export default function OrderDetails() {
       if (newStatus === 'paid') {
         const res = await OrderWorkflow.confirmOrderPayment(order.id, {
           source: 'manual',
-          notes: 'Pagamento confirmado manualmente no TEKNIX HUB'
+          notes: 'Pagamento confirmado manualmente no Tambli HUB'
         })
         if (!res.success) throw new Error(res.message || res.error)
         setStatusMsg(res.message || 'Pagamento aprovado com sucesso!')
@@ -603,7 +607,7 @@ export default function OrderDetails() {
                     ? "M 70,45 C 177.5,45 177.5,85 285,85"
                     : "M 70,45 C 177.5,45 177.5,85 285,85"
                 }
-                stroke="#b5f500"
+                stroke="#1D5EFF"
                 strokeWidth="4"
                 strokeLinecap="round"
               />
@@ -696,7 +700,7 @@ export default function OrderDetails() {
                     ? "M 45,45 C 45,100 95,100 95,155"
                     : "M 45,45"
                 }
-                stroke="#b5f500"
+                stroke="#1D5EFF"
                 strokeWidth="4"
                 strokeLinecap="round"
               />
@@ -1004,7 +1008,7 @@ export default function OrderDetails() {
                       </div>
                     ) : (
                       <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '6px 0' }}>
-                        Recibo comercial timbrado da TEKNIX com comprovante de itens e forma de pagamento.
+                        Recibo comercial timbrado da Tambli com comprovante de itens e forma de pagamento.
                       </p>
                     )}
                   </div>
@@ -1194,7 +1198,7 @@ export default function OrderDetails() {
                 </div>
                 <div>
                   <div className="order-customer-name">{order.customer_name || 'Cliente Sem Nome'}</div>
-                  <div className="order-customer-type">✓ Loja Própria TEKNIX</div>
+                  <div className="order-customer-type">✓ Loja Própria Tambli</div>
                 </div>
               </div>
 

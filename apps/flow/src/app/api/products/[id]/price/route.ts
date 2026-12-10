@@ -1,42 +1,54 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { updateListingPrice, updateSitePrice } from '@/services/catalog/priceService'
+import { withApiHandler, flowSuccess, flowError, HttpStatus, validateRequest, Rules } from '@/lib/api-handler'
 
-export async function POST(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id: productId } = await context.params
-    const body = await request.json()
-    const { listingId, isSitePrice, newPrice, reason } = body
-
-    if (typeof newPrice !== 'number' || newPrice < 0) {
-      return NextResponse.json({ error: 'Preço inválido' }, { status: 400 })
-    }
-
-    if (isSitePrice) {
-      const result = await updateSitePrice({
-        productId,
-        newPrice,
-        origin: 'SITE'
-      })
-      return NextResponse.json({ success: true, result })
-    }
-
-    if (!listingId) {
-      return NextResponse.json({ error: 'listingId é obrigatório para alteração de anúncio' }, { status: 400 })
-    }
-
-    const result = await updateListingPrice({
-      listingId,
-      newPrice,
-      origin: 'FLOW',
-      notes: reason || 'Ajuste individual de preço no anúncio'
-    })
-
-    return NextResponse.json({ success: true, result })
-  } catch (err: any) {
-    console.error('[API Update Price Error]', err)
-    return NextResponse.json({ error: err.message || 'Erro ao atualizar preço' }, { status: 500 })
+export const POST = withApiHandler(async (request: NextRequest, ctx) => {
+  const productId = ctx.params?.id
+  if (!productId) {
+    return flowError('ID do produto não informado na rota', HttpStatus.NOT_FOUND, ctx)
   }
-}
+
+  let body: any
+  try {
+    body = await request.json()
+  } catch {
+    return flowError('Payload JSON inválido ou malformado', HttpStatus.BAD_REQUEST, ctx)
+  }
+
+  // 1. Validação Fail-Fast dos dados de entrada
+  const validation = validateRequest(body, {
+    newPrice: [Rules.required('Preço é obrigatório'), Rules.positiveNumber('O preço deve ser um valor numérico positivo')],
+  })
+
+  if (!validation.valid) {
+    return flowError('Dados inválidos para atualização de preço', HttpStatus.UNPROCESSABLE_ENTITY, ctx, validation.errors)
+  }
+
+  const { listingId, isSitePrice, newPrice, reason } = body
+
+  // 2. Processamento
+  if (isSitePrice) {
+    const result = await updateSitePrice({
+      productId,
+      newPrice,
+      origin: 'SITE',
+    })
+    return flowSuccess({ result, message: 'Preço do site atualizado com sucesso' }, ctx)
+  }
+
+  if (!listingId) {
+    return flowError('listingId é obrigatório para alteração de anúncio em marketplace', HttpStatus.UNPROCESSABLE_ENTITY, ctx, [
+      { field: 'listingId', message: 'listingId é obrigatório quando isSitePrice não é true' }
+    ])
+  }
+
+  const result = await updateListingPrice({
+    listingId,
+    newPrice,
+    origin: 'FLOW',
+    notes: reason || 'Ajuste individual de preço no anúncio'
+  })
+
+  return flowSuccess({ result, message: 'Preço do anúncio atualizado com sucesso' }, ctx)
+})
+

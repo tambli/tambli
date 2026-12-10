@@ -20,7 +20,10 @@
 }
 #root :is(.cb-bag-container, .teknix-orders-container, .apple-saved-container,
   .apple-lookup-container, .apple-signin-container, .as-l-container) {
-  padding-inline: var(--tkn-content-gutter);
+  width: 100%;
+  max-width: var(--tkn-site-container-max, 1440px);
+  padding-inline: var(--tkn-site-gutter, var(--tkn-content-gutter));
+  margin-inline: auto;
   box-sizing: border-box;
 }
 #root :is(.cb-account-detail-content, .cb-bag-summary) { padding: var(--tkn-card-padding); }

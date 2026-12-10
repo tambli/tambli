@@ -61,7 +61,7 @@ export default function Home() {
     return (
       <>
         <SEOHead
-          title="TEKNIX Ferramentas | Feito para Fazer"
+          title="Tambli | Feito para Fazer"
           description="Ferramentas profissionais com a qualidade que você precisa para realizar qualquer projeto com excelência. Feito para fazer."
           ogType="website"
           jsonLd={homeJsonLd}
@@ -76,7 +76,7 @@ export default function Home() {
   return (
     <>
       <SEOHead
-        title="TEKNIX Ferramentas | Feito para Fazer"
+        title="Tambli | Feito para Fazer"
         description="Ferramentas profissionais com a qualidade que você precisa para realizar qualquer projeto com excelência. Feito para fazer."
         ogType="website"
         jsonLd={homeJsonLd}

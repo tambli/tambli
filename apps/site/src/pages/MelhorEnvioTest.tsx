@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { calculateMelhorEnvioQuote, checkMelhorEnvio, MelhorEnvioQuote } from '../services/melhorEnvioTest'
-import { TeknixLogo } from '../components/TeknixLogo'
+import { TambliLogo } from '../components/TambliLogo'
 import './MelhorEnvioTest.css'
 
 function setNoIndex() {
@@ -10,7 +10,7 @@ function setNoIndex() {
   meta.setAttribute('content', 'noindex,nofollow')
   if (!existing) document.head.appendChild(meta)
   const previousTitle = document.title
-  document.title = 'Ambiente de Testes — Melhor Envio | TEKNIX'
+  document.title = 'Ambiente de Testes — Melhor Envio | Tambli'
   return () => {
     if (!existing) meta.remove()
     else meta.setAttribute('content', 'index,follow')
@@ -80,13 +80,13 @@ export default function MelhorEnvioTest() {
   return (
     <main className="melhor-envio-test" aria-labelledby="melhor-envio-title">
       <section className="melhor-envio-test__card">
-        <div className="melhor-envio-test__brand" aria-label="TEKNIX e Melhor Envio">
-          <TeknixLogo />
+        <div className="melhor-envio-test__brand" aria-label="Tambli e Melhor Envio">
+          <TambliLogo />
           <span className="melhor-envio-test__brand-separator" aria-hidden="true">×</span>
           <img src="/melhor-envio-logo.svg" alt="Melhor Envio" />
         </div>
         <h1 id="melhor-envio-title">Ambiente de Testes</h1>
-        <p className="melhor-envio-test__intro">Validação da integração logística entre TEKNIX e Melhor Envio.</p>
+        <p className="melhor-envio-test__intro">Validação da integração logística entre Tambli e Melhor Envio.</p>
 
         <div className="melhor-envio-test__details" aria-label="Detalhes do ambiente">
           <div><span>Ambiente</span><strong className="detail-value--blue">Testes</strong></div>
@@ -96,7 +96,7 @@ export default function MelhorEnvioTest() {
 
         <div className="melhor-envio-test__divider" />
         <h2>Calcular frete</h2>
-        <p className="melhor-envio-test__hint">Consulta segura pelo backend da TEKNIX.</p>
+        <p className="melhor-envio-test__hint">Consulta segura pelo backend da Tambli.</p>
         <form onSubmit={handleQuote} className="melhor-envio-test__form">
           <label htmlFor="destination-postal-code">CEP de destino</label>
           <div className="melhor-envio-test__input-row">
@@ -109,7 +109,7 @@ export default function MelhorEnvioTest() {
           <div className="melhor-envio-test__result-header"><span>Transportadora</span><span>Serviço</span><span>Prazo</span><span>Valor</span></div>
           {quotes.map((quote, index) => <div className="melhor-envio-test__result" key={quote.id || index}><span>{quote.company?.name || '—'}</span><span>{quote.name || '—'}</span><span>{formatDeadline(quote)}</span><strong>{formatPrice(quote.price)}</strong></div>)}
         </div>}
-        <p className="melhor-envio-test__footer">Página privada de homologação · TEKNIX</p>
+        <p className="melhor-envio-test__footer">Página privada de homologação · Tambli</p>
       </section>
     </main>
   )

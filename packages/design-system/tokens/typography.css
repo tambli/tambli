@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* ── Família Tipográfica Universal TEKNIX ── */
+  /* ── Família Tipográfica Universal Tambli ── */
   --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-family-mono: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
@@ -61,4 +61,13 @@
   --font-size-caption: 12px;
   --line-height-caption: 16px;
   --font-weight-caption: 500;
+
+  /* ── Escala Tipográfica Mobile Oficial (Regra Global Mobile Tambli) ── */
+  --font-size-mobile-aux: 13px;       /* Metadata / Auxiliar: 12–13px */
+  --font-size-mobile-sec: 14px;       /* Texto secundário: 14px */
+  --font-size-mobile-body: 16px;      /* Texto padrão da interface: 16px */
+  --font-size-mobile-input: 16px;     /* Botões / inputs: 16px mínimo */
+  --font-size-mobile-sub: 18px;       /* Subtítulos: 18–20px */
+  --font-size-mobile-h2: 22px;        /* Título de seção: 20–24px */
+  --font-size-mobile-kpi: clamp(2rem, 8vw, 2.5rem); /* Informação/KPI principal: 32–40px adaptável */
 }

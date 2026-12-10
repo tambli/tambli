@@ -3,6 +3,8 @@
 import { createClient } from '@/utils/supabase/server'
 import { logActivity } from '@/lib/activity-logger'
 
+import { processSaleDeduction } from '@/services/inventory/stockService'
+
 export async function moveOrderToPaid(orderId: string) {
   const s = await createClient()
 
@@ -22,28 +24,16 @@ export async function moveOrderToPaid(orderId: string) {
   if (itemsError) throw new Error('Erro ao buscar itens')
 
   for (const item of items || []) {
-    const { data: product } = await s
-      .from('products')
-      .select('id, stock')
-      .eq('id', item.product_id)
-      .single()
+    if (!item.product_id || !item.quantity) continue
 
-    if (!product) continue
-
-    const newStock = (product.stock || 0) - (item.quantity || 0)
-
-    await s
-      .from('products')
-      .update({ stock: Math.max(0, newStock) })
-      .eq('id', item.product_id)
-
-    await s.from('inventory_movements').insert({
-      product_id: item.product_id,
-      type: 'SALE',
-      quantity: -(item.quantity || 0),
-      reference_id: orderId,
-      marketplace_account_id: order.marketplace_account_id,
-      notes: `Baixa automática - Pedido #${orderId.slice(0, 8)}`,
+    await processSaleDeduction({
+      productId: item.product_id,
+      channel: 'pedidos_flow',
+      orderId: orderId,
+      quantity: item.quantity,
+      unitPriceSold: 0,
+      customerName: 'Cliente FLOW',
+      soldAt: new Date().toISOString()
     })
   }
 

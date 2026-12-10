@@ -43,21 +43,51 @@ export abstract class BaseMarketplaceIntegration {
   }
 
   async connect(userId: string, sellerId: string, accessToken: string, refreshToken?: string, expiresAt?: string, accountName?: string): Promise<IntegrationResult> {
-    const { error } = await getSupabase()
-      .from('marketplace_connections')
-      .upsert({
-        user_id: userId,
-        marketplace_id: this.marketplaceCode.toLowerCase(),
-        seller_id: sellerId,
-        access_token: accessToken,
-        refresh_token: refreshToken || null,
-        token_expires_at: expiresAt || null,
-        account_name: accountName || null,
-        status: 'CONNECTED',
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id, marketplace_id, seller_id' })
+    const supabase = getSupabase()
+    const mpId = this.marketplaceCode.toLowerCase()
 
-    if (error) return { success: false, error: error.message }
+    const { data: existing } = await supabase
+      .from('marketplace_connections')
+      .select('id')
+      .eq('marketplace_id', mpId)
+      .eq('seller_id', sellerId)
+      .maybeSingle()
+
+    if (existing) {
+      const { error } = await supabase
+        .from('marketplace_connections')
+        .update({
+          user_id: userId,
+          access_token: accessToken,
+          refresh_token: refreshToken || null,
+          token_expires_at: expiresAt || null,
+          account_name: accountName || null,
+          status: 'CONNECTED',
+          is_active: true,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', existing.id)
+
+      if (error) return { success: false, error: error.message }
+    } else {
+      const { error } = await supabase
+        .from('marketplace_connections')
+        .insert({
+          user_id: userId,
+          marketplace_id: mpId,
+          seller_id: sellerId,
+          access_token: accessToken,
+          refresh_token: refreshToken || null,
+          token_expires_at: expiresAt || null,
+          account_name: accountName || null,
+          status: 'CONNECTED',
+          is_active: true,
+          updated_at: new Date().toISOString()
+        })
+
+      if (error) return { success: false, error: error.message }
+    }
+
     return { success: true, data: null }
   }
 

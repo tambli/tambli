@@ -1,5 +1,5 @@
 {
-  "name": "@teknix/ui",
+  "name": "@tambli/ui",
   "private": true,
   "version": "0.0.0",
   "main": "./index.tsx",

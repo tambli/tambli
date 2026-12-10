@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { CheckCircle2, X, Trash2 } from 'lucide-react'
+import { CheckCircle2, X, Trash2, ArrowLeft } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { PLACEMENTS } from './AdsList'
 import MediaLibraryModal from '../components/MediaLibraryModal'
@@ -153,7 +153,7 @@ const emptySlide = (order = 1): Slide => ({
   show_mobile: true,
   promo_badge: '10% OFF',
   promo_text: 'Compre à vista com 10% de desconto',
-  background_color: '#b5f500',
+  background_color: '#1D5EFF',
   text_color: '#111111'
 })
 
@@ -198,6 +198,7 @@ export default function AdsForm() {
   const [published, setPublished] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [uploading, setUploading] = useState('')
+  const [promoMode, setPromoMode] = useState<'color' | 'image'>('color')
   const [deviceStatus, setDeviceStatus] = useState<Record<string, {
     type: 'error' | 'success' | 'warning'
     detected: string
@@ -508,7 +509,10 @@ export default function AdsForm() {
 
       setPublished(true)
       setToast('Anúncio do Meio da Tela publicado com sucesso!')
-      setTimeout(() => setPublished(false), 4000)
+      setTimeout(() => {
+        setPublished(false)
+        navigate('/hub/ads')
+      }, 1500)
       return
     }
 
@@ -572,14 +576,23 @@ export default function AdsForm() {
     setToast('Anúncio publicado com sucesso!')
     setTimeout(() => {
       setPublished(false)
-    }, 4000)
+      navigate('/hub/ads')
+    }, 1500)
   }
 
   return (
     <div className="ads-editor-page">
       <header className="ads-editor-header">
-        <div>
-          <span className="ads-editor-kicker">PUBLICIDADE</span>
+        <div className="ads-editor-title-wrap">
+          <button
+            type="button"
+            className="ads-btn-back"
+            onClick={() => navigate('/hub/ads')}
+            title="Voltar para a lista de anúncios"
+            aria-label="Voltar para a lista"
+          >
+            <ArrowLeft size={18} />
+          </button>
           <h1>{editing ? 'Editar anúncio' : 'Novo anúncio'}</h1>
         </div>
         <div className="ads-editor-actions">
@@ -610,47 +623,10 @@ export default function AdsForm() {
         </div>
       </header>
 
-      {placement === 'promo-bar' && (
-        <section className="ads-editor-card ads-promo-settings">
-          <h2>Conteúdo do Desconto OFF</h2>
-          <div className="ads-fields two">
-            <label>
-              Selo
-              <input
-                value={slides[0].promo_badge || ''}
-                onChange={e => update(0, { promo_badge: e.target.value })}
-                placeholder="10% OFF"
-              />
-            </label>
-            <label>
-              Texto da promoção
-              <input
-                value={slides[0].promo_text || ''}
-                onChange={e => update(0, { promo_text: e.target.value })}
-                placeholder="Compre à vista com 10% de desconto"
-              />
-            </label>
-            <label>
-              Cor do fundo
-              <input
-                type="color"
-                value={slides[0].background_color || '#b5f500'}
-                onChange={e => update(0, { background_color: e.target.value })}
-              />
-            </label>
-            <label>
-              Cor do texto
-              <input
-                type="color"
-                value={slides[0].text_color || '#111111'}
-                onChange={e => update(0, { text_color: e.target.value })}
-              />
-            </label>
-          </div>
-        </section>
-      )}
-
       <form id="ads-editor-form" onSubmit={save} className="ads-editor-form">
+        {/* ========================================================
+            1. INFORMAÇÕES E POSIÇÃO (SEMPRE O PRIMEIRO DE TODOS)
+            ======================================================== */}
         <section className="ads-editor-card">
           <h2>Informações e posição</h2>
           <div className="ads-fields two">
@@ -676,30 +652,47 @@ export default function AdsForm() {
             </label>
           </div>
 
+          {/* Preview melhorado */}
           <div className={`ads-placement-preview preview-${placement}`}>
             <div className="ads-preview-browser">
               <span className="ads-preview-header">Cabeçalho</span>
-              <span className="ads-preview-hero">Conteúdo da página</span>
-              <span className="ads-preview-slot">Esta é a posição selecionada</span>
+              <span className="ads-preview-hero">Hero / Conteúdo</span>
+              <span className="ads-preview-slot">📍 {PLACEMENTS.find(p => p.value === placement)?.label}</span>
               <span className="ads-preview-content">Conteúdo</span>
               <span className="ads-preview-footer">Rodapé</span>
             </div>
-            <div><strong>{PLACEMENTS.find(p => p.value === placement)?.label}</strong></div>
+            <div className="ads-preview-info">
+              <strong>{PLACEMENTS.find(p => p.value === placement)?.label}</strong>
+              <p style={{ marginTop: 6, fontSize: 12, color: '#64748b', lineHeight: 1.4 }}>
+                {widthMode === 'full'
+                  ? '↔ Ocupa toda a largura da tela'
+                  : '⬜ Segue a margem do container do site'
+                }
+              </p>
+              <div className={`ads-width-visual ${widthMode}`}>
+                <div className="ads-width-visual-bar" />
+              </div>
+            </div>
           </div>
 
-          {placement === 'promo-bar' && (
-            <div className="ads-width-mode">
-              <strong>Largura da faixa</strong>
-              <label><input type="radio" name="width-mode" checked={widthMode === 'full'} onChange={() => setWidthMode('full')} /> Tela inteira</label>
-              <label><input type="radio" name="width-mode" checked={widthMode === 'container'} onChange={() => setWidthMode('container')} /> Container do site</label>
-            </div>
-          )}
+          {/* Largura — para TODOS os posicionamentos */}
+          <div className="ads-width-mode">
+            <strong>Largura do anúncio</strong>
+            <label>
+              <input type="radio" name="width-mode" checked={widthMode === 'full'} onChange={() => setWidthMode('full')} />
+              Tela inteira
+            </label>
+            <label>
+              <input type="radio" name="width-mode" checked={widthMode === 'container'} onChange={() => setWidthMode('container')} />
+              Container do site
+            </label>
+          </div>
 
           <div className="ads-size-guide">
-            <strong>Dimensões</strong>
+            <strong>Dimensões recomendadas</strong>
             {(['desktop', 'tablet', 'mobile'] as Device[]).map(d => (
               <div key={d}>
-                <span>{d === 'desktop' ? 'Desktop / notebook' : d === 'tablet' ? 'Tablet' : 'Celular'}</span>
+                <span>{d === 'desktop' ? '🖥 Desktop' : d === 'tablet' ? '📱 Tablet' : '📲 Celular'}</span>
                 <b>{sizes[d].label}</b>
               </div>
             ))}
@@ -707,9 +700,139 @@ export default function AdsForm() {
         </section>
 
         {/* ========================================================
-            MODO ESPECIAL: MEIO DA TELA (3 BLOCOS LADO A LADO)
+            2. CONTEÚDO DO ANÚNCIO (CONFORME A POSIÇÃO SELECIONADA)
             ======================================================== */}
-        {placement === 'middle_screen' || placement === 'home-middle' ? (
+        {placement === 'promo-bar' ? (
+          <section className="ads-editor-card ads-promo-settings">
+            <h2>Faixa Promocional</h2>
+
+            {/* Toggle: Cor ou Imagem */}
+            <div className="ads-promo-mode-toggle">
+              <button
+                type="button"
+                className={`ads-promo-mode-btn ${promoMode === 'color' ? 'active' : ''}`}
+                onClick={() => setPromoMode('color')}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20"/></svg>
+                Cor + Texto
+              </button>
+              <button
+                type="button"
+                className={`ads-promo-mode-btn ${promoMode === 'image' ? 'active' : ''}`}
+                onClick={() => setPromoMode('image')}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="16" height="16"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                Imagem
+              </button>
+            </div>
+
+            {/* Modo Cor */}
+            {promoMode === 'color' && (
+              <div className="ads-fields two">
+                <label>
+                  Selo
+                  <input
+                    value={slides[0].promo_badge || ''}
+                    onChange={e => update(0, { promo_badge: e.target.value })}
+                    placeholder="10% OFF"
+                  />
+                </label>
+                <label>
+                  Texto da promoção
+                  <input
+                    value={slides[0].promo_text || ''}
+                    onChange={e => update(0, { promo_text: e.target.value })}
+                    placeholder="Compre à vista com 10% de desconto"
+                  />
+                </label>
+                <label>
+                  Cor do fundo
+                  <input
+                    type="color"
+                    value={slides[0].background_color || '#1D5EFF'}
+                    onChange={e => update(0, { background_color: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Cor do texto
+                  <input
+                    type="color"
+                    value={slides[0].text_color || '#111111'}
+                    onChange={e => update(0, { text_color: e.target.value })}
+                  />
+                </label>
+              </div>
+            )}
+
+            {/* Modo Imagem — exibe os upload slots de desktop/tablet/mobile */}
+            {promoMode === 'image' && (
+              <div className="ads-promo-image-mode">
+                <p className="ads-promo-image-hint">Envie uma imagem para cada dispositivo. A faixa terá 44px de altura.</p>
+                <div className="ads-device-grid">
+                  {(['desktop', 'tablet', 'mobile'] as Device[]).map((device) => {
+                    const field = device === 'desktop' ? 'image_url' : `${device}_image_url` as keyof typeof slides[0]
+                    const url = slides[0][field] as string | undefined
+                    const statusKey = `0-${device}`
+                    const status = deviceStatus[statusKey]
+                    return (
+                      <div key={device} className={`ads-device-card ${status?.type ?? ''}`}>
+                        <div className="ads-device-head">
+                          <b>{device === 'desktop' ? 'Desktop / notebook' : device === 'tablet' ? 'Tablet' : 'Celular'}</b>
+                          <span>{sizes[device]?.label}</span>
+                        </div>
+                        <div className="ads-upload-wrapper">
+                          {url ? (
+                            <>
+                              <img src={url} alt="preview" className="ads-preview-thumb" />
+                              <div className="ads-thumb-actions">
+                                <button type="button" className="ads-upload small" onClick={() => chooseFile(0, device)}>Trocar</button>
+                                <button type="button" className="ads-thumb-remove" onClick={() => removeImage(0, device)}>✕</button>
+                              </div>
+                            </>
+                          ) : (
+                            <button type="button" className="ads-upload" onClick={() => chooseFile(0, device)}>
+                              <span>+ Selecionar imagem</span>
+                            </button>
+                          )}
+                          {status && (
+                            <div className={`ads-dim-status ${status.type}`}>
+                              {status.type === 'success' ? '✓' : '⚠'} {status.detected} (esperado: {status.required})
+                            </div>
+                          )}
+                        </div>
+                        <label className="ads-device-toggle">
+                          <input
+                            type="checkbox"
+                            checked={device === 'desktop' ? slides[0].show_desktop !== false : device === 'tablet' ? slides[0].show_tablet !== false : slides[0].show_mobile !== false}
+                            onChange={e => update(0, { [`show_${device}`]: e.target.checked })}
+                          /> Exibir neste dispositivo
+                        </label>
+                      </div>
+                    )
+                  })}
+                </div>
+                <div className="ads-fields two" style={{ marginTop: 12 }}>
+                  <label>
+                    Link de destino
+                    <input
+                      value={slides[0].link || ''}
+                      onChange={e => update(0, { link: e.target.value })}
+                      placeholder="/produtos/... ou https://..."
+                    />
+                  </label>
+                  <label>
+                    Abertura
+                    <select value={slides[0].target} onChange={e => update(0, { target: e.target.value as '_self' | '_blank' })}>
+                      <option value="_self">Mesma página</option>
+                      <option value="_blank">Nova aba</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            )}
+          </section>
+        ) : placement === 'middle_screen' || placement === 'home-middle' ? (
+
           <section className="ads-editor-card">
             <div className="ads-middle-blocks-intro">
               <div style={{ flex: 1 }}>
@@ -1127,17 +1250,7 @@ export default function AdsForm() {
               </button>
             )}
 
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
-              hidden
-              onChange={e => {
-                const f = e.target.files?.[0]
-                if (f) upload(f)
-                e.currentTarget.value = ''
-              }}
-            />
+          {/* input[type=file] removido — biblioteca de mídia usada via chooseFile() */}
           </section>
         )}
 

@@ -107,7 +107,20 @@ export default function ProductDetails() {
         }
       }
 
+      if (resolved?.id) {
+        const { data: productImages } = await supabase
+          .from('product_images')
+          .select('*')
+          .eq('product_id', resolved.id)
+          .order('sort_order', { ascending: true })
+
+        if (productImages?.length) {
+          resolved = { ...resolved, product_images: productImages }
+        }
+      }
+
       setProduct(resolved)
+      setSelectedPhotoIdx(0)
 
       // ── Buscar Histórico de Vendas (ML + Loja Própria) ──
       let mlSold = 0
@@ -238,7 +251,7 @@ export default function ProductDetails() {
         slug: targetSlug,
         type: 'product',
         status: 'published',
-        seo_title: `${product.name} — TEKNIX`,
+        seo_title: `${product.name} — Tambli`,
         seo_description: product.short_description || product.notes?.substring(0, 160) || ''
       })
 
@@ -309,9 +322,18 @@ export default function ProductDetails() {
   const presentationImages = Array.isArray((editorial as any).presentation_images) ? (editorial as any).presentation_images : []
   
   const imageValue = (image: any): string[] => {
-    if (typeof image === 'string') return [image]
+    if (typeof image === 'string') {
+      try {
+        const parsed = JSON.parse(image)
+        if (parsed !== image) return imageValue(parsed)
+      } catch {
+        // URLs simples também são armazenadas como texto.
+      }
+      return image.trim() ? [image] : []
+    }
+    if (Array.isArray(image)) return image.flatMap(imageValue)
     if (!image || typeof image !== 'object') return []
-    return [image.url, image.image_url, image.src].filter(
+    return [image.url, image.image_url, image.src, image.public_url, image.publicUrl, image.file_url].filter(
       (value): value is string => typeof value === 'string' && value.trim().length > 0
     )
   }
@@ -403,16 +425,16 @@ export default function ProductDetails() {
               {/* Badges */}
               <div className="pd-badges-row">
                 {/* Logo da Marca / Empresa conectada */}
-                <span className="pd-badge-brand" title={`Marca / Empresa: ${product.brand || 'TEKNIX'}`}>
-                  {(!product.brand || product.brand.trim().toUpperCase() === 'TEKNIX') ? (
-                    <img src="/teknix-logo.svg" alt="TEKNIX" className="pd-badge-brand-logo" />
+                <span className="pd-badge-brand" title={`Marca / Empresa: ${product.brand || 'Tambli'}`}>
+                  {(!product.brand || product.brand.trim().toUpperCase() === 'TAMBLI' || product.brand.trim().toUpperCase() === 'TEKNIX') ? (
+                    <img src="/tambli-logo.svg" alt="Tambli" className="pd-badge-brand-logo" />
                   ) : (
                     <span>{product.brand}</span>
                   )}
                 </span>
 
-                {/* Canal Conectado: Loja Própria TEKNIX */}
-                <span className="pd-badge-channel pd-badge-channel-teknix" title="Canal Conectado: Loja Oficial TEKNIX">
+                {/* Canal Conectado: Loja Própria Tambli */}
+                <span className="pd-badge-channel pd-badge-channel-teknix" title="Canal Conectado: Loja Oficial Tambli">
                   <span className="pd-badge-channel-dot" />
                   <span>Loja Oficial</span>
                 </span>
@@ -492,10 +514,10 @@ export default function ProductDetails() {
               <button
                 className="pd-icon-btn"
                 type="button"
-                title="Reordenar fotos"
-                onClick={() => navigate(`/hub/produtos/editar/${product.id}#fotos`)}
+                title="Editar produto"
+                onClick={() => navigate(`/hub/produtos/editar/${product.id}`)}
               >
-                <Grid size={16} />
+                <Edit size={16} />
               </button>
 
               <a
@@ -686,7 +708,7 @@ export default function ProductDetails() {
               <div className="pd-spec-item">
                 <span className="pd-spec-label">Marca</span>
                 <span className="pd-spec-value" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  {product.brand || 'TEKNIX'}
+                  {product.brand || 'Tambli'}
                 </span>
               </div>
 
@@ -844,100 +866,6 @@ export default function ProductDetails() {
               </button>
             )}
           </section>
-
-          {/* Card 3: Storytelling & Apresentação */}
-          <section className="pd-card">
-            <div className="pd-card-header">
-              <div className="pd-card-title-wrap">
-                <h2>Storytelling & Apresentação Oficial</h2>
-              </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  type="button"
-                  className="pd-btn-secondary"
-                  onClick={handleEditPage}
-                  disabled={editingPage}
-                >
-                  <ExternalLink size={14} />
-                  {editingPage ? 'Abrindo...' : 'Page Builder'}
-                </button>
-                <Link
-                  to={`/hub/produtos/editar/${product.id}`}
-                  className="pd-btn-primary"
-                  style={{ height: 36, padding: '0 16px', fontSize: 12 }}
-                >
-                  <Edit size={14} />
-                  Editar Produto
-                </Link>
-              </div>
-            </div>
-
-            <div className="pd-story-list">
-              {/* 1. Hero Spotlight */}
-              <div className="pd-story-item" onClick={handleEditPage}>
-                <span className="pd-story-num">1</span>
-                <div className="pd-story-info">
-                  <h3 className="pd-story-title">Hero Spotlight</h3>
-                  <div className="pd-story-desc">
-                    {showcase.hero.eyebrow || 'Lavadora Recarregável Alta Pressão'}: {showcase.hero.title || 'Potência contínua de choque em qualquer piso.'}
-                  </div>
-                  <div className="pd-story-pills">
-                    <span className="pd-story-pill">Alta Força 700 PSI</span>
-                    <span className="pd-story-pill">2x Baterias 21V Inclusas</span>
-                  </div>
-                </div>
-                <ChevronRight className="pd-story-chevron" />
-              </div>
-
-              {/* 2. Performance / Em Ação */}
-              <div className="pd-story-item" onClick={handleEditPage}>
-                <span className="pd-story-num">2</span>
-                <div className="pd-story-info">
-                  <h3 className="pd-story-title">Performance / Em Ação</h3>
-                  <div className="pd-story-desc">
-                    {showcase.performance.title || 'Motores sincronizados com acoplamento de alta velocidade (19 mil rotações por min).'}
-                  </div>
-                </div>
-                <ChevronRight className="pd-story-chevron" />
-              </div>
-
-              {/* 3. Explore os Modelos e Configurações */}
-              <div className="pd-story-item" onClick={handleEditPage}>
-                <span className="pd-story-num">3</span>
-                <div className="pd-story-info">
-                  <h3 className="pd-story-title">Explore os Modelos e Configurações</h3>
-                  <div className="pd-story-desc">
-                    {showcase.explore_models.models.length || 3} desdobramentos customizados configurados.
-                  </div>
-                </div>
-                <ChevronRight className="pd-story-chevron" />
-              </div>
-
-              {/* 4. Tabela Comparativa de Versões */}
-              <div className="pd-story-item" onClick={handleEditPage}>
-                <span className="pd-story-num">4</span>
-                <div className="pd-story-info">
-                  <h3 className="pd-story-title">Tabela Comparativa de Versões</h3>
-                  <div className="pd-story-desc">
-                    {showcase.comparison.rows.length || 4} especificações comparadas (Versão Standard 1 Bateria vs. Edição Pro 2x Baterias + Maleta).
-                  </div>
-                </div>
-                <ChevronRight className="pd-story-chevron" />
-              </div>
-
-              {/* 5. Perguntas Frequentes (FAQ) */}
-              <div className="pd-story-item" onClick={handleEditPage}>
-                <span className="pd-story-num">5</span>
-                <div className="pd-story-info">
-                  <h3 className="pd-story-title">Perguntas Frequentes (FAQ)</h3>
-                  <div className="pd-story-desc">
-                    {showcase.faqs.length || 6} dúvidas com respostas diretas cadastradas.
-                  </div>
-                </div>
-                <ChevronRight className="pd-story-chevron" />
-              </div>
-            </div>
-          </section>
         </div>
 
         {/* Right Column (4 cols) */}
@@ -947,20 +875,26 @@ export default function ProductDetails() {
             <div className="pd-card-header">
               <div className="pd-card-title-wrap">
                 <Grid className="pd-card-title-icon" />
-                <h2>Fotos Cadastradas ({allImages.length || 3})</h2>
+                <h2>Fotos Cadastradas ({allImages.length})</h2>
               </div>
-              <span className="pd-gallery-header-right">Total: {allImages.length || 3}</span>
+              <span className="pd-gallery-header-right">Total: {allImages.length}</span>
             </div>
 
             <div className="pd-gallery-grid-2col">
               {/* Foto Principal */}
               <div className="pd-gallery-main-item">
-                <img
-                  src={mainPhoto}
-                  alt="Foto principal"
-                  className="pd-gallery-main-img"
-                />
-                <span className="pd-gallery-tag-principal">Principal</span>
+                {mainPhoto ? (
+                  <>
+                    <img
+                      src={mainPhoto}
+                      alt="Foto principal"
+                      className="pd-gallery-main-img"
+                    />
+                    <span className="pd-gallery-tag-principal">Principal</span>
+                  </>
+                ) : (
+                  <Package size={36} color="#cbd5e1" aria-label="Nenhuma foto cadastrada" />
+                )}
               </div>
 
               {/* Todas as Fotos Cadastradas */}
@@ -998,11 +932,11 @@ export default function ProductDetails() {
               {/* Canal 1: Loja Própria TEKNIX */}
               <div className="pd-channel-item">
                 <div className="pd-channel-left">
-                  <div className="pd-channel-icon-box pd-channel-icon-tx" title="Loja Própria TEKNIX">
-                    <img src="/teknix-logo.svg" alt="TEKNIX" style={{ width: 26, height: 'auto', objectFit: 'contain' }} />
+                  <div className="pd-channel-icon-box pd-channel-icon-tx" title="Loja Própria Tambli">
+                    <img src="/tambli-logo.svg" alt="Tambli" style={{ width: 26, height: 'auto', objectFit: 'contain' }} />
                   </div>
                   <div>
-                    <div className="pd-channel-name">Loja Própria TEKNIX</div>
+                    <div className="pd-channel-name">Loja Própria Tambli</div>
                     <div className="pd-channel-sub">
                       {isPublished ? 'Ativo nas vitrines públicas' : 'Oculto da vitrine pública'}
                     </div>
@@ -1038,7 +972,7 @@ export default function ProductDetails() {
         onClose={() => setShowDeleteModal(false)}
         onConfirm={handleDelete}
         itemName={product?.name}
-        description="Esta ação removerá permanentemente este produto da base de dados e do catálogo da TEKNIX."
+        description="Esta ação removerá permanentemente este produto da base de dados e do catálogo da Tambli."
         actionWord="EXCLUIR"
         actionTitle="Excluir Produto"
         buttonText="Sim, Excluir"

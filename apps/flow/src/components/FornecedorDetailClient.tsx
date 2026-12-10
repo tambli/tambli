@@ -734,7 +734,7 @@ export default function FornecedorDetailClient({ supplier }: { supplier: Supplie
         onClose={() => setShowDeleteModal(false)}
         onConfirm={handleDelete}
         itemName={supplier.name}
-        description="Esta ação excluirá o fornecedor permanentemente do sistema TEKNIX."
+        description="Esta ação excluirá o fornecedor permanentemente do sistema Tambli."
         actionWord="EXCLUIR"
         actionTitle="Excluir Fornecedor"
         buttonText="Sim, Excluir"

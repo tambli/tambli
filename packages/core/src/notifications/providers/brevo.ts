@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX CORE — BREVO EMAIL PROVIDER
+   Tambli CORE — BREVO EMAIL PROVIDER
    Camada centralizada e desacoplada para envio de e-mails transacionais
    ========================================================================== */
 
@@ -36,7 +36,7 @@ export class BrevoEmailProvider {
 
     this.defaultSender = sender || {
       email: envEmail || 'alisonsilvathiago@gmail.com',
-      name: envName || 'TEKNIX'
+      name: envName || 'Tambli'
     }
   }
 

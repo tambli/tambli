@@ -131,25 +131,48 @@ export async function GET(request: Request) {
         })
     }
 
-    // 6. Upsert marketplace_accounts
-    await supabase
+    // 6. Salva / Atualiza marketplace_accounts sem dependência de constraint ON CONFLICT
+    const { data: existingAcc } = await supabase
       .from('marketplace_accounts')
-      .upsert({
-        marketplace_id: marketplaceId,
-        user_id: connectionUserId,
-        account_name: sellerNickname,
-        seller_id: seller_id.toString(),
-        access_token,
-        refresh_token,
-        token_expires_at: expiresAt,
-        status: 'ACTIVE',
-        connection_status: 'CONNECTED',
-        auto_sync_stock: true,
-        auto_sync_prices: true,
-        auto_import_orders: true,
-        last_sync_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'seller_id' })
+      .select('id')
+      .eq('seller_id', seller_id.toString())
+      .maybeSingle()
+
+    if (existingAcc) {
+      await supabase
+        .from('marketplace_accounts')
+        .update({
+          marketplace_id: marketplaceId,
+          account_name: sellerNickname,
+          access_token,
+          refresh_token,
+          token_expires_at: expiresAt,
+          status: 'ACTIVE',
+          connection_status: 'CONNECTED',
+          last_sync_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', existingAcc.id)
+    } else {
+      await supabase
+        .from('marketplace_accounts')
+        .insert({
+          marketplace_id: marketplaceId,
+          user_id: connectionUserId,
+          account_name: sellerNickname,
+          seller_id: seller_id.toString(),
+          access_token,
+          refresh_token,
+          token_expires_at: expiresAt,
+          status: 'ACTIVE',
+          connection_status: 'CONNECTED',
+          auto_sync_stock: true,
+          auto_sync_prices: true,
+          auto_import_orders: true,
+          last_sync_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+    }
 
     // 7. Notification
     if (connectionUserId) {

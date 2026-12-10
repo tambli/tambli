@@ -12,15 +12,18 @@ import { useFavorites } from '../context/FavoritesContext'
 import type { Product as ProductType } from '../types/database'
 import './Product.css'
 import { Ads } from '../components/Ads'
-import { FileText, ShieldCheck, Truck, RotateCcw, Headphones, Zap, BatteryCharging, Wrench, ChevronDown, ChevronUp, CheckCircle2, Search, ChevronRight, Loader2 } from 'lucide-react'
+import { FileText, ShieldCheck, Truck, RotateCcw, Headphones, Zap, BatteryCharging, Wrench, ChevronDown, ChevronUp, CheckCircle2, Search, ChevronRight, Download } from 'lucide-react'
+import TambliLoader from '../components/TambliLoader'
 import StockNotifyModal from '../components/StockNotifyModal'
-import './ProductResponsive.css'
-import { productPricing, cleanProductTitle, normalizeShowcase, type ProductEditorialShowcase } from '../../../../packages/core/src/productCommerce'
+import { productPricing, cleanProductTitle, summarizeBreadcrumbTitle, normalizeShowcase, type ProductEditorialShowcase } from '../../../../packages/core/src/productCommerce'
+import { resolveCategoryDisplayName, resolveCategorySlug } from '../services/categories'
 import { commerceSignals } from '../services/storefrontCommerce'
 import { calculateMelhorEnvioQuote, type MelhorEnvioQuote } from '../services/melhorEnvioTest'
 import { remainingOfferTime } from '../services/productPresentation'
 import SEOHead from '../components/SEOHead'
 import { buildProductSchema, buildBreadcrumbSchema, buildFAQSchema } from '../components/SchemaOrg'
+import { marketplaceCoreService } from '@tambli/core'
+
 
 function renderBenefitIcon(iconName?: string) {
   switch (iconName) {
@@ -79,11 +82,10 @@ function conciseDescription(value?: string) {
 }
 
 function OfferCountdownParts({ seconds }: { seconds: number }) {
-  const parts = [
-    Math.floor(seconds / 3600),
-    Math.floor(seconds / 60) % 60,
-    seconds % 60
-  ].map(n => String(Math.max(0, n)).padStart(2, '0'))
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const secs = seconds % 60
+  const parts = [hours, minutes, secs].map(n => String(Math.max(0, n)).padStart(2, '0'))
 
   return (
     <div className="ml-pdp-timer-boxes">
@@ -125,6 +127,9 @@ export default function Product() {
   const [product, setProduct] = useState<ProductType | null>(null)
   const [related, setRelated] = useState<ProductType[]>([])
   const [loading, setLoading] = useState(true)
+  const [showProductLoader, setShowProductLoader] = useState(true)
+  const [isProductLoaderLeaving, setIsProductLoaderLeaving] = useState(false)
+  const productLoaderStartedAt = useRef(0)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [showVideoMain, setShowVideoMain] = useState(false)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false)
@@ -176,11 +181,10 @@ export default function Product() {
   const [showPaymentPopover, setShowPaymentPopover] = useState(false)
   const [paymentTab, setPaymentTab] = useState<'credit' | 'pix' | 'boleto'>('credit')
   const paymentPopoverRef = useRef<HTMLDivElement>(null)
-  const [deliveryCep, setDeliveryCep] = useState(() => localStorage.getItem('teknix_user_cep') || '')
+  const [deliveryCep, setDeliveryCep] = useState(() => (localStorage.getItem('tambli_user_cep') || localStorage.getItem('teknix_user_cep')) || '')
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
   const [activeOverviewTab, setActiveOverviewTab] = useState<'desc' | 'specs'>('desc')
-  const [isSpecsExpanded, setIsSpecsExpanded] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [showStickyNav, setShowStickyNav] = useState(false)
   const [mobileStickyNavOpen, setMobileStickyNavOpen] = useState(false)
@@ -214,8 +218,12 @@ export default function Product() {
       setCep(detail.cep)
       setFreightCalculated(true)
     }
+    window.addEventListener('tambli:cep-changed', handleCepChange)
     window.addEventListener('teknix:cep-changed', handleCepChange)
-    return () => window.removeEventListener('teknix:cep-changed', handleCepChange)
+    return () => {
+      window.removeEventListener('tambli:cep-changed', handleCepChange)
+      window.removeEventListener('teknix:cep-changed', handleCepChange)
+    }
   }, [])
 
   const { addToCart, clearCart } = useCart()
@@ -224,6 +232,9 @@ export default function Product() {
   useEffect(() => {
     window.scrollTo(0, 0)
     if (!productId) return
+    productLoaderStartedAt.current = Date.now()
+    setShowProductLoader(true)
+    setIsProductLoaderLeaving(false)
     setLoading(true)
     let cancelled = false
 
@@ -242,6 +253,15 @@ export default function Product() {
     load()
     return () => { cancelled = true }
   }, [productId])
+
+  useEffect(() => {
+    if (loading) return
+    const elapsed = productLoaderStartedAt.current ? Date.now() - productLoaderStartedAt.current : 1260
+    const remainingConstruction = Math.max(0, 1260 - elapsed)
+    const leaveTimer = window.setTimeout(() => setIsProductLoaderLeaving(true), remainingConstruction)
+    const removeTimer = window.setTimeout(() => setShowProductLoader(false), remainingConstruction + 160)
+    return () => { window.clearTimeout(leaveTimer); window.clearTimeout(removeTimer) }
+  }, [loading])
 
   useEffect(() => {
     if (!product) return
@@ -275,12 +295,9 @@ export default function Product() {
     setTimeout(() => setToastMessage(null), 3000)
   }
 
-  if (loading) {
+  if (loading || showProductLoader) {
     return (
-      <div className="product-detail-loading">
-        <div className="spinner" />
-        <Editable as="p" widgetId="product-1">Carregando produto...</Editable>
-      </div>
+      <TambliLoader fullScreen isLeaving={isProductLoaderLeaving} active={loading} />
     )
   }
 
@@ -310,6 +327,10 @@ export default function Product() {
 
   const fav = isFavorite(currentProduct.id)
 
+  const productTypeStr = String((currentProduct as any).product_type || (currentProduct as any).type || (currentProduct as any).store_meta?.product_type || '').toLowerCase()
+  const isDigProduct = Boolean((currentProduct as any).is_digital || (currentProduct as any).digital)
+  const isDigitalProduct = productTypeStr === 'digital' || productTypeStr === 'servico' || productTypeStr === 'service' || isDigProduct
+
   const handleAddToCart = () => {
     addToCart({
       id: currentProduct.id,
@@ -317,10 +338,13 @@ export default function Product() {
       sku: currentProduct.sku || currentProduct.id,
       slug: currentProduct.slug || currentProduct.id,
       price: basePrice,
-      promo_price: finalPrice,
+      promo_price: finalPrice < basePrice ? finalPrice : undefined,
+      commerce: currentProduct.commerce,
       image: displayProductImages[0] || productImages[0],
       quantity: normalizedQuantity,
-      stock: availableStock
+      stock: availableStock,
+      product_type: isDigitalProduct ? 'digital' : 'physical',
+      digital_download_url: (currentProduct as any).digital_url || (currentProduct as any).download_url || (currentProduct as any).file_url || ''
     })
     showToast(`Adicionado à sacola (${normalizedQuantity}x)`)
   }
@@ -329,6 +353,7 @@ export default function Product() {
     const candidateCep = (deliveryCep || cep || '').replace(/\D/g, '')
     if (candidateCep.length === 8) {
       try {
+        localStorage.setItem('tambli_user_cep', candidateCep)
         localStorage.setItem('teknix_user_cep', candidateCep)
       } catch {}
     }
@@ -342,20 +367,30 @@ export default function Product() {
       sku: currentProduct.sku || currentProduct.id,
       slug: currentProduct.slug || currentProduct.id,
       price: basePrice,
-      promo_price: finalPrice,
+      promo_price: finalPrice < basePrice ? finalPrice : undefined,
+      commerce: currentProduct.commerce,
       image: displayProductImages[0] || productImages[0],
       quantity: normalizedQuantity,
-      stock: availableStock
+      stock: availableStock,
+      product_type: isDigitalProduct ? 'digital' : 'physical',
+      digital_download_url: (currentProduct as any).digital_url || (currentProduct as any).download_url || (currentProduct as any).file_url || ''
     })
 
     const isProd = typeof window !== 'undefined' && (
+      window.location.hostname === 'tambli.com.br' ||
+      window.location.hostname === 'www.tambli.com.br' ||
+      window.location.hostname.endsWith('tambli.com.br') ||
+      window.location.hostname === 'tamblibrasil.com.br' ||
+      window.location.hostname === 'www.tamblibrasil.com.br' ||
+      window.location.hostname.endsWith('tamblibrasil.com.br') ||
       window.location.hostname === 'teknixbrasil.com.br' ||
       window.location.hostname === 'www.teknixbrasil.com.br' ||
       window.location.hostname.endsWith('teknixbrasil.com.br')
     )
 
     if (isProd) {
-      window.location.href = `https://play.teknixbrasil.com.br/${encodeURIComponent(productCode)}`
+      const playHost = 'https://play.tambli.com.br'
+      window.location.href = `${playHost}/${encodeURIComponent(productCode)}`
     } else {
       navigate(`/checkout/${encodeURIComponent(productCode)}`)
     }
@@ -423,6 +458,7 @@ export default function Product() {
       setFreightOptions(options)
       setFreightCalculated(true)
       setShowCepModal(false)
+      window.dispatchEvent(new CustomEvent('tambli:cep-changed', { detail: { cep: cleanCep } }))
       window.dispatchEvent(new CustomEvent('teknix:cep-changed', { detail: { cep: cleanCep } }))
     } catch (err) {
       setFreightError('Não foi possível calcular o frete.')
@@ -441,11 +477,14 @@ export default function Product() {
   const rawShowcase = (currentProduct as any)?.editorial_showcase || (currentProduct.store_meta?.specifications as any)?.editorial_showcase
   const showcase: ProductEditorialShowcase = normalizeShowcase(rawShowcase, editorialHeroTitle, productImages)
   const presentationImages = ((rawShowcase as any)?.presentation_images || []).filter((image: unknown): image is string => typeof image === 'string' && image.trim().length > 0).slice(0, 3)
-  const displayProductImages = productImages.filter((image) => !presentationImages.includes(image))
+  const displayProductImages = (() => {
+    const filtered = productImages.filter((image) => !presentationImages.includes(image))
+    return filtered.length > 0 ? filtered : productImages
+  })()
   const customFaqs = ((rawShowcase as any)?.custom_faqs || []).filter((item: any) => item?.question?.trim() && item?.answer?.trim())
   const displayFaqs = customFaqs
 
-  const productSeoTitle = `${cleanProductTitle(currentProduct.name)} | TEKNIX Ferramentas`
+  const productSeoTitle = `${cleanProductTitle(currentProduct.name)} | Tambli Ferramentas`
   const productSeoDescription = conciseDescription(currentProduct.description)
   const productSeoImage = (currentProduct.images?.[0] || currentProduct.image_url) ?? undefined
 
@@ -457,17 +496,24 @@ export default function Product() {
     .replace(/^-+|-+$/g, '')
 
   const productSlug = currentProduct.slug || currentProduct.sku || currentProduct.id
-  const productCanonical = `https://teknixbrasil.com.br/${productSlug}`
+  const productCanonical = `https://tambli.com.br/${productSlug}`
   const isProductIndexable = currentProduct.status === 'active' && currentProduct.store_meta?.published !== false
-  const categorySlug = currentProduct.category ? slugify(currentProduct.category) : ''
-  const brandSlug = currentProduct.brand ? slugify(currentProduct.brand) : 'teknix'
-  const sellerName = (currentProduct as any).seller_name || 'TEKNIX Loja Oficial'
-  const sellerSlug = slugify(sellerName)
+  const displayCategory = resolveCategoryDisplayName(currentProduct.category)
+  const categorySlug = resolveCategorySlug(currentProduct.category)
+  const brandSlug = currentProduct.brand ? slugify(currentProduct.brand) : 'tambli'
+  const isDefaultBrand = !currentProduct.brand || brandSlug === 'tambli'
+  // Resolução dinâmica da Loja/Vendedor via Única Fonte da Verdade do Marketplace
+  const storeId = (currentProduct as any).store_id
+  const resolvedStore = storeId ? marketplaceCoreService.getStoreById(storeId) : undefined
+  const sellerName = resolvedStore?.name || (currentProduct as any).store_name || (currentProduct as any).seller_name || 'Tambli Loja'
+  const sellerSlug = resolvedStore?.slug || (currentProduct as any).store_slug || slugify(sellerName)
+  const fullCleanTitle = cleanProductTitle(currentProduct.name)
+  const breadcrumbProductTitle = summarizeBreadcrumbTitle(fullCleanTitle, 35)
 
   const productFaqs = [
     {
-      question: `O ${currentProduct.name} possui garantia oficial?`,
-      answer: `Sim, todos os produtos comercializados na TEKNIX possuem garantia de fábrica oficial, nota fiscal eletrônica e suporte técnico dedicado.`
+      question: `O ${currentProduct.name} possui garantia?`,
+      answer: `Sim, todos os produtos comercializados na Tambli possuem garantia de fábrica, nota fiscal eletrônica e suporte técnico dedicado.`
     },
     {
       question: `Qual o prazo e forma de entrega de ${currentProduct.name}?`,
@@ -475,7 +521,7 @@ export default function Product() {
     },
     {
       question: `Acompanha nota fiscal no meu nome ou empresa?`,
-      answer: `Sim, 100% das vendas emitidas pela TEKNIX contam com emissão imediata de Nota Fiscal Eletrônica (NF-e) para pessoa física (CPF) ou jurídica (CNPJ).`
+      answer: `Sim, 100% das vendas emitidas pela Tambli contam com emissão imediata de Nota Fiscal Eletrônica (NF-e) para pessoa física (CPF) ou jurídica (CNPJ).`
     },
     {
       question: `Quais são as condições de pagamento aceitas?`,
@@ -495,18 +541,18 @@ export default function Product() {
       promo_price: currentProduct.promo_price ?? undefined,
       sku: currentProduct.sku ?? undefined,
       slug: currentProduct.slug ?? undefined,
-      brand: (currentProduct as any).brand || 'TEKNIX',
+      brand: (currentProduct as any).brand || 'Tambli',
       seller: sellerName,
-      seller_url: `https://teknixbrasil.com.br/loja/${sellerSlug}`,
+      seller_url: `https://tambli.com.br/loja/${sellerSlug}`,
       stock: currentProduct.stock ?? 0,
       category: currentProduct.category ?? undefined,
       product_type: (currentProduct as any).product_type || 'physical',
       ean: currentProduct.ean || undefined
     }),
     buildBreadcrumbSchema([
-      { name: 'TEKNIX', url: 'https://teknixbrasil.com.br' },
-      ...(currentProduct.category ? [{ name: currentProduct.category, url: `https://teknixbrasil.com.br/categoria/${categorySlug}` }] : []),
-      { name: currentProduct.name, url: productCanonical }
+      { name: 'Tambli', url: 'https://tambli.com.br' },
+      ...(displayCategory ? [{ name: displayCategory, url: `https://tambli.com.br/categoria/${categorySlug}` }] : []),
+      { name: fullCleanTitle, url: productCanonical }
     ]),
     ...(faqSchema ? [faqSchema] : [])
   ]
@@ -651,7 +697,7 @@ export default function Product() {
             <div className="pdp-payment-modal-footer">
               <div className="pdp-security-note">
                 <ShieldCheck size={16} />
-                <span>Transação 100% segura com criptografia ponta a ponta e proteção ao comprador TEKNIX.</span>
+                <span>Transação 100% segura com criptografia ponta a ponta e proteção ao comprador Tambli.</span>
               </div>
             </div>
           </div>
@@ -688,15 +734,15 @@ export default function Product() {
                 <Link to="/produtos" title="Produtos">Produtos</Link>
                 <Editable as="span" widgetId="product-control-2" className="divider">/</Editable>
               </li>
-              {currentProduct.category && (
+              {displayCategory && (
                 <li>
-                  <Link to={`/categoria/${categorySlug}`} title={currentProduct.category}>
-                    {currentProduct.category}
+                  <Link to={`/categoria/${categorySlug}`} title={displayCategory}>
+                    {displayCategory}
                   </Link>
                   <Editable as="span" widgetId="product-control-3" className="divider">/</Editable>
                 </li>
               )}
-              {currentProduct.brand && (
+              {!isDefaultBrand && currentProduct.brand && (
                 <li>
                   <Link to={`/marca/${brandSlug}`} title={currentProduct.brand}>
                     {currentProduct.brand}
@@ -704,7 +750,7 @@ export default function Product() {
                   <Editable as="span" widgetId="product-control-brand-div" className="divider">/</Editable>
                 </li>
               )}
-              <li className="active-breadcrumb" title={cleanProductTitle(currentProduct.name)}>{cleanProductTitle(currentProduct.name)}</li>
+              <li className="active-breadcrumb" title={fullCleanTitle}>{breadcrumbProductTitle}</li>
             </ul>
           </div>
         </div>
@@ -731,6 +777,24 @@ export default function Product() {
                         hidden={displayProductImages.length < 2}
                   >
                     ‹
+                  </Editable>
+                  <Editable as="button" widgetId="product-control-15"
+                    type="button"
+                    className={`ml-pdp-fav-btn ml-pdp-image-fav ${fav ? 'active' : ''}`}
+                    onClick={() => toggleFavorite({
+                      id: currentProduct.id,
+                      name: currentProduct.name,
+                      price: pixPrice,
+                      promo_price: pixPrice,
+                      image_url: productImages[0],
+                      sku: currentProduct.sku
+                    })}
+                    title={fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                    aria-label="Favoritar produto"
+                  >
+                    <svg className="ml-pdp-fav-icon" viewBox="0 0 24 24" fill={fav ? '#1748D8' : 'none'} stroke={fav ? '#D7DFEC' : '#111111'} strokeWidth="1.8" aria-hidden="true">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                    </svg>
                   </Editable>
                   <div className="main-image-frame" style={{ position: 'relative' }}>
                     {showVideoMain && currentProduct.video_url ? (
@@ -798,7 +862,7 @@ export default function Product() {
                               title="Reproduzir vídeo"
                             >
                               <span className="product-video-center-play-icon">
-                                <svg viewBox="0 0 24 24" width="30" height="30" fill="#2563eb">
+                                <svg viewBox="0 0 24 24" width="30" height="30" fill="#1748d8">
                                   <polygon points="6 3 20 12 6 21 6 3" />
                                 </svg>
                               </span>
@@ -878,7 +942,7 @@ export default function Product() {
                             />
                             <div className="thumb-video-overlay">
                               <div className="thumb-video-play-badge">
-                                <svg viewBox="0 0 24 24" width="13" height="13" fill="#2563eb" style={{ marginLeft: 1 }}>
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="#1748d8" style={{ marginLeft: 1 }}>
                                   <polygon points="6 3 20 12 6 21 6 3" />
                                 </svg>
                               </div>
@@ -896,7 +960,7 @@ export default function Product() {
                             />
                             <div className="thumb-video-overlay">
                               <div className="thumb-video-play-badge">
-                                <svg viewBox="0 0 24 24" width="13" height="13" fill="#2563eb" style={{ marginLeft: 1 }}>
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="#1748d8" style={{ marginLeft: 1 }}>
                                   <polygon points="6 3 20 12 6 21 6 3" />
                                 </svg>
                               </div>
@@ -966,18 +1030,20 @@ export default function Product() {
                     </div>
                   )}
 
-                  {/* TAB 2: ESPECIFICAÇÕES */}
+                  {/* Especificações reais do produto, com o design da tabela comparativa. */}
                   {activeOverviewTab === 'specs' && (
                     <div className="pdp-tab-specs-pane">
-                      <div className={`pdp-tab-collapsible-wrapper ${!isSpecsExpanded ? 'collapsed' : ''}`}>
-                        <div className="pdp-specs-table-wrapper">
-                          <table className="pdp-specs-table">
+                      <div className="pdp-specs-compare-block">
+                        <h3 className="pdp-specs-compare-title">Dados do produto</h3>
+                        <div className="teknix-ref-table-wrap">
+                          <table className="teknix-ref-compare-table pdp-real-specs-table">
+                            <thead><tr><th scope="col" className="th-attr">Característica</th><th scope="col" className="th-model">Detalhes do produto</th></tr></thead>
                             <tbody>
                                 <tr>
                                   <th>Marca</th>
                                   <td>
-                                    <Link to={`/marca/${brandSlug}`} style={{ color: '#0066cc', textDecoration: 'none', fontWeight: 500 }}>
-                                      {currentProduct.brand || 'TEKNIX'}
+                                    <Link to={`/marca/${brandSlug}`} style={{ color: '#1748d8', textDecoration: 'none', fontWeight: 500 }}>
+                                      {currentProduct.brand || 'Tambli'}
                                     </Link>
                                   </td>
                                 </tr>
@@ -1020,27 +1086,7 @@ export default function Product() {
                             </tbody>
                           </table>
                         </div>
-                        {!isSpecsExpanded && <div className="pdp-tab-fade-overlay" />}
                       </div>
-
-                      <button
-                        type="button"
-                        className="pdp-tab-toggle-btn"
-                        onClick={() => setIsSpecsExpanded(!isSpecsExpanded)}
-                        aria-expanded={isSpecsExpanded}
-                      >
-                        {isSpecsExpanded ? (
-                          <>
-                            <span>Ver menos</span>
-                            <ChevronDown size={14} style={{ transform: 'rotate(180deg)' }} />
-                          </>
-                        ) : (
-                          <>
-                            <span>Ver mais</span>
-                            <ChevronDown size={14} />
-                          </>
-                        )}
-                      </button>
                     </div>
                   )}
                 </div>
@@ -1061,47 +1107,39 @@ export default function Product() {
                     <Editable as="span" widgetId="product-control-13" className="ml-pdp-sep">|</Editable>
                     {commerce?.soldCount || (currentProduct as any).sold_count || '+10 mil vendidos'}
                   </span>
-                  {(currentProduct as any).bestSeller || commerce?.badge === 'bestseller' ? (
-                    <Editable as="span" widgetId="product-control-14" className="ml-pdp-bestseller-tag">MAIS VENDIDO</Editable>
-                  ) : null}
                 </div>
 
-                <Editable as="button" widgetId="product-control-15"
-                  type="button"
-                  className={`ml-pdp-fav-btn ${fav ? 'active' : ''}`}
-                  onClick={() => toggleFavorite({
-                    id: currentProduct.id,
-                    name: currentProduct.name,
-                    price: pixPrice,
-                    promo_price: pixPrice,
-                    image_url: productImages[0],
-                    sku: currentProduct.sku
-                  })}
-                  title={fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-                  aria-label="Favoritar produto"
-                >
-                  <svg viewBox="0 0 24 24" fill={fav ? '#3483fa' : 'none'} stroke="#3483fa" strokeWidth="1.8" width="20" height="20">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                  </svg>
-                </Editable>
               </div>
 
               {/* 2. Título do Produto */}
               <Editable as="h1" widgetId="product-5" className="ml-pdp-title notranslate">{cleanProductTitle(currentProduct.name)}</Editable>
 
+              {pricing.offerActive && remainingSeconds > 0 && (
+                <div className="ml-pdp-flash-ribbon">
+                  <Editable as="span" widgetId="product-control-24" className="ml-pdp-flash-tag">
+                    OFERTA RELÂMPAGO
+                  </Editable>
+                  <OfferCountdownParts seconds={remainingSeconds} />
+                </div>
+              )}
+
               {/* Marca & Loja / Vendedor - Links Internos Oficiais */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4, marginBottom: 8, flexWrap: 'wrap', fontSize: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2, marginBottom: 6, flexWrap: 'wrap', fontSize: '0.75rem', lineHeight: 1.3 }}>
                 <span style={{ color: '#64748b' }}>
                   Marca:{' '}
-                  <Link to={`/marca/${brandSlug}`} style={{ color: '#0066cc', fontWeight: 600, textDecoration: 'none' }}>
-                    {currentProduct.brand || 'TEKNIX'}
+                  <Link to={`/marca/${brandSlug}`} style={{ color: '#1748d8', fontWeight: 500, textDecoration: 'none' }}>
+                    {currentProduct.brand || 'Tambli'}
                   </Link>
                 </span>
                 <span style={{ color: '#cbd5e1' }}>•</span>
                 <span style={{ color: '#64748b' }}>
                   Vendido por:{' '}
-                  <Link to={`/loja/${sellerSlug}`} style={{ color: '#0066cc', fontWeight: 600, textDecoration: 'none' }}>
-                    {sellerName}
+                  <Link to={`/loja/${sellerSlug}`} style={{ color: '#1748d8', fontWeight: 500, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    {sellerName.replace(' Oficial', '')}
+                    <svg width="16" height="16" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Loja verificada" style={{ display: 'inline-block', flexShrink: 0, position: 'relative', top: '-0.5px' }}>
+                      <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z"/>
+                      <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter"/>
+                    </svg>
                   </Link>
                 </span>
               </div>
@@ -1121,17 +1159,6 @@ export default function Product() {
 
               {/* 4. Bloco de Preço e Oferta Compacto */}
               <Editable as="div" widgetId="product-control-23" className="ml-pdp-price-section">
-                {/* Faixa de Oferta Relâmpago (se ativa) */}
-                {pricing.offerActive && remainingSeconds > 0 && (
-                  <div className="ml-pdp-flash-ribbon">
-                    <Editable as="span" widgetId="product-control-24" className="ml-pdp-flash-tag">⚡ OFERTA RELÂMPAGO</Editable>
-                    <div className="ml-pdp-flash-time">
-                      <Editable as="span" widgetId="product-control-25">Termina em</Editable>
-                      <OfferCountdownParts seconds={remainingSeconds} />
-                    </div>
-                  </div>
-                )}
-
                 {/* Preço Original Riscado */}
                 {discountPercent > 0 && (
                   <span className="ml-pdp-old-price">{formatMoney(oldPrice)}</span>
@@ -1251,12 +1278,12 @@ export default function Product() {
 
                     <div className="jet-product-add-cart" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
                       <div className="btn-one-click" style={{ flex: 1 }}>
-                        <Editable as="button" widgetId="product-control-34" type="button" className="one-click" onClick={handleOneClickBuy} style={{ width: '100%', height: 48, background: '#0066cc', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.2s' }} onMouseOver={(e: any) => e.currentTarget.style.background = '#005bb5'} onMouseOut={(e: any) => e.currentTarget.style.background = '#0066cc'}>
+                        <Editable as="button" widgetId="product-control-34" type="button" className="one-click" onClick={handleOneClickBuy} style={{ width: '100%', height: 48, background: '#1748d8', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: '1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.2s' }} onMouseOver={(e: any) => e.currentTarget.style.background = '#1034b5'} onMouseOut={(e: any) => e.currentTarget.style.background = '#1748d8'}>
                           Comprar <ChevronRight size={18} style={{ marginLeft: 6 }} />
                         </Editable>
                       </div>
                       <div className="btn-buy" style={{ width: '100%' }}>
-                        <Editable as="button" widgetId="product-control-35" type="button" className="add-cart" onClick={handleAddToCart} style={{ width: '100%', height: 48, background: '#fff', color: '#0066cc', border: '1px solid #0066cc', borderRadius: 8, fontWeight: 700, fontSize: '1rem', cursor: 'pointer', transition: 'background 0.2s' }} onMouseOver={(e: any) => e.currentTarget.style.background = '#F7F7F7'} onMouseOut={(e: any) => e.currentTarget.style.background = '#fff'}>
+                        <Editable as="button" widgetId="product-control-35" type="button" className="add-cart" onClick={handleAddToCart} style={{ width: '100%', height: 48, background: '#fff', color: '#1748d8', border: '1px solid #1748d8', borderRadius: 8, fontWeight: 700, fontSize: '1rem', cursor: 'pointer', transition: 'background 0.2s' }} onMouseOver={(e: any) => e.currentTarget.style.background = '#F7F7F7'} onMouseOut={(e: any) => e.currentTarget.style.background = '#fff'}>
                           Adicionar ao Carrinho
                         </Editable>
                       </div>
@@ -1269,8 +1296,47 @@ export default function Product() {
                   </div>
                 )}
 
-                {/* 2. Novo Calculador de Frete (Jet Format Modernizado) */}
-                <div className="jet-product-freight-calculation" style={{ 
+                {/* 2. Frete (Físico) ou Entrega Digital Imediata (Digital / Serviço) */}
+                {isDigitalProduct ? (
+                  <div className="tkx-digital-delivery-card" style={{ 
+                    marginBottom: 24, 
+                    background: '#ffffff', 
+                    border: '1px solid #e2e8f0', 
+                    borderRadius: 12, 
+                    padding: '16px 18px',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <div style={{ 
+                        width: 42, 
+                        height: 42, 
+                        borderRadius: 10, 
+                        background: '#ecfdf5', 
+                        color: '#059669', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center', 
+                        flexShrink: 0 
+                      }}>
+                        <Download size={22} />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
+                          <strong style={{ fontSize: '0.95rem', color: '#0f172a', fontWeight: 700 }}>
+                            Produto Digital / Download Imediato
+                          </strong>
+                          <span style={{ fontSize: '0.72rem', background: '#dcfce7', color: '#15803d', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
+                            SEM FRETE
+                          </span>
+                        </div>
+                        <p style={{ fontSize: '0.82rem', color: '#64748b', margin: 0, lineHeight: 1.4 }}>
+                          Sem custo de envio. O acesso e os arquivos ficam disponíveis instantaneamente para baixar na sua conta Tambli após a confirmação do pagamento.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="jet-product-freight-calculation" style={{ 
                   marginBottom: 24, 
                   background: '#ffffff', 
                   border: '1px solid #e2e8f0', 
@@ -1280,7 +1346,7 @@ export default function Product() {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.95rem', fontWeight: 600, color: '#000000' }}>
-                      <Truck size={18} style={{ color: '#0066cc' }} />
+                      <Truck size={18} style={{ color: '#1748d8' }} />
                       <span>Calcular frete e prazo</span>
                     </div>
                     <a 
@@ -1344,7 +1410,7 @@ export default function Product() {
                         type="submit" 
                         disabled={freightLoading || cep.replace(/\D/g, '').length < 8} 
                         style={{ 
-                          background: (freightLoading || cep.replace(/\D/g, '').length < 8) ? '#d1d5db' : '#3483fa',
+                          background: (freightLoading || cep.replace(/\D/g, '').length < 8) ? '#d1d5db' : '#1748d8',
                           color: (freightLoading || cep.replace(/\D/g, '').length < 8) ? '#6b7280' : '#ffffff',
                           border: 'none', 
                           borderRadius: 6,
@@ -1362,7 +1428,7 @@ export default function Product() {
                       >
                         {freightLoading ? (
                           <>
-                            <Loader2 size={16} className="tkn-spin" />
+                            <TambliLoader compact active size={16} />
                             <span>Calculando...</span>
                           </>
                         ) : (
@@ -1477,7 +1543,7 @@ export default function Product() {
                               borderRadius: 8,
                               fontSize: '0.82rem',
                               fontWeight: 600,
-                              color: '#0066cc',
+                              color: '#1748d8',
                               cursor: 'pointer',
                               display: 'flex',
                               alignItems: 'center',
@@ -1508,26 +1574,33 @@ export default function Product() {
                     )}
                   </div>
                 </div>
+                )}
 
                 {/* 3. Ações Extras de Contato / Disponibilidade */}
                 <div className="tkx-extra-actions">
                   <button type="button" className="tkx-btn-immediate">Disponível</button>
                   <a href={`https://api.whatsapp.com/send?phone=5511920505472&text=${encodeURIComponent(`Olá, tenho dúvidas sobre o produto: ${currentProduct.name} - Código: ${currentProduct.sku || '58'}`)}`} target="_blank" rel="noreferrer" className="tkx-btn-whatsapp">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/></svg>
-                    Tire suas dúvidas
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style={{ flexShrink: 0 }}><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/></svg>
+                    Dúvidas
                   </a>
                 </div>
               </div>
 
-              <aside className="ml-pdp-store-card" aria-label="Informações da loja TEKNIX">
+              <aside className="ml-pdp-store-card" aria-label="Informações da loja Tambli">
                 <h2>Informações da loja</h2>
                 <div className="ml-pdp-store-heading">
                   <div className="ml-pdp-store-logo" aria-hidden="true">
-                    <img src="/teknix-company-logo.png" alt="Logo TEKNIX" />
+                    <img src="/Ativo 33.svg" alt="Logo Tambli" />
                   </div>
                   <div>
-                    <strong>TEKNIX</strong>
-                    <span>Loja oficial TEKNIX <b aria-label="Loja verificada">✓</b></span>
+                    <strong>Tambli</strong>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      Loja Tambli
+                      <svg width="16" height="16" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Loja verificada" style={{ display: 'inline-block', flexShrink: 0, position: 'relative', top: '-0.5px' }}>
+                        <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z"/>
+                        <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter"/>
+                      </svg>
+                    </span>
                   </div>
                 </div>
                 <div className="ml-pdp-store-actions">
@@ -1535,7 +1608,7 @@ export default function Product() {
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /><path d="M8 10h8M8 14h5" /></svg>
                     Fale conosco
                   </a>
-                  <a href="https://www.instagram.com/teknixbrasil/" target="_blank" rel="noreferrer">+ Seguir</a>
+                  <a href="https://www.instagram.com/tambli/" target="_blank" rel="noreferrer">+ Seguir</a>
                 </div>
                 <div className="ml-pdp-store-meter" aria-label="Reputação excelente"><span /></div>
                 <div className="ml-pdp-store-metrics">
@@ -1589,40 +1662,6 @@ export default function Product() {
 
 
 
-          {/* SEÇÃO 5: TABELA COMPARATIVA DE VERSÕES (FUNDO BRANCO #FFF) */}
-          <section className="teknix-ref-compare-section" id="compare-specs">
-            <div className="teknix-ref-container">
-              <div className="teknix-ref-section-header text-center">
-                <Editable as="h2" widgetId="showcase-comp-title" className="teknix-ref-title-dark">
-                  {showcase.comparison.title}
-                </Editable>
-              </div>
-
-              <div className="teknix-ref-table-wrap">
-                <table className="teknix-ref-compare-table">
-                  <thead>
-                    <tr>
-                      <th className="th-attr">&nbsp;</th>
-                      <th className="th-model">{showcase.comparison.col1_title}</th>
-                      <th className="th-model">{showcase.comparison.col2_title}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {showcase.comparison.rows.map((row, rIdx) => (
-                      <tr key={rIdx}>
-                        <td className="td-attr">{row.attr}</td>
-                        <td>{row.col1_val}</td>
-                        <td>{row.col2_val}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-
-
-
           {/* SEÇÃO 8: NOTAS LEGAIS E ISENÇÕES TÉCNICAS (FUNDO CINZA CLARO #F5F5F7) */}
           <section className="teknix-ref-notes-section">
             <div className="teknix-ref-container">
@@ -1635,7 +1674,7 @@ export default function Product() {
                   A durabilidade e autonomia das baterias de íons de lítio 21V dependem dos ciclos de carga e descarga realizados, além da observância das instruções de armazenagem constantes no manual do usuário.
                 </li>
                 <li>
-                  A garantia oficial TEKNIX cobre eventuais defeitos de fabricação mediante a apresentação da Nota Fiscal Eletrônica (NF-e) emitida no momento da compra.
+                  A garantia Tambli cobre eventuais defeitos de fabricação mediante a apresentação da Nota Fiscal Eletrônica (NF-e) emitida no momento da compra.
                 </li>
                 <li>
                   Imagens meramente ilustrativas para fins de demonstração. As especificações técnicas estão sujeitas a contínuas melhorias de projeto sem aviso prévio.

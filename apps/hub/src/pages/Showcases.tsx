@@ -671,7 +671,7 @@ export default function Showcases() {
             <div className="showcase-modal-header">
               <div>
                 <h3 className="showcase-modal-title">
-                  Catálogo de Produtos TEKNIX
+                  Catálogo de Produtos Tambli
                 </h3>
                 <span className="showcase-modal-subtitle">
                   Selecione os produtos para adicionar a <strong>{targetList === 'flash_sale' ? 'Ofertas Relâmpago' : 'Produtos em Destaque'}</strong>.

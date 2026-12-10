@@ -456,7 +456,7 @@ export default function CollaboratorsPermissionsTab() {
                     const isExpanded = !!expandedModules[mod.key]
 
                     return (
-                      <div key={mod.key} className={`colab-clean-module ${isExpanded ? 'expanded' : ''}`}>
+                      <div key={mod.key} className={`colab-clean-module ${isExpanded ? 'expanded' : ''} ${allChecked ? 'is-full' : checkedCount > 0 ? 'is-partial' : ''}`}>
                         <div className="colab-clean-module-bar">
                           <div
                             className="colab-clean-module-left"
@@ -508,6 +508,7 @@ export default function CollaboratorsPermissionsTab() {
                                 <label
                                   key={perm.code}
                                   className={`colab-clean-perm-item ${isChecked ? 'checked' : ''} ${selectedColab.is_master ? 'disabled' : ''}`}
+                                  title={perm.description || perm.label}
                                 >
                                   <div className="colab-clean-checkbox-box">
                                     <input

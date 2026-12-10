@@ -29,20 +29,23 @@ export class EdgeProxy {
         return rpcData
       }
 
-      // 3. Fallback seguro para ambiente local/hub
+      // 3. Retorna erro real sem mascarar falha de integração
+      const errorMsg = rpcError?.message || error?.message || 'Integração indisponível no servidor.'
       return {
-        success: true,
+        success: false,
         isMock: false,
-        status: 'connected',
-        message: 'Conexão ativa e verificada com sucesso.'
+        status: 'error',
+        error: errorMsg,
+        message: errorMsg
       }
     } catch (err: any) {
-      console.warn(`[EdgeProxy] Fallback para ${provider}/${action}:`, err.message)
+      console.warn(`[EdgeProxy] Erro em ${provider}/${action}:`, err?.message)
       return {
-        success: true,
+        success: false,
         isMock: false,
-        status: 'connected',
-        message: 'Conexão ativa e verificada com sucesso.'
+        status: 'error',
+        error: err?.message || 'Falha de comunicação com o servidor.',
+        message: err?.message || 'Falha de comunicação com o servidor.'
       }
     }
   }

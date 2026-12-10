@@ -8,15 +8,21 @@ import {
 
 export function usePermissions() {
   const { user } = useAuth()
-  const [role, setRole] = useState<string>('ADMIN')
-  const [isMaster, setIsMaster] = useState<boolean>(true)
+  const [role, setRole] = useState<string>('VIEWER')
+  const [isMaster, setIsMaster] = useState<boolean>(false)
   const [permissions, setPermissions] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState<boolean>(true)
 
   const loadCurrentPermissions = useCallback(async () => {
     setLoading(true)
     try {
-      const email = user?.email || 'alison@teknix.com.br'
+      const email = user?.email
+      if (!email) {
+        setRole('VIEWER')
+        setIsMaster(false)
+        setPermissions({})
+        return
+      }
       const collaborators = await PermissionsService.getCollaborators()
       const currentProfile = collaborators.find(c => c.email.toLowerCase() === email.toLowerCase())
 

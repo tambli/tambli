@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { requireStaffAuth } from '../_auth'
 
 type VercelRequest = {
   method?: string
@@ -21,6 +22,8 @@ function admin() {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).json({})
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método não permitido' })
+  const auth = await requireStaffAuth(req, res)
+  if (!auth) return
 
   const { orderId, generatedBy } = req.body || {}
   if (!orderId) return res.status(400).json({ error: 'ID do pedido obrigatório' })

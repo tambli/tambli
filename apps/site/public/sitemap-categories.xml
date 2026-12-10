@@ -1,62 +1,74 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/furadeiras</loc>
+    <loc>https://tambli.com.br/categoria/furadeiras</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/parafusadeiras</loc>
+    <loc>https://tambli.com.br/categoria/parafusadeiras</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/serras</loc>
+    <loc>https://tambli.com.br/categoria/serras</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/ferramentas-manuais</loc>
+    <loc>https://tambli.com.br/categoria/ferramentas-manuais</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/kits</loc>
+    <loc>https://tambli.com.br/categoria/kits</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/notebooks</loc>
+    <loc>https://tambli.com.br/categoria/notebooks</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/monitores</loc>
+    <loc>https://tambli.com.br/categoria/monitores</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/teclados</loc>
+    <loc>https://tambli.com.br/categoria/teclados</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/mouses</loc>
+    <loc>https://tambli.com.br/categoria/mouses</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://teknixbrasil.com.br/categoria/microfones-e-amplificadores</loc>
+    <loc>https://tambli.com.br/categoria/microfones-e-amplificadores</loc>
     <lastmod>2026-09-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tambli.com.br/categoria/microfones</loc>
+    <lastmod>2026-09-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tambli.com.br/categoria/lapela</loc>
+    <lastmod>2026-09-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

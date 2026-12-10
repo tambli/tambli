@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL CUSTOMERS SERVICE (@teknix/customers)
+   Tambli MONOREPO — CENTRAL CUSTOMERS SERVICE (@teknix/customers)
    Cadastro, edição, sincronização com Brevo, e-mail de boas-vindas e auditoria
    ========================================================================== */
 
@@ -78,12 +78,12 @@ export class CustomerService {
       await brevoService.sendEmail({
         toEmail: data.email,
         toName: data.name,
-        subject: 'Sua conta TEKNIX foi criada com sucesso',
+        subject: 'Sua conta Tambli foi criada com sucesso',
         htmlContent: `
           <div style="font-family: -apple-system, sans-serif; max-width: 600px; margin: 0 auto; color: #1d1d1f;">
             <h1 style="font-size: 24px; font-weight: 600;">Olá, ${data.name}!</h1>
             <p style="font-size: 15px; line-height: 1.5; color: #515154;">
-              Sua conta na <strong>TEKNIX</strong> foi criada pelo nosso atendimento.
+              Sua conta na <strong>Tambli</strong> foi criada pelo nosso atendimento.
             </p>
             <p style="font-size: 15px; line-height: 1.5; color: #515154;">
               Para acessar sua conta e acompanhar seus pedidos com total segurança, clique no botão abaixo para definir sua senha de acesso:

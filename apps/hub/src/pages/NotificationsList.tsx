@@ -13,7 +13,7 @@ import {
   resolveNotificationUrl,
   type HubNotification
 } from '../services/notificationService'
-import { resolveNotificationIcon } from '@teknix/notifications'
+import { resolveNotificationIcon } from '@tambli/notifications'
 
 export default function NotificationsList() {
   const navigate = useNavigate()
@@ -446,8 +446,8 @@ export default function NotificationsList() {
         onSearchChange={setSearch}
         searchPlaceholder="Buscar por título, mensagem ou ID..."
         toolbarExtra={toolbarTabs}
-        exportTitle="Notificações TEKNIX"
-        exportFilename="notificacoes_teknix"
+        exportTitle="Notificações Tambli"
+        exportFilename="notificacoes_tambli"
         emptyMessage="Nenhuma notificação encontrada nesta categoria."
         bulkActions={[
           {

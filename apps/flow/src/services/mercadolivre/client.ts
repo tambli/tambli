@@ -1,4 +1,5 @@
 import { createClient as createDirectClient, SupabaseClient } from '@supabase/supabase-js'
+import { resilientFetch } from '@/lib/api-handler'
 
 function getServiceSupabase(): SupabaseClient<any> {
   return createDirectClient(
@@ -68,8 +69,11 @@ async function refreshOrReturnToken(supabase: SupabaseClient<any>, conn: any): P
   // Single-flight Promise para garantir 1 único refresh simultâneo
   const refreshPromise = (async () => {
     try {
-      const res = await fetch('https://api.mercadolibre.com/oauth/token', {
+      const fetchResult = await resilientFetch<any>('https://api.mercadolibre.com/oauth/token', {
         method: 'POST',
+        timeoutMs: 10000,
+        maxRetries: 2,
+        isRetryable: true,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           'Accept': 'application/json'
@@ -82,9 +86,9 @@ async function refreshOrReturnToken(supabase: SupabaseClient<any>, conn: any): P
         })
       })
 
-      const tokenData = await res.json()
+      const tokenData = fetchResult.data || {}
 
-      if (!res.ok) {
+      if (!fetchResult.ok) {
         console.warn('[ML Token Service] Aviso na renovação silenciosa:', tokenData)
         if (conn.access_token) return conn.access_token
         throw new Error(`Falha ao renovar token do Mercado Livre: ${tokenData.message || tokenData.error}`)

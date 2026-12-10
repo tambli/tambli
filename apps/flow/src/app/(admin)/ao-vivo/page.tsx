@@ -380,7 +380,7 @@ export default function MonitorAoVivoPage() {
             <button
               onClick={() => setSoundEnabled(!soundEnabled)}
               className={`h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 transition-all cursor-pointer ${soundEnabled
-                  ? 'bg-[#B5F500] border-[#9ed600] text-[#1f2328]'
+                  ? 'bg-[#1D5EFF] border-[#1547D4] text-white'
                   : 'bg-[#f5f5f5] border-[#ddd] text-[#888] hover:bg-[#eee]'
                 }`}
               title={soundEnabled ? 'Som ativado' : 'Som mudo'}
@@ -407,7 +407,7 @@ export default function MonitorAoVivoPage() {
 
         <div className="lg:col-span-8 space-y-8">
 
-          <div className="bg-[#B5F500] rounded-2xl sm:rounded-3xl p-5 pb-6 sm:p-7 shadow-xs border border-[#a2e000] text-[#1f2328] relative overflow-hidden">
+          <div className="bg-[#1D5EFF] rounded-2xl sm:rounded-3xl p-5 pb-6 sm:p-7 shadow-xs border border-[#1547D4] text-white relative overflow-hidden">
             <div className="flex items-center justify-between gap-2 mb-4">
               <span className="text-[13px] sm:text-[14px] font-bold text-[#1f2328] uppercase tracking-wide flex items-center gap-1.5">
                 <Flame className="w-4 h-4 text-[#e74c3c]" />

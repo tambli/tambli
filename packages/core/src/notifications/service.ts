@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX CORE — CENTRAL NOTIFICATION SERVICE
+   Tambli CORE — CENTRAL NOTIFICATION SERVICE
    Distribui eventos, grava histórico e despacha para Brevo / In-App / SMS.
    A API Key do Brevo é injetada automaticamente do ambiente (Node ou Vite).
    ========================================================================== */

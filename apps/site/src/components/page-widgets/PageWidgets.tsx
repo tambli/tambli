@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, createElement, type ReactNode, type CSSProperties } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, createElement, Children, isValidElement, type ReactNode, type CSSProperties } from 'react'
 import { computeWidgetStyles, generateCompiledCSS } from '../../services/styleEngine'
 import {useSiteStandards} from './SiteStandards'
 import { supabase } from '../../lib/supabase'
@@ -320,9 +320,29 @@ export function Editable({ as = 'div', widgetId, label, children, content, style
   const iconName = typeof edit?.content?.icon === 'string' && edit.content.icon.trim() ? edit.content.icon.trim() : undefined
   const iconElement = iconName ? renderDynamicIcon(iconName, Number(edit?.content?.icon_size || (as === 'button' ? 18 : 20)), String(edit?.content?.icon_color || 'currentColor')) : null
 
+function isIconChild(child: any): boolean {
+  if (!isValidElement(child)) return false
+  if (child.type === 'svg') return true
+  const p = child.props as any
+  if (typeof p?.className === 'string' && p.className.includes('lucide')) return true
+  if (p && ('size' in p || 'strokeWidth' in p)) return true
+  if (typeof child.type === 'function' || typeof child.type === 'object') {
+    const typeObj = child.type as any
+    const name = typeObj?.displayName || typeObj?.name || typeObj?.render?.displayName || typeObj?.render?.name || ''
+    if (/icon|lucide|svg/i.test(name)) return true
+  }
+  return false
+}
+
   let renderedChildren = children
-  if (widgetType === 'icon' && iconElement) {
-    renderedChildren = iconElement
+  if (renderContent !== false && widgetType === 'icon' && iconElement) {
+    const nonIconChildren = Children.toArray(children).filter(child => !isIconChild(child))
+    renderedChildren = nonIconChildren.length > 0 ? (
+      <>
+        {iconElement}
+        {nonIconChildren}
+      </>
+    ) : iconElement
   } else if (as === 'button' && iconElement) {
     if (renderContent && typeof editedText === 'string') {
       const pos = edit?.content?.icon_position || 'before'

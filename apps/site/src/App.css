@@ -8,6 +8,21 @@
   flex: 1;
 }
 
+.site-navigation-loader-root {
+  display: contents;
+}
+
+.site-navigation-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 80%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 .checkout-entry-transition {
   position: fixed;
   inset: 0;
@@ -36,6 +51,12 @@
 
 .checkout-entry-transition__content strong {
   font-weight: 600;
+}
+
+/* Loader de entrada: acompanha o título sem dominar a tela. */
+.checkout-entry-transition .tambli-loader__mark {
+  width: 76px;
+  height: 76px;
 }
 
 .checkout-entry-transition__loader {

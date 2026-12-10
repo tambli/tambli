@@ -1,23 +1,70 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, Navigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 import { useFavorites } from '../context/FavoritesContext'
 import { useCart } from '../context/CartContext'
-import { ShoppingBag, Trash2, Check, Heart, Truck, ShieldCheck, ChevronRight } from 'lucide-react'
+import { ShoppingBag, Trash2, Check } from 'lucide-react'
 import { Editable } from '../components/page-widgets/PageWidgets'
 import EditableFlow from '../components/page-widgets/EditableFlow'
+import StorefrontProductCard from '../components/StorefrontProductCard'
+import { storefrontCard } from '../services/storefrontCommerce'
+import { supabase } from '../lib/supabase'
+import { getProducts } from '../services/products'
+import type { Product } from '../types/database'
 import './SavedItems.css'
 
+const formatMoney = (val: number) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val)
+
 export default function SavedItems() {
+  const { user, loading: authLoading } = useAuth()
   const { favorites, removeFavorite, clearFavorites } = useFavorites()
   const { addToCart, openCart } = useCart()
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({})
+  const [productsMap, setProductsMap] = useState<Record<string, Product>>({})
+
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: 28, height: 28, border: '2px solid #e5e5ea', borderTopColor: '#000', borderRadius: '50%', animation: 'tknSpin 0.7s linear infinite' }} />
+        <style>{`@keyframes tknSpin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <Navigate to="/login?redirect=/itens-salvos" replace />
+  }
+
+  useEffect(() => {
+    if (favorites.length === 0) {
+      setProductsMap({})
+      return
+    }
+    const ids = favorites.map(f => f.id).filter(Boolean)
+    if (ids.length === 0) return
+
+    getProducts({ manualProductIds: ids, onlyPublished: false })
+      .then((prods) => {
+        if (prods && prods.length > 0) {
+          const map: Record<string, Product> = {}
+          prods.forEach((p: any) => {
+            map[p.id] = p
+          })
+          setProductsMap(map)
+        }
+      })
+      .catch((err) => {
+        console.warn('Erro ao carregar favoritos:', err)
+      })
+  }, [favorites])
 
   const handleAddToCart = (item: any) => {
     addToCart({
       id: item.id,
       name: item.name,
-      price: item.price,
-      image: item.image_url || '',
+      price: Number(item.price || 0),
+      image: item.image_url || (Array.isArray(item.images) ? item.images[0] : ''),
       sku: item.sku || item.id,
       slug: item.slug || item.id,
       stock: 99
@@ -31,13 +78,14 @@ export default function SavedItems() {
 
   const handleAddAllToCart = () => {
     favorites.forEach(item => {
+      const p = productsMap[item.id] || item
       addToCart({
-        id: item.id,
-        name: item.name,
-        price: item.price,
-        image: item.image_url || '',
-        sku: item.sku || item.id,
-        slug: item.slug || item.id,
+        id: p.id,
+        name: p.name,
+        price: Number(p.price || 0),
+        image: p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || '',
+        sku: p.sku || p.id,
+        slug: p.slug || p.id,
         stock: 99
       })
     })
@@ -69,9 +117,6 @@ export default function SavedItems() {
                     </span>
                   )}
                 </div>
-                <Editable as="p" widgetId="saveditems-2" className="apple-saved-desc">
-                  Seus produtos favoritos em um só lugar.
-                </Editable>
               </div>
 
               {favorites.length > 0 && (
@@ -80,17 +125,19 @@ export default function SavedItems() {
                     type="button"
                     className="apple-saved-btn-add-all"
                     onClick={handleAddAllToCart}
+                    title="Mover todos para a sacola"
+                    aria-label="Mover todos para a sacola"
                   >
-                    <ShoppingBag size={15} />
-                    Mover todos para a sacola
+                    <ShoppingBag size={18} />
                   </button>
                   <button
                     type="button"
                     className="apple-saved-btn-clear"
                     onClick={clearFavorites}
                     title="Limpar todos os favoritos"
+                    aria-label="Limpar todos os favoritos"
                   >
-                    Limpar lista
+                    <Trash2 size={18} />
                   </button>
                 </div>
               )}
@@ -100,15 +147,17 @@ export default function SavedItems() {
           {/* ── Content Area: Empty State OR Grid ── */}
           {favorites.length === 0 ? (
             <Editable as="div" widgetId="saved-empty" label="Estado vazio dos itens salvos" widgetType="container" editorKind="container" renderContent={false} className="apple-saved-empty-view">
-              <div className="apple-saved-empty-icon">
-                <Heart size={38} strokeWidth={1.5} />
-              </div>
+              <img
+                className="apple-saved-empty-illustration"
+                src="/saved-items-empty-tambli.webp"
+                alt="Ilustração Tambli de itens salvos"
+              />
               <Editable as="h2" widgetId="saveditems-3" className="apple-saved-empty-heading">Sua lista de salvos está vazia</Editable>
               <Editable as="p" widgetId="saveditems-4" className="apple-saved-empty-desc">
                 Salve produtos para consultar depois.
               </Editable>
               <Link to="/produtos" className="apple-saved-empty-shop-link">
-                Explorar Catálogo TEKNIX
+                Explorar Catálogo Tambli
               </Link>
 
               {/* Categorias Rápidas */}
@@ -126,117 +175,70 @@ export default function SavedItems() {
             <Editable as="div" widgetId="saved-grid" label="Grade de itens salvos" widgetType="grid" editorKind="container" renderContent={false} className="apple-saved-items-grid">
               <EditableFlow id="saved-items" label="Cards dos itens salvos" compact>
                 {favorites.map(item => {
-                  const productUrl = `/${item.slug || item.id}`
+                  const dbProd = productsMap[item.id]
+                  const fullProduct: Product = dbProd || {
+                    id: item.id,
+                    name: item.name,
+                    price: item.price,
+                    promo_price: item.promo_price ?? null,
+                    image_url: item.image_url || '',
+                    images: item.image_url ? [item.image_url] : [],
+                    slug: item.slug || item.id,
+                    sku: item.sku || item.id,
+                    created_at: '',
+                    updated_at: ''
+                  } as any
+
                   const isAdded = addedIds[item.id]
-                  const installmentVal = (item.price / 10).toFixed(2).replace('.', ',')
 
                   return (
-                    <Editable
-                      as="div"
-                      key={item.id}
-                      widgetId={`saved-card-${item.id}`}
-                      productId={item.id}
-                      label={`Produto salvo: ${item.name}`}
-                      widgetType="storefrontCard"
-                      editorKind="widget"
-                      renderContent={false}
-                      className="apple-saved-card"
-                    >
-                      {/* Botão de exclusão discreto no topo */}
-                      <button
-                        type="button"
-                        className="apple-saved-card-remove-top"
-                        onClick={() => removeFavorite(item.id)}
-                        title="Remover dos salvos"
-                        aria-label="Remover dos salvos"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-
-                      {/* Thumbnail com link */}
-                      <Link to={productUrl} className="apple-saved-card-thumb" aria-label={`Ver detalhes de ${item.name}`}>
-                        <Editable
-                          as="img"
-                          widgetId={`saved-card-${item.id}-image`}
-                          productId={item.id}
-                          label={`Imagem: ${item.name}`}
-                          widgetType="image"
-                          src={item.image_url || 'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=800&auto=format&fit=crop&q=80'}
-                          alt={item.name}
+                    <div key={item.id} className="apple-saved-card-wrapper">
+                      <div style={{ flex: 1 }}>
+                        <StorefrontProductCard
+                          instance="saved"
+                          to={`/${encodeURIComponent((fullProduct as any).slug || fullProduct.sku || fullProduct.id)}`}
+                          product={{
+                            ...storefrontCard(fullProduct),
+                            id: fullProduct.id,
+                            title: fullProduct.name,
+                            img: fullProduct.images?.[0] || fullProduct.image_url || '',
+                            images: fullProduct.images,
+                            oldPrice: fullProduct.promo_price && fullProduct.promo_price < (fullProduct.price || 0) ? formatMoney(fullProduct.price || 0) : null,
+                            pricePix: storefrontCard(fullProduct).pricePix,
+                            hasNoPixLabel: true,
+                            commerceProduct: fullProduct,
+                          }}
                         />
-                      </Link>
-
-                      {/* Corpo do Card */}
-                      <div className="apple-saved-card-body">
-                        {/* Tags de Confiança e Frete */}
-                        <div className="apple-saved-card-tags">
-                          <span className="card-tag shipping">
-                            <Truck size={12} />
-                            Frete Grátis
-                          </span>
-                          <span className="card-tag stock">
-                            <ShieldCheck size={12} />
-                            Em estoque
-                          </span>
-                        </div>
-
-                        {/* Título com Link */}
-                        <Link to={productUrl} className="apple-saved-card-title-link">
-                          <Editable
-                            as="h3"
-                            widgetId={`saved-card-${item.id}-title`}
-                            productId={item.id}
-                            label={`Título: ${item.name}`}
-                            widgetType="heading"
-                            className="apple-saved-card-title"
-                          >
-                            {item.name}
-                          </Editable>
-                        </Link>
-
-                        {/* Preço e Parcelamento */}
-                        <div className="apple-saved-card-pricing">
-                          <Editable
-                            as="p"
-                            widgetId={`saved-card-${item.id}-price`}
-                            productId={item.id}
-                            label="Preço"
-                            widgetType="text"
-                            className="apple-saved-card-price"
-                          >
-                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.price)}
-                          </Editable>
-                          <span className="apple-saved-card-installments">
-                            em até <strong>10x de R$ {installmentVal}</strong> sem juros
-                          </span>
-                        </div>
-
-                        {/* Ações do Card */}
-                        <div className="apple-saved-card-actions">
-                          <button
-                            type="button"
-                            className={`apple-saved-btn-buy ${isAdded ? 'is-added' : ''}`}
-                            onClick={() => handleAddToCart(item)}
-                          >
-                            {isAdded ? (
-                              <>
-                                <Check size={16} />
-                                Adicionado à sacola!
-                              </>
-                            ) : (
-                              <>
-                                <ShoppingBag size={16} />
-                                Colocar na sacola
-                              </>
-                            )}
-                          </button>
-                          <Link to={productUrl} className="apple-saved-btn-view">
-                            Ver detalhes
-                            <ChevronRight size={14} />
-                          </Link>
-                        </div>
                       </div>
-                    </Editable>
+                      <div className="apple-saved-card-actions">
+                        <button
+                          type="button"
+                          className={`apple-saved-btn-buy ${isAdded ? 'is-added' : ''}`}
+                          onClick={() => handleAddToCart(fullProduct)}
+                        >
+                          {isAdded ? (
+                            <>
+                              <Check size={16} />
+                              <span>Adicionado!</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingBag size={16} />
+                              <span>Mover para a sacola</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="apple-saved-btn-remove"
+                          onClick={() => removeFavorite(item.id)}
+                          title="Remover dos salvos"
+                          aria-label="Remover dos salvos"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
                   )
                 })}
               </EditableFlow>

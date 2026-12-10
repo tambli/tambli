@@ -18,6 +18,7 @@ import AppleImageAccordion from './AppleImageAccordion'
 import AppleStoreBenefitsScroller from './AppleStoreBenefitsScroller'
 import AppleStoreOffersScroller from './AppleStoreOffersScroller'
 import { evaluateDisplayConditions, type DisplayCondition } from '../services/displayConditions'
+import TambliLoader from './TambliLoader'
 
 interface PageWidget {
   id: string
@@ -264,7 +265,7 @@ function ElementorTabs({ content, widget, s }: { content: Record<string, any>; w
     : [
         { title: 'Visão Geral', content: 'Desenvolvido para máxima durabilidade e performance industrial em qualquer trabalho.' },
         { title: 'Especificações', content: 'Potência: 21V Max | Bateria: 4.0Ah Li-Ion | Mandril: 1/2" metálico | Peso: 1.6kg.' },
-        { title: 'Garantia', content: '12 meses de garantia oficial com suporte direto TEKNIX e troca expressa.' },
+        { title: 'Garantia', content: '12 meses de garantia com suporte direto Tambli e troca expressa.' },
       ]
 
   const [activeTab, setActiveTab] = useState(0)
@@ -341,7 +342,7 @@ function ElementorAccordionWidget({
     ? sch.list_items
     : [
         { title: 'Qual é o prazo de entrega dos pedidos?', content: 'O prazo varia conforme a sua região, com entregas expressas via transportadora rastreada em até 3 a 7 dias úteis.' },
-        { title: 'Os produtos possuem garantia oficial TEKNIX?', content: 'Sim, todos os nossos produtos possuem garantia de fábrica de 12 meses contra defeitos de fabricação.' },
+        { title: 'Os produtos possuem garantia Tambli?', content: 'Sim, todos os nossos produtos possuem garantia de fábrica de 12 meses contra defeitos de fabricação.' },
         { title: 'Quais são as formas de pagamento disponíveis?', content: 'Aceitamos cartão de crédito em até 12x, Pix com desconto exclusivo e boleto bancário.' },
       ]
 
@@ -1133,7 +1134,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
     }
 
     case 'productHero': {
-      const name = (resolveDynamicValue('product.name', product) as string) || (content.title as string) || 'Produto TEKNIX'
+      const name = (resolveDynamicValue('product.name', product) as string) || (content.title as string) || 'Produto Tambli'
       const image = (resolveDynamicValue('product.image_url', product) as string) || (content.image as string)
       const sku = (resolveDynamicValue('product.sku', product) as string) || (content.sku as string)
       const description = (resolveDynamicValue('product.description', product) as string) || (content.description as string) || (resolveDynamicValue('product.notes', product) as string)
@@ -1538,7 +1539,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#ff3b30', color: '#fff', padding: '4px 10px', borderRadius: 980, fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: 8 }}>
                 <Zap size={12} fill="#fff" /> {String(content.badge_text || 'OFERTA RELÂMPAGO')}
               </div>
-              <h3 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.02em' }}>{String(content.title || 'Ofertas Relâmpago TEKNIX')}</h3>
+              <h3 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.02em' }}>{String(content.title || 'Ofertas Relâmpago Tambli')}</h3>
               {Boolean(content.subtitle) && <p style={{ margin: '6px 0 0', opacity: 0.7, fontSize: '0.9rem' }}>{String(content.subtitle)}</p>}
             </div>
             {Boolean(content.end_date) && (
@@ -2001,7 +2002,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
     case 'newsletter':
       return (
         <div style={{ padding: 32, background: '#1d1d1f', color: '#fff', borderRadius: 16, textAlign: 'center', ...s }}>
-          <h3 style={{ margin: '0 0 8px', fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.02em' }}>Receba Novidades TEKNIX</h3>
+          <h3 style={{ margin: '0 0 8px', fontFamily: "'Space Grotesk', sans-serif", fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.02em' }}>Receba Novidades Tambli</h3>
           <p style={{ margin: '0 0 20px', opacity: 0.8, fontSize: '0.9rem' }}>Fique por dentro dos lançamentos e ofertas exclusivas.</p>
           <div style={{ display: 'flex', gap: 8, maxWidth: 440, margin: '0 auto' }}>
             <input placeholder="Seu melhor e-mail" style={{ flex: 1, padding: '10px 14px', borderRadius: 8, border: 'none' }} />
@@ -2057,7 +2058,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
             { text: 'Motor Brushless 21V de alto torque' },
             { text: 'Bateria Íon-Lítio com autonomia estendida' },
             { text: 'Mandril de aperto rápido metálico 1/2"' },
-            { text: 'Garantia oficial de 12 meses TEKNIX' }
+            { text: 'Garantia de 12 meses Tambli' }
           ]
       const iconColor = (content.icon_color as string) || '#a2e000'
       const textColor = (content.text_color as string) || '#1d1d1f'
@@ -2710,7 +2711,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
               {/* Register Link */}
               {showRegisterLink && (
                 <div style={{ textAlign: 'center', marginTop: '10px', paddingTop: '14px', borderTop: '1px solid #f0f0f2', fontSize: '13px', color: '#86868b' }}>
-                  Não tem uma conta TEKNIX?{' '}
+                  Não tem uma conta Tambli?{' '}
                   <a href="#" onClick={e => e.preventDefault()} style={{ color: '#0071e3', fontWeight: 500, textDecoration: 'none' }}>
                     Crie a sua agora ›
                   </a>
@@ -2726,7 +2727,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
     case 'postExcerpt':
     case 'post-excerpt': {
       const excerpt = resolveDynamicValue(content.excerpt || content.text || (content as any).custom_excerpt, product) as string ||
-        'Descubra as novidades mais recentes e inovações da linha TEKNIX. Equipamentos de alta performance projetados para entregar máxima eficiência, durabilidade e precisão profissional.'
+        'Descubra as novidades mais recentes e inovações da linha Tambli. Equipamentos de alta performance projetados para entregar máxima eficiência, durabilidade e precisão profissional.'
       const showReadMore = content.show_read_more !== false
       const readMoreText = (content.read_more_text as string) || 'Ler mais ›'
       const alignVal = (s.textAlign as string) || (content.align as string) || 'left'
@@ -2821,7 +2822,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
     case 'postInfo':
     case 'post-info': {
       const date = (content.date as string) || new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
-      const author = (content.author as string) || 'Equipe Editorial TEKNIX'
+      const author = (content.author as string) || 'Equipe Editorial Tambli'
       const category = (content.category as string) || 'Tecnologia & Inovação'
       const showDate = content.show_date !== false
       const showAuthor = content.show_author !== false
@@ -2867,7 +2868,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
     case 'site-logo': {
       return (
         <div id={id} className={className} style={{ display: 'inline-flex', alignItems: 'center', ...s }}>
-          <span style={{ fontSize: '22px', fontWeight: 800, letterSpacing: '-0.04em', color: '#1d1d1f' }}>teknix<span style={{ color: '#0071e3' }}>.</span></span>
+          <span style={{ fontSize: '22px', fontWeight: 800, letterSpacing: '-0.04em', color: '#1d1d1f' }}>tambli<span style={{ color: '#0071e3' }}>.</span></span>
         </div>
       )
     }
@@ -2876,7 +2877,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
     case 'site-title': {
       return (
         <div id={id} className={className} style={{ fontSize: '20px', fontWeight: 700, letterSpacing: '-0.02em', color: '#1d1d1f', ...s }}>
-          TEKNIX Store
+          Tambli Store
         </div>
       )
     }
@@ -3261,7 +3262,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
     }
 
     case 'testimonial': {
-      const quote = String(content.text || content.quote || content.description || 'Os equipamentos TEKNIX revolucionaram a produtividade da nossa equipe com precisão e durabilidade impressionantes.')
+      const quote = String(content.text || content.quote || content.description || 'Os equipamentos Tambli revolucionaram a produtividade da nossa equipe com precisão e durabilidade impressionantes.')
       const name = String(content.name || content.author || 'Carlos Eduardo')
       const job = String(content.job || content.role || content.title || 'Engenheiro Chefe de Obras')
       const avatar = (content.image as string) || (content.avatar as string) || ''
@@ -3651,7 +3652,7 @@ function DynamicProductGrid({ content, style }: { content: Record<string, unknow
   }, [content])
 
   if (loading) {
-    return <div style={{ padding: 40, textAlign: 'center', ...style }}><div className="spinner" /></div>
+    return <div style={{ padding: 40, textAlign: 'center', ...style }}><TambliLoader compact active size={40} /></div>
   }
 
   const columns = Number(content.product_columns) || 4
@@ -3741,8 +3742,8 @@ export const FALLBACK_PREVIEW_PRODUCT: Product = {
   cost_purchase: 500.00,
   stock: 24,
   image_url: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=1200&q=80',
-  description: '<p>Desenvolvida para atender às demandas mais rigorosas da indústria e construção civil, a <strong>Furadeira e Parafusadeira TEKNIX 18V Brushless</strong> oferece torque de 65 Nm, 2 velocidades mecânicas variáveis e mandril metálico de aperto rápido.</p><p>Acompanha 2 baterias de 4.0Ah de alta durabilidade e carregador bivolt ultra-rápido.</p>',
-  brand: 'TEKNIX Industrial',
+  description: '<p>Desenvolvida para atender às demandas mais rigorosas da indústria e construção civil, a <strong>Furadeira e Parafusadeira Tambli 18V Brushless</strong> oferece torque de 65 Nm, 2 velocidades mecânicas variáveis e mandril metálico de aperto rápido.</p><p>Acompanha 2 baterias de 4.0Ah de alta durabilidade e carregador bivolt ultra-rápido.</p>',
+  brand: 'Tambli',
   category: 'Ferramentas Elétricas',
   status: 'active',
   created_at: new Date().toISOString(),
@@ -4339,7 +4340,7 @@ export function ProductCarouselDynamic({
   }, [content])
 
   if (loading) {
-    return <div style={{ padding: 40, textAlign: 'center', ...style }}><div className="spinner" /></div>
+    return <div style={{ padding: 40, textAlign: 'center', ...style }}><TambliLoader compact active size={40} /></div>
   }
 
   if (products.length === 0) {
@@ -4400,7 +4401,7 @@ export function ProductCarouselDynamic({
               </div>
               <div style={{ padding: 16 }}>
                 <span style={{ fontSize: 11, color: '#86868b', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: 4 }}>
-                  {prod.brand || 'TEKNIX'}
+                  {prod.brand || 'Tambli'}
                 </span>
                 <h4 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#1d1d1f', margin: '0 0 10px', lineHeight: 1.3, height: '2.6em', overflow: 'hidden' }}>
                   {prod.name}

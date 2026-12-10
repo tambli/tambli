@@ -33,19 +33,40 @@ export default function MarketplacesConfigPage() {
       .from('marketplace_connections')
       .select('id, marketplace_id, seller_id, status, account_name, last_sync_at')
 
-    const connByMarketplace: Record<string, MarketplaceConnection[]> = {}
-    for (const conn of connections || []) {
-      const key = conn.marketplace_id?.toLowerCase() || ''
-      if (!connByMarketplace[key]) connByMarketplace[key] = []
-      connByMarketplace[key].push(conn)
-    }
+    const { data: accounts } = await s
+      .from('marketplace_accounts')
+      .select('id, marketplace_id, seller_id, status, account_name, last_sync_at')
 
     return (mps || []).map(mp => {
-      const conns = connByMarketplace[mp.code.toLowerCase()] || connByMarketplace[mp.id] || []
+      const mpId = mp.id
+      const mpCodeNorm = mp.code ? mp.code.toLowerCase().replace(/_/g, '') : ''
+
+      const matched = [
+        ...(accounts || []).filter(a => a.marketplace_id === mpId || (a.marketplace_id && a.marketplace_id.toLowerCase().replace(/_/g, '') === mpCodeNorm)),
+        ...(connections || []).filter(c => c.marketplace_id === mpId || (c.marketplace_id && c.marketplace_id.toLowerCase().replace(/_/g, '') === mpCodeNorm))
+      ]
+
+      const seen = new Set<string>()
+      const uniqueConns: MarketplaceConnection[] = []
+      for (const m of matched) {
+        const key = m.seller_id || m.account_name || m.id
+        if (!seen.has(key)) {
+          seen.add(key)
+          uniqueConns.push({
+            id: m.id,
+            marketplace_id: mp.code,
+            seller_id: m.seller_id,
+            status: m.status === 'ACTIVE' ? 'CONNECTED' : (m.status || 'CONNECTED'),
+            account_name: m.account_name,
+            last_sync_at: m.last_sync_at
+          })
+        }
+      }
+
       return {
         ...mp,
-        connections: conns,
-        connected_count: conns.filter(c => c.status === 'CONNECTED').length,
+        connections: uniqueConns,
+        connected_count: uniqueConns.filter(c => c.status === 'CONNECTED' || c.status === 'ACTIVE').length,
       }
     })
   })

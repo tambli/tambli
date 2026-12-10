@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { X, CheckCircle2, Loader2, ArrowRight, Zap, ExternalLink, Key, Store, RefreshCw, AlertCircle } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { X, CheckCircle2, Loader2, ArrowRight, Zap, ExternalLink, Key, Store, RefreshCw, AlertCircle, ShieldCheck } from 'lucide-react'
 import { MarketplaceLogo } from '@/components/MarketplaceLogos'
 import { createClient } from '@/utils/supabase/client'
 import { useNotification } from '@/contexts/NotificationContext'
@@ -10,6 +10,7 @@ interface ConnectMarketplaceModalProps {
   open: boolean
   onClose: () => void
   onSuccess: () => void
+  initialPlatformId?: string
 }
 
 interface PlatformConfig {
@@ -40,61 +41,122 @@ const PLATFORMS: PlatformConfig[] = [
     authType: 'oauth',
     authUrl: '/api/auth/mercadolivre',
     fields: [
-      { key: 'account_name', label: 'Nome / Apelido da Conta', placeholder: 'Ex: TEKNIXBRASIL', required: true },
+      { key: 'account_name', label: 'Nome / Apelido da Conta', placeholder: 'Ex: TEKNIXBRASIL 2 ou Nome da Loja', required: true },
       { key: 'seller_id', label: 'ID do Vendedor (User ID)', placeholder: 'Ex: 470831049', required: true },
       { key: 'access_token', label: 'Token de Acesso / Access Token (Opcional se clicar no botão acima)', placeholder: 'APP_USR-8874323668438382-...', type: 'password' },
+    ]
+  },
+  {
+    id: 'shopee',
+    name: 'Shopee',
+    code: 'SHOPEE',
+    tagline: 'Sincronização de pedidos, estoque e catálogo',
+    color: '#EE4D2D',
+    bgColor: 'bg-[#FFF2EE]',
+    borderColor: 'border-[#EE4D2D]',
+    authType: 'token',
+    fields: [
+      { key: 'account_name', label: 'Nome / Apelido da Loja', placeholder: 'Ex: TEKNIX Shopee Oficial', required: true },
+      { key: 'seller_id', label: 'ID da Loja (Shop ID)', placeholder: 'Ex: 123456789', required: true },
+      { key: 'access_token', label: 'Partner Key / Access Token', placeholder: 'Token de acesso da API Shopee', type: 'password', required: true },
+    ]
+  },
+  {
+    id: 'magalu',
+    name: 'Magazine Luiza',
+    code: 'MAGALU',
+    tagline: 'Sincronização de pedidos e estoque Magalu',
+    color: '#0086FF',
+    bgColor: 'bg-[#EBF5FF]',
+    borderColor: 'border-[#0086FF]',
+    authType: 'token',
+    fields: [
+      { key: 'account_name', label: 'Nome / Apelido da Loja', placeholder: 'Ex: TEKNIX Magalu', required: true },
+      { key: 'seller_id', label: 'Seller ID Magalu', placeholder: 'Ex: magalu_teknix', required: true },
+      { key: 'access_token', label: 'Chave de Acesso / Token API', placeholder: 'Token do Integrakit / Magalu', type: 'password', required: true },
+    ]
+  },
+  {
+    id: 'amazon',
+    name: 'Amazon',
+    code: 'AMAZON',
+    tagline: 'Sincronização de pedidos, estoque e catálogo Amazon SP-API',
+    color: '#FF9900',
+    bgColor: 'bg-[#FFF8E7]',
+    borderColor: 'border-[#FF9900]',
+    authType: 'token',
+    fields: [
+      { key: 'account_name', label: 'Nome da Loja Amazon', placeholder: 'Ex: TEKNIX Amazon Store', required: true },
+      { key: 'seller_id', label: 'Merchant / Seller ID', placeholder: 'Ex: A21TJRUUN4KGV', required: true },
+      { key: 'access_token', label: 'LWA Refresh Token / Client Secret', placeholder: 'Atzr|...', type: 'password', required: true },
+    ]
+  },
+  {
+    id: 'tiktok',
+    name: 'TikTok Shop',
+    code: 'TIKTOK_SHOP',
+    tagline: 'Vendas, catálogo e pedidos TikTok Shop',
+    color: '#000000',
+    bgColor: 'bg-[#F5F5F5]',
+    borderColor: 'border-[#333333]',
+    authType: 'token',
+    fields: [
+      { key: 'account_name', label: 'Nome da Loja TikTok', placeholder: 'Ex: TEKNIX TikTok Shop', required: true },
+      { key: 'seller_id', label: 'Shop Cipher / Seller ID', placeholder: 'Ex: ROW_12345678', required: true },
+      { key: 'access_token', label: 'Access Token / App Secret', placeholder: 'Token da API TikTok Shop Partner', type: 'password', required: true },
     ]
   },
   {
     id: 'shopify',
     name: 'Shopify',
     code: 'SHOPIFY',
-    tagline: 'Integração em desenvolvimento',
+    tagline: 'Catálogo e pedidos Shopify',
     color: '#95BF47',
     bgColor: 'bg-[#F4F9EC]',
     borderColor: 'border-[#95BF47]',
-    authType: 'shopify',
-    disabled: true,
-    fields: []
-  },
-  {
-    id: 'tiktok',
-    name: 'TikTok Shop',
-    code: 'TIKTOK_SHOP',
-    tagline: 'Integração em desenvolvimento',
-    color: '#000000',
-    bgColor: 'bg-[#F5F5F5]',
-    borderColor: 'border-[#333333]',
     authType: 'token',
-    disabled: true,
-    fields: []
-  },
-  {
-    id: 'magalu',
-    name: 'Magazine Luiza',
-    code: 'MAGALU',
-    tagline: 'Integração em desenvolvimento',
-    color: '#0086FF',
-    bgColor: 'bg-[#EBF5FF]',
-    borderColor: 'border-[#0086FF]',
-    authType: 'token',
-    disabled: true,
-    fields: []
+    fields: [
+      { key: 'account_name', label: 'Nome da Loja', placeholder: 'Ex: Loja Shopify Principal', required: true },
+      { key: 'seller_id', label: 'Domínio (myshopify.com)', placeholder: 'Ex: loja.myshopify.com', required: true },
+      { key: 'access_token', label: 'Admin API Access Token', placeholder: 'shpat_...', type: 'password', required: true },
+    ]
   },
 ]
 
-export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: ConnectMarketplaceModalProps) {
+export default function ConnectMarketplaceModal({ open, onClose, onSuccess, initialPlatformId }: ConnectMarketplaceModalProps) {
   const { notify } = useNotification()
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformConfig | null>(null)
+  const [authSubMode, setAuthSubMode] = useState<'oauth' | 'manual'>('oauth')
   const [formData, setFormData] = useState<Record<string, string>>({})
   const [connecting, setConnecting] = useState(false)
   const [showOther, setShowOther] = useState(false)
+
+  // Auto-seleciona a plataforma inicial quando modal abre
+  useEffect(() => {
+    if (open && initialPlatformId) {
+      const cleanTarget = initialPlatformId.toLowerCase().replace(/[^a-z0-9]/g, '')
+      const match = PLATFORMS.find(p => {
+        const pId = p.id.toLowerCase().replace(/[^a-z0-9]/g, '')
+        const pCode = p.code.toLowerCase().replace(/[^a-z0-9]/g, '')
+        const pName = p.name.toLowerCase().replace(/[^a-z0-9]/g, '')
+        return pId === cleanTarget || pCode === cleanTarget || pName.includes(cleanTarget) || cleanTarget.includes(pId) || cleanTarget.includes(pCode)
+      })
+      if (match) {
+        setSelectedPlatform(match)
+        setAuthSubMode(match.authType === 'oauth' ? 'oauth' : 'manual')
+        setFormData({ account_name: `Loja ${match.name}` })
+      }
+    } else if (!open) {
+      setSelectedPlatform(null)
+    }
+  }, [open, initialPlatformId])
 
   if (!open) return null
 
   const handleSelect = (p: PlatformConfig) => {
     if (p.disabled) return
     setSelectedPlatform(p)
+    setAuthSubMode('oauth')
     setFormData({ account_name: `Minha Loja ${p.name}` })
   }
 
@@ -103,99 +165,45 @@ export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: Co
     if (!selectedPlatform || selectedPlatform.disabled) return
 
     setConnecting(true)
-    const supabase = createClient()
 
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-
-      // 1. Garantir que o marketplace existe na tabela de marketplaces
-      let marketplaceId: string | null = null
-      const { data: existingMp } = await supabase
-        .from('marketplaces')
-        .select('id')
-        .eq('code', selectedPlatform.code)
-        .single()
-
-      if (existingMp) {
-        marketplaceId = existingMp.id
-      } else {
-        const { data: createdMp } = await supabase
-          .from('marketplaces')
-          .insert({
-            name: selectedPlatform.name,
-            code: selectedPlatform.code,
-            type: 'MARKETPLACE',
-            api_available: !selectedPlatform.disabled,
-            oauth_available: selectedPlatform.authType === 'oauth',
-            webhook_available: !selectedPlatform.disabled,
-            status: 'ACTIVE',
-            logo: `/logos/${selectedPlatform.id === 'mercadolivre' ? 'mercado-livre' : selectedPlatform.id}.svg`
-          })
-          .select('id')
-          .single()
-        
-        if (createdMp) marketplaceId = createdMp.id
-      }
-
-      // 2. Criar ou atualizar a conexão em marketplace_connections
       const accountName = formData.account_name || `Loja ${selectedPlatform.name}`
       const sellerId = formData.seller_id || formData.store_domain
       const accessToken = formData.access_token
 
-      if (!accessToken && selectedPlatform.authType !== 'oauth') {
-        throw new Error('Token de acesso é obrigatório para esta plataforma.')
+      if (!sellerId && !accountName) {
+        throw new Error('Informe o ID do Vendedor ou Nome da Conta.')
       }
 
-      const { error: connError } = await supabase
-        .from('marketplace_connections')
-        .upsert({
-          user_id: user?.id,
-          marketplace_id: selectedPlatform.id,
-          seller_id: sellerId,
+      // Envia diretamente para a API do servidor Flow, que possui privilégios de banco
+      // e garante a inserção em marketplace_connections e marketplace_accounts
+      const res = await fetch('/api/marketplaces/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          platform_id: selectedPlatform.id,
+          platform_code: selectedPlatform.code,
           account_name: accountName,
-          access_token: accessToken || '',
-          is_active: true,
-          status: 'CONNECTED',
-          last_sync_at: new Date().toISOString()
+          seller_id: sellerId,
+          access_token: accessToken || null
         })
+      })
 
-      if (connError) console.warn('Conn table warning:', connError.message)
+      const data = await res.json()
 
-      // 3. Criar a conta em marketplace_accounts se a tabela existir
-      if (marketplaceId) {
-        await supabase
-          .from('marketplace_accounts')
-          .upsert({
-            marketplace_id: marketplaceId,
-            user_id: user?.id,
-            account_name: accountName,
-            seller_id: sellerId,
-            status: 'ACTIVE',
-            auto_sync_stock: true,
-            auto_sync_prices: true,
-            auto_import_orders: true,
-            access_token: accessToken || null,
-            last_sync_at: new Date().toISOString()
-          }, { onConflict: 'seller_id' })
+      if (!res.ok) {
+        throw new Error(data.error || 'Falha ao salvar conta no banco de dados.')
       }
 
-      // 4. Se for Mercado Livre, dispara a sincronização dos anúncios e produtos reais
-      if (selectedPlatform.id === 'mercadolivre') {
-        try {
-          await fetch('/api/sync/mercadolivre', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sellerId })
-          })
-        } catch (e) {
-          console.warn('Initial sync warning:', e)
-        }
+      // Notifica em tempo real para atualizar todas as telas instantaneamente
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('teknix:data-updated'))
       }
 
       notify({
         type: 'success',
-        title: 'Conexão Estabelecida!',
-        message: `${selectedPlatform.name} foi conectado com sucesso.`
+        title: 'Conta Conectada com Sucesso!',
+        message: data.message || `A conta "${accountName}" foi conectada e salva no sistema.`
       })
 
       onSuccess()
@@ -205,8 +213,8 @@ export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: Co
       console.error('Erro na conexão:', err)
       notify({
         type: 'error',
-        title: 'Erro na Conexão',
-        message: err instanceof Error ? err.message : 'Não foi possível concluir a autenticação do canal.'
+        title: 'Erro ao Conectar',
+        message: err instanceof Error ? err.message : 'Não foi possível salvar a conta no banco de dados.'
       })
     } finally {
       setConnecting(false)
@@ -218,182 +226,264 @@ export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: Co
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-[4px] p-3 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-[14px] w-full max-w-xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] flex flex-col max-h-[90vh] overflow-hidden border border-[#e6e6e6]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-[4px] p-3 sm:p-5 animate-in fade-in duration-200">
+      <div className="bg-white rounded-[22px] w-full max-w-4xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] flex flex-col max-h-[90vh] overflow-hidden border border-slate-200/90">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#e6e6e6] bg-white">
-          <div>
-            <h2 className="text-[16px] font-semibold text-[#111111] flex items-center gap-2">
-              <Zap className="w-4 h-4 text-[#111111]" />
-              Conectar Canal de Venda
-            </h2>
-            <p className="text-[12.5px] text-[#666666] mt-0.5">
-              Selecione o marketplace para autenticar e sincronizar estoque e pedidos automaticamente.
-            </p>
+        <div className="flex items-center justify-between px-6 sm:px-7 py-4 border-b border-slate-100 bg-white">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/60 flex items-center justify-center text-amber-600 shadow-xs">
+              <Zap className="w-5 h-5 fill-amber-500/20 text-amber-600" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-[16.5px] font-bold text-slate-900 tracking-tight">
+                  Conectar Canal de Venda
+                </h2>
+                {selectedPlatform && (
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80">
+                    {selectedPlatform.name}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12px] text-slate-500 mt-0.5">
+                {selectedPlatform
+                  ? `Configure a sincronização automática de pedidos e estoque com o ${selectedPlatform.name}.`
+                  : 'Selecione o marketplace para autenticar e sincronizar estoque e pedidos automaticamente.'}
+              </p>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#111111] transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="p-6 overflow-y-auto space-y-4">
+        {/* Content (com visual landscape) */}
+        <div className="p-6 sm:p-7 overflow-y-auto">
           {!selectedPlatform ? (
             <>
-              <p className="text-[11px] font-semibold uppercase text-[#999] tracking-wider mb-2">
+              <p className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider mb-3">
                 Canais Disponíveis para Integração Direta
               </p>
 
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                 {PLATFORMS.map(p => (
-                   <div
-                     key={p.id}
-                     onClick={() => handleSelect(p)}
-                     className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${
-                       p.disabled
-                         ? 'border-[#e6e6e6] bg-[#fafafa] opacity-70 cursor-not-allowed'
-                         : 'border-[#e6e6e6] hover:border-[#1f2328] hover:shadow-md cursor-pointer bg-white group'
-                     }`}
-                   >
-                     <div>
-                       <div className="flex items-center justify-between mb-3">
-                         <div className="w-12 h-12 rounded-xl bg-[#fafafa] border border-[#f0f0f0] p-2 flex items-center justify-center">
-                           <MarketplaceLogo name={p.name} className="w-8 h-8" />
-                         </div>
-                         {p.disabled ? (
-                           <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[#f5f5f5] text-[#999]">
-                             Em breve
-                           </span>
-                         ) : (
-                           <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[#f5f5f5] text-[#1f2328] group-hover:bg-[#1f2328] group-hover:text-white transition-colors">
-                             Conectar →
-                           </span>
-                         )}
-                       </div>
-                       <h3 className="text-[14px] font-bold text-[#333] group-hover:text-[#1f2328] transition-colors">
-                         {p.name}
-                       </h3>
-                       <p className="text-[11px] text-[#888] mt-1 leading-relaxed line-clamp-2">
-                         {p.tagline}
-                       </p>
-                     </div>
+              {/* Grid 3 colunas em landscape */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                {PLATFORMS.map(p => (
+                  <div
+                    key={p.id}
+                    onClick={() => handleSelect(p)}
+                    className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${
+                      p.disabled
+                        ? 'border-slate-200 bg-slate-50/60 opacity-65 cursor-not-allowed'
+                        : 'border-slate-200 hover:border-slate-900 hover:shadow-md cursor-pointer bg-white group'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-100 p-2 flex items-center justify-center">
+                          <MarketplaceLogo name={p.name} className="w-7 h-7" />
+                        </div>
+                        {p.disabled ? (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                            Em breve
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+                            Conectar →
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-[14px] font-bold text-slate-800 group-hover:text-slate-900 transition-colors">
+                        {p.name}
+                      </h3>
+                      <p className="text-[11.5px] text-slate-500 mt-1 leading-relaxed line-clamp-2">
+                        {p.tagline}
+                      </p>
+                    </div>
 
-                     <div className="mt-4 pt-3 border-t border-[#f5f5f5] flex items-center justify-between text-[10px] text-[#999]">
-                       <span>API & Webhook</span>
-                       {p.disabled ? (
-                         <span className="flex items-center gap-1 text-[#999]">
-                           <span className="w-1.5 h-1.5 rounded-full bg-[#ccc]" />
-                           Em desenvolvimento
-                         </span>
-                       ) : (
-                         <span className="flex items-center gap-1 text-[#38a169]">
-                           <span className="w-1.5 h-1.5 rounded-full bg-[#38a169] animate-pulse" />
-                           Disponível
-                         </span>
-                       )}
-                     </div>
-                   </div>
-                 ))}
-               </div>
-
-               {/* Shopee & Amazon — em desenvolvimento */}
-               <div className="mt-4 p-4 rounded-2xl bg-[#fafafa] border border-[#eeeeee] opacity-70">
-                 <div className="flex items-center gap-2.5">
-                   <Store className="w-4 h-4 text-[#999]" />
-                   <span className="text-[12px] font-semibold text-[#666]">Outros Canais (Shopee, Amazon)</span>
-                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#f5f5f5] text-[#999]">Em breve</span>
-                 </div>
-               </div>
-            </>
-          ) : (
-            /* Selected Platform Form */
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#f8f9fa] border border-[#e6e6e6]">
-                <div className="w-10 h-10 rounded-xl bg-white p-1.5 border border-[#e6e6e6] flex items-center justify-center shrink-0">
-                  <MarketplaceLogo name={selectedPlatform.name} className="w-7 h-7" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-[14px] font-bold text-[#333]">{selectedPlatform.name}</h3>
-                  <p className="text-[11px] text-[#888]">{selectedPlatform.tagline}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedPlatform(null)}
-                  className="text-[11px] text-[#1f2328] hover:underline font-medium"
-                >
-                  Trocar
-                </button>
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[10.5px] text-slate-400">
+                      <span>API & Webhook</span>
+                      {p.disabled ? (
+                        <span className="flex items-center gap-1 text-slate-400">
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                          Em breve
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1 text-emerald-600 font-medium">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          Disponível
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
 
-              {selectedPlatform.disabled ? (
-                <div className="p-6 rounded-2xl bg-[#f5f5f5] border border-[#e6e6e6] text-center">
-                  <p className="text-[13px] text-[#666]">Esta integração ainda não está disponível.</p>
-                  <p className="text-[11px] text-[#999] mt-1">Estamos trabalhando para disponibilizar em breve.</p>
-                </div>
-              ) : selectedPlatform.authType === 'oauth' ? (
-                <div className="p-6 rounded-2xl bg-[#f5f5f5] border border-[#d0e4ff] space-y-4 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-white shadow-xs border border-[#d0e4ff] mx-auto flex items-center justify-center p-2.5">
-                    <MarketplaceLogo name={selectedPlatform.name} className="w-9 h-9" />
+              {/* Shopee & Amazon info */}
+              <div className="mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center gap-2.5 text-[11.5px] text-slate-500">
+                <Store className="w-4 h-4 text-slate-400" />
+                <span>Novos marketplaces (Amazon, Shopee, TikTok Shop) são integrados diretamente pelo ecossistema TEKNIX.</span>
+              </div>
+            </>
+          ) : (
+            /* Selected Platform Form em Layout Paisagem (2 colunas) */
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+              {/* Coluna Esquerda: Canal, Recursos e Dicas (5 de 12 colunas) */}
+              <div className="md:col-span-5 space-y-3.5">
+                {/* Identidade do Canal */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-white p-2 border border-slate-200/90 shadow-xs flex items-center justify-center shrink-0">
+                      <MarketplaceLogo name={selectedPlatform.name} className="w-7 h-7" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-[14px] font-bold text-slate-900 truncate">{selectedPlatform.name}</h3>
+                      <p className="text-[11px] text-slate-500 line-clamp-1">{selectedPlatform.tagline}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="text-[15px] font-bold text-[#1f2328]">Conectar com 1 Clique</h4>
-                    <p className="text-[12px] text-[#555] mt-1 max-w-sm mx-auto leading-relaxed">
-                      Você será redirecionado com segurança para a página oficial do <strong>{selectedPlatform.name}</strong> para autorizar a sincronização de vendas e estoque.
-                    </p>
-                  </div>
-
                   <button
                     type="button"
-                    onClick={() => {
-                      if (selectedPlatform.authUrl) {
-                        window.location.href = selectedPlatform.authUrl
-                      }
-                    }}
-                    className="w-full py-3.5 px-5 bg-[#FFE600] hover:bg-[#F5DC00] text-[#111] text-[14px] font-extrabold rounded-xl flex items-center justify-center gap-2.5 shadow-md transition-all cursor-pointer"
+                    onClick={() => setSelectedPlatform(null)}
+                    className="text-[11.5px] text-slate-600 hover:text-slate-900 font-semibold px-2.5 py-1 rounded-lg hover:bg-slate-200/70 transition-colors shrink-0 ml-2"
                   >
-                    <span>Entrar no {selectedPlatform.name} e Autorizar</span>
-                    <ExternalLink className="w-4 h-4 text-[#111]" />
+                    Trocar
                   </button>
-
-                  <div className="p-3 rounded-xl bg-white/80 border border-[#d0e4ff] flex items-center gap-2 text-[11px] text-[#276749] text-left">
-                    <CheckCircle2 className="w-4 h-4 text-[#38a169] shrink-0" />
-                    <span>Ao autorizar, suas vendas de hoje e catálogo de produtos serão sincronizados automaticamente.</span>
-                  </div>
                 </div>
-              ) : (
-                <form id="connect-mp-form" onSubmit={handleConnect} className="space-y-3">
-                  {selectedPlatform.fields?.map(f => (
-                    <div key={f.key}>
-                      <label className="block text-[11px] font-semibold text-[#666] mb-1">
-                        {f.label} {f.required && <span className="text-[#e74c3c]">*</span>}
-                      </label>
-                      <input
-                        type={f.type || 'text'}
-                        required={f.required}
-                        placeholder={f.placeholder}
-                        value={formData[f.key] || ''}
-                        onChange={e => setFormData({ ...formData, [f.key]: e.target.value })}
-                        className="w-full h-10 px-3 rounded-xl border border-[#d0d7de] bg-white text-[13px] text-[#333] focus:outline-none focus:ring-2 focus:ring-[#1f2328]/20 focus:border-[#1f2328] transition-all"
-                      />
-                    </div>
-                  ))}
 
-                  <div className="p-3 rounded-xl bg-[#f0fff4] border border-[#c6f6d5] flex items-center gap-2 text-[11px] text-[#276749]">
-                    <CheckCircle2 className="w-4 h-4 text-[#38a169] shrink-0" />
-                    <span>Ao conectar, o TEKNIX sincronizará automaticamente estoque, pedidos e preços.</span>
+                {/* Card de Recursos e Vantagens */}
+                <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 space-y-2">
+                  <p className="text-[11.5px] font-bold text-emerald-950 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Recursos incluídos na integração:</span>
+                  </p>
+                  <ul className="text-[11px] text-emerald-900/90 space-y-1 pl-5 list-disc leading-relaxed">
+                    <li>Sincronização em tempo real de pedidos</li>
+                    <li>Atualização automática de estoque central</li>
+                    <li>Emissão de etiquetas de envio</li>
+                    <li>Sincronização de catálogo e anúncios</li>
+                  </ul>
+                </div>
+
+                {/* Dica para novas contas */}
+                {selectedPlatform.authType === 'oauth' && (
+                  <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-left text-[11px] text-amber-900 space-y-0.5">
+                    <p className="font-bold flex items-center gap-1.5 text-amber-800">
+                      <span>ℹ️</span> Dica:
+                    </p>
+                    <p className="text-amber-900/90 leading-relaxed">
+                      Se o Mercado Livre solicitar aprovação do app, use a aba <strong>Token Manual</strong> para conectar imediatamente.
+                    </p>
                   </div>
-                </form>
-              )}
+                )}
+              </div>
+
+              {/* Coluna Direita: Alternador de Modo e Ação Principal (7 de 12 colunas) */}
+              <div className="md:col-span-7 space-y-3.5">
+                {selectedPlatform.disabled ? (
+                  <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-1">
+                    <p className="text-[13px] font-medium text-slate-600">Esta integração ainda não está disponível.</p>
+                    <p className="text-[11.5px] text-slate-400">Estamos trabalhando para disponibilizar em breve.</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* SEGMENTED CONTROL RESUMIDO E ELEGANTE */}
+                    {selectedPlatform.authType === 'oauth' && (
+                      <div className="p-1 bg-[#f1f3f5] rounded-xl border border-slate-200/80 flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setAuthSubMode('oauth')}
+                          className={`flex-1 py-2 px-3 rounded-lg transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 text-[12px] whitespace-nowrap ${
+                            authSubMode === 'oauth'
+                              ? 'bg-white text-slate-900 shadow-xs border border-slate-200/90 font-bold'
+                              : 'text-slate-600 hover:text-slate-900 hover:bg-white/50 font-medium'
+                          }`}
+                        >
+                          <Zap className={`w-3.5 h-3.5 shrink-0 ${authSubMode === 'oauth' ? 'text-amber-500 fill-amber-500/20' : 'text-slate-400'}`} />
+                          <span className="whitespace-nowrap">1 Clique (OAuth)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAuthSubMode('manual')}
+                          className={`flex-1 py-2 px-3 rounded-lg transition-all text-center cursor-pointer flex items-center justify-center gap-1.5 text-[12px] whitespace-nowrap ${
+                            authSubMode === 'manual'
+                              ? 'bg-white text-slate-900 shadow-xs border border-slate-200/90 font-bold'
+                              : 'text-slate-600 hover:text-slate-900 hover:bg-white/50 font-medium'
+                          }`}
+                        >
+                          <Key className={`w-3.5 h-3.5 shrink-0 ${authSubMode === 'manual' ? 'text-blue-500' : 'text-slate-400'}`} />
+                          <span className="whitespace-nowrap">Token Manual</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Modo 1-Clique OAuth */}
+                    {selectedPlatform.authType === 'oauth' && authSubMode === 'oauth' ? (
+                      <div className="p-5 rounded-2xl bg-gradient-to-b from-slate-50/80 to-white border border-slate-200/90 space-y-3.5 text-center shadow-xs">
+                        <div className="w-13 h-13 rounded-2xl bg-white shadow-xs border border-slate-200/80 mx-auto flex items-center justify-center p-2.5">
+                          <MarketplaceLogo name={selectedPlatform.name} className="w-8 h-8" />
+                        </div>
+                        <div>
+                          <h4 className="text-[14.5px] font-bold text-slate-900">Autenticação Instantânea</h4>
+                          <p className="text-[12px] text-slate-500 mt-0.5 max-w-sm mx-auto leading-relaxed">
+                            Autorize a sincronização diretamente no <strong>{selectedPlatform.name}</strong>.
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (selectedPlatform.authUrl) {
+                              window.location.href = selectedPlatform.authUrl
+                            }
+                          }}
+                          className="w-full py-3 px-4 bg-[#FFE600] hover:bg-[#F5DC00] text-[#111] text-[13px] font-extrabold rounded-xl flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all cursor-pointer"
+                        >
+                          <span>Entrar no {selectedPlatform.name} e Autorizar</span>
+                          <ExternalLink className="w-4 h-4 text-[#111]" />
+                        </button>
+
+                        <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+                          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>OAuth 2.0 oficial e criptografado</span>
+                        </div>
+                      </div>
+                    ) : (
+                      /* Modo Inserção Manual de Token */
+                      <form id="connect-mp-form" onSubmit={handleConnect} className="space-y-3 p-4.5 rounded-2xl bg-slate-50/70 border border-slate-200/80 shadow-xs">
+                        {selectedPlatform.fields?.map(f => (
+                          <div key={f.key}>
+                            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                              {f.label} {f.required && <span className="text-red-500">*</span>}
+                            </label>
+                            <input
+                              type={f.type || 'text'}
+                              required={f.required}
+                              placeholder={f.placeholder}
+                              value={formData[f.key] || ''}
+                              onChange={e => setFormData({ ...formData, [f.key]: e.target.value })}
+                              className="w-full h-9.5 px-3 rounded-xl border border-slate-300 bg-white text-[12.5px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 transition-all"
+                            />
+                          </div>
+                        ))}
+
+                        <div className="p-2.5 rounded-xl bg-white border border-emerald-200/80 flex items-center gap-2 text-[11px] text-emerald-800">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>Ao salvar, o TEKNIX iniciará a sincronização automática e segura.</span>
+                        </div>
+                      </form>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[#eeeeee] bg-[#fafafa] flex items-center justify-between">
+        <div className="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between">
           <button
             type="button"
             onClick={() => {
@@ -401,7 +491,7 @@ export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: Co
               else onClose()
             }}
             disabled={connecting}
-            className="px-4 py-2 text-[12px] font-semibold text-[#666] hover:bg-[#eee] rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2 text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
           >
             {selectedPlatform ? '← Voltar aos Canais' : 'Cancelar'}
           </button>
@@ -411,11 +501,11 @@ export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: Co
               <button
                 type="button"
                 disabled
-                className="px-5 py-2.5 bg-[#e6e6e6] text-[#999] text-[12px] font-bold rounded-xl cursor-not-allowed"
+                className="px-5 py-2.5 bg-slate-200 text-slate-400 text-[12px] font-bold rounded-xl cursor-not-allowed"
               >
                 Em breve
               </button>
-            ) : selectedPlatform.authType === 'oauth' ? (
+            ) : selectedPlatform.authType === 'oauth' && authSubMode === 'oauth' ? (
               <button
                 type="button"
                 onClick={() => {
@@ -423,7 +513,7 @@ export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: Co
                     window.location.href = selectedPlatform.authUrl
                   }
                 }}
-                className="px-5 py-2.5 bg-[#FFE600] hover:bg-[#F5DC00] text-[#111] text-[12px] font-extrabold rounded-xl shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 bg-[#FFE600] hover:bg-[#F5DC00] text-[#111] text-[12.5px] font-extrabold rounded-xl shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <ExternalLink className="w-4 h-4" />
                 Autorizar no {selectedPlatform.name}
@@ -433,7 +523,7 @@ export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: Co
                 type="submit"
                 form="connect-mp-form"
                 disabled={connecting}
-                className="px-5 py-2.5 bg-[#1f2328] hover:bg-[#111827] text-white text-[12px] font-bold rounded-xl shadow-sm transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-[12.5px] font-bold rounded-xl shadow-xs transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {connecting ? (
                   <>
@@ -455,3 +545,4 @@ export default function ConnectMarketplaceModal({ open, onClose, onSuccess }: Co
     </div>
   )
 }
+

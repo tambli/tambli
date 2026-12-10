@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename)
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co'
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrZ3ByZnpmbmZmb29xbWZiZW94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NDM3OTEsImV4cCI6MjEwMjUxOTc5MX0.DQ-4lHwbyMW2umWSGmxfB2JUthUTKujGmZ-IACtFCIY'
 
-const SITE_URL = 'https://teknixbrasil.com.br'
+const SITE_URL = 'https://tambli.com.br'
 const PUBLIC_DIR = path.resolve(__dirname, '../apps/site/public')
 
 function slugify(text) {
@@ -57,7 +57,7 @@ async function main() {
     { loc: SITE_URL, lastmod: today, changefreq: 'daily', priority: '1.0' },
     { loc: `${SITE_URL}/marcas`, lastmod: today, changefreq: 'weekly', priority: '0.7' },
     { loc: `${SITE_URL}/lojas`, lastmod: today, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${SITE_URL}/loja/teknix`, lastmod: today, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${SITE_URL}/loja/tambli`, lastmod: today, changefreq: 'weekly', priority: '0.8' },
     { loc: `${SITE_URL}/blog`, lastmod: today, changefreq: 'daily', priority: '0.7' }
   ]
 
@@ -223,7 +223,7 @@ async function main() {
         const availability = availableStock > 0 ? 'in_stock' : 'out_of_stock'
         const regularPrice = Number(meta.sale_price ?? prod.price ?? 0)
         const promoPrice = meta.promotional_price ? Number(meta.promotional_price) : null
-        const brand = escapeXml(prod.brand || 'TEKNIX')
+        const brand = escapeXml(prod.brand || 'Tambli')
         const mpn = escapeXml(prod.sku || prod.id)
         const gtin = prod.ean || prod.barcode ? escapeXml(prod.ean || prod.barcode) : null
 
@@ -249,9 +249,9 @@ ${gtin ? `      <g:gtin>${gtin}</g:gtin>\n` : '      <g:identifier_exists>no</g:
       const merchantFeedXml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
-    <title>TEKNIX Ferramentas — Feed Google Shopping</title>
+    <title>Tambli Ferramentas — Feed Google Shopping</title>
     <link>${SITE_URL}</link>
-    <description>Feed oficial de produtos do catálogo TEKNIX para o Google Merchant Center</description>
+    <description>Feed oficial de produtos do catálogo Tambli para o Google Merchant Center</description>
 ${feedItems.join('\n')}
   </channel>
 </rss>`

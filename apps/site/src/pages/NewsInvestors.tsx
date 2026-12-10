@@ -7,7 +7,7 @@ import './News.css'
 export default function NewsInvestors() {
 
   useEffect(() => {
-    document.title = 'Investidores | Teknix News'
+    document.title = 'Investidores | Tambli News'
     window.scrollTo(0, 0)
   }, [])
 

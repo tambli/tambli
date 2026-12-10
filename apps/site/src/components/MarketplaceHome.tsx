@@ -33,7 +33,7 @@ export default function MarketplaceHome() {
       btnLink: '/ferramentas',
       bgGradient: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)',
       img: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=1200&auto=format&fit=crop&q=80',
-      badge: 'Lançamento Oficial'
+      badge: 'Lançamento'
     },
     {
       id: 'banner-2',
@@ -157,7 +157,7 @@ export default function MarketplaceHome() {
   const storeBenefits = [
     {
       icon: '🛡️',
-      title: 'Garantia Oficial TEKNIX',
+      title: 'Garantia TEKNIX',
       desc: '12 meses de garantia total com assistência técnica nacional e reposição de peças rápida.'
     },
     {

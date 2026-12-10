@@ -2166,10 +2166,10 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   }
   to {
-    background: var(--hagor-pc, #b5f500);
-    border-color: var(--hagor-pc, #b5f500);
-    color: #111111;
-    box-shadow: 0 4px 16px rgba(181, 245, 0, 0.45);
+    background: #1d5eff;
+    border-color: #1d5eff;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(29, 94, 255, 0.28);
   }
 }
 
@@ -2226,17 +2226,17 @@
 }
 
 .d-wave-step.completed .d-wave-bullet {
-  background: var(--hagor-pc, #b5f500);
-  border-color: var(--hagor-pc, #b5f500);
-  color: #111111;
-  box-shadow: 0 4px 16px rgba(181, 245, 0, 0.45);
+  background: #1d5eff;
+  border-color: #1d5eff;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(29, 94, 255, 0.28);
 }
 
 .d-wave-bullet.active-halo {
-  background: var(--hagor-pc, #b5f500);
-  border: 3.5px solid #d9f99d;
-  color: #111111;
-  box-shadow: 0 0 0 10px rgba(181, 245, 0, 0.25), 0 4px 20px rgba(181, 245, 0, 0.5);
+  background: #1d5eff;
+  border: 3.5px solid #bfd3ff;
+  color: #ffffff;
+  box-shadow: 0 0 0 10px rgba(29, 94, 255, 0.16), 0 4px 20px rgba(29, 94, 255, 0.32);
   animation: waveHaloPulse 2s infinite;
 }
 
@@ -2308,7 +2308,7 @@
 .tracker-5-sub.active-green,
 .wave-sub.active-green,
 .d-wave-sub.active-green {
-  color: #4d7c0f !important;
+  color: #1d5eff !important;
   font-weight: 600 !important;
 }
 
@@ -2440,24 +2440,24 @@
   }
 
   .wave-step.completed .wave-bullet {
-    background: var(--hagor-pc, #b5f500);
-    border-color: var(--hagor-pc, #b5f500);
-    color: #111111;
-    box-shadow: 0 4px 16px rgba(181, 245, 0, 0.45);
+    background: #1d5eff;
+    border-color: #1d5eff;
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(29, 94, 255, 0.28);
   }
 
   .wave-bullet.active-halo {
-    background: var(--hagor-pc, #b5f500);
-    border: 3.5px solid #d9f99d;
-    color: #111111;
-    box-shadow: 0 0 0 10px rgba(181, 245, 0, 0.25), 0 4px 20px rgba(181, 245, 0, 0.5);
+    background: #1d5eff;
+    border: 3.5px solid #bfd3ff;
+    color: #ffffff;
+    box-shadow: 0 0 0 10px rgba(29, 94, 255, 0.16), 0 4px 20px rgba(29, 94, 255, 0.32);
     animation: waveHaloPulse 2s infinite;
   }
 
   @keyframes waveHaloPulse {
-    0% { box-shadow: 0 0 0 6px rgba(181, 245, 0, 0.25), 0 4px 16px rgba(181, 245, 0, 0.4); }
-    50% { box-shadow: 0 0 0 14px rgba(181, 245, 0, 0.15), 0 4px 24px rgba(181, 245, 0, 0.6); }
-    100% { box-shadow: 0 0 0 6px rgba(181, 245, 0, 0.25), 0 4px 16px rgba(181, 245, 0, 0.4); }
+    0% { box-shadow: 0 0 0 6px rgba(29, 94, 255, 0.16), 0 4px 16px rgba(29, 94, 255, 0.28); }
+    50% { box-shadow: 0 0 0 14px rgba(29, 94, 255, 0.10), 0 4px 24px rgba(29, 94, 255, 0.38); }
+    100% { box-shadow: 0 0 0 6px rgba(29, 94, 255, 0.16), 0 4px 16px rgba(29, 94, 255, 0.28); }
   }
 
   .wave-bullet.upcoming-bullet {

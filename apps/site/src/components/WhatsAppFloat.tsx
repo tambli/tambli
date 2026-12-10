@@ -65,7 +65,7 @@ export default function WhatsAppFloat() {
         <div className="whatsapp-popup">
           <div className="whatsapp-popup-header">
             <div>
-              <h4>Fale com a Teknix</h4>
+              <h4>Fale com a Tambli</h4>
               <span>Resposta rápida</span>
             </div>
             <button onClick={() => setIsOpen(false)} aria-label="Fechar">×</button>

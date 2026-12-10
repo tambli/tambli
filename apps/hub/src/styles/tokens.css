@@ -1,4 +1,4 @@
-@import '@teknix/design-system/index.css';
+@import '@tambli/design-system/index.css';
 
 :root {
   /* ── Typography Fonts ── */
@@ -32,7 +32,7 @@
 
   --tk-font-size-micro: 11px;
 
-  /* ── Font Weights — Harmonia TEKNIX ── */
+  /* ── Font Weights — Harmonia Tambli ── */
   --tk-font-weight-regular: var(--font-weight-regular);    /* corpo de texto, inputs, infos menores */
   --tk-font-weight-medium: var(--font-weight-medium);      /* labels, títulos de produto, menu */
   --tk-font-weight-semibold: var(--font-weight-semibold);  /* botões, títulos de seção */

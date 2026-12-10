@@ -7,9 +7,9 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import './GlobalHeaderFooter.css'
 
-function TeknixLogoSVG({ height = 18 }: { height?: number }) {
+function TambliLogoSVG({ height = 18 }: { height?: number }) {
   return (
-    <svg viewBox="0 0 113.98 26.81" fill="currentColor" style={{ height, width: 'auto', display: 'block' }}>
+    <svg viewBox="0 0 113.98 26.81" fill="currentColor" aria-label="Tambli" style={{ height, width: 'auto', display: 'block' }}>
       <g>
         <polygon points="56.95 26.15 52.21 26.19 49.52 22.34 46.09 17.51 43.48 20.03 43.46 26.2 39.44 26.2 39.44 .97 43.47 .96 43.46 8.58 43.48 15.21 51.4 7.36 56.59 7.39 48.85 14.95 56.95 26.15" />
         <path d="M108.37,23.32v2.92c-1.43.03-2.67.06-3.99-.35-1.52-.47-2.96-1.36-3.93-2.62l-2.33-3.01-1.92,2.5c-2.19,2.85-4.83,3.73-8.34,3.46v-4.11s1.05-.05,1.05-.05c1.62.13,3.09-.56,4.07-1.81l2.65-3.39-6.67-8.75c-.13-.17-.09-.58-.02-.78h4.17s5,6.3,5,6.3l2.55-3.22,2.47-3.08h4c.29.46.05.9-.23,1.27l-1.28,1.63-5.04,6.64,2.87,3.61c.77.97,1.9,1.47,3.1,1.59h1.8s.02,1.25.02,1.25Z" />
@@ -27,6 +27,7 @@ function TeknixLogoSVG({ height = 18 }: { height?: number }) {
     </svg>
   )
 }
+const TeknixLogoSVG = TambliLogoSVG
 
 export type HeaderModel = 'apple_dark' | 'apple_light' | 'industrial_pro' | 'ecommerce_search'
 export type MobileMenuModel =
@@ -257,7 +258,7 @@ export default function GlobalHeaderRenderer({
       {/* ── ANNOUNCEMENT TOP RIBBON (Opcional) ── */}
       {config.showAnnouncementRibbon && (
         <div className="apple-announcement-ribbon">
-          <span>{config.announcementText || 'Estamos doando US$ 10 para cada compra com Apple Pay na TEKNIX'}</span>
+          <span>{config.announcementText || 'Estamos doando US$ 10 para cada compra com Apple Pay na Tambli'}</span>
           {config.announcementLink && <a href={config.announcementLink}>Compre agora &gt;</a>}
         </div>
       )}
@@ -293,7 +294,7 @@ export default function GlobalHeaderRenderer({
             height: config.headerHeight ? `${config.headerHeight}px` : undefined,
           }}
         >
-          {/* Logo TEKNIX — 3 Formatos Suportados: 1. Ícone (SVG/Img) | 2. Logo Completo (Img/SVG) | 3. Nome/Texto */}
+          {/* Logo Tambli — 3 Formatos Suportados: 1. Ícone (SVG/Img) | 2. Logo Completo (Img/SVG) | 3. Nome/Texto */}
           {config.logoType !== 'none' && (
             <div
               className="apple-nav-link apple-logo-link"
@@ -310,7 +311,7 @@ export default function GlobalHeaderRenderer({
                 config.logoIconType === 'image' && (config.logoIconImage || config.logoImage) ? (
                   <img
                     src={config.logoIconImage || config.logoImage}
-                    alt={config.logoText || 'TEKNIX'}
+                    alt={config.logoText || 'Tambli'}
                     style={{
                       height: config.logoIconSize ? `${config.logoIconSize}px` : '24px',
                       width: config.logoIconSize ? `${config.logoIconSize}px` : '24px',
@@ -324,14 +325,14 @@ export default function GlobalHeaderRenderer({
                     style={{ display: 'flex', alignItems: 'center' }}
                   />
                 ) : (
-                  <TeknixLogoSVG height={Number(config.logoIconSize) || 22} />
+                  <TambliLogoSVG height={Number(config.logoIconSize) || 22} />
                 )
               ) : (config.logoType === 'full_logo' || config.logoType === 'image') ? (
                 /* 2. FORMATO: LOGO INTEIRO (Imagem ou SVG) */
                 (config.logoFullType === 'image' || (!config.logoFullType && config.logoImage)) && config.logoImage ? (
                   <img
                     src={config.logoImage}
-                    alt={config.logoText || 'TEKNIX'}
+                    alt={config.logoText || 'Tambli'}
                     style={{
                       height: config.logoHeight ? `${config.logoHeight}px` : '28px',
                       maxHeight: '42px',
@@ -348,8 +349,8 @@ export default function GlobalHeaderRenderer({
                 ) : (
                   /* SVG Padrão Completo (Ícone + Texto) */
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <TeknixLogoSVG height={Number(config.logoHeight) || 28} />
-                    {config.logoText && config.logoText !== 'TEKNIX' && (
+                    <TambliLogoSVG height={Number(config.logoHeight) || 28} />
+                    {config.logoText && config.logoText !== 'TEKNIX' && config.logoText !== 'Tambli' && (
                       <span style={{ fontWeight: 800, fontSize: config.logoFontSize ? `${config.logoFontSize}px` : '15px', letterSpacing: '-0.02em', color: 'inherit' }}>
                         {config.logoText}
                       </span>
@@ -359,13 +360,13 @@ export default function GlobalHeaderRenderer({
               ) : config.logoType === 'text' ? (
                 /* 3. FORMATO: APENAS NOME / TEXTO */
                 <span style={{ fontWeight: 800, fontSize: config.logoFontSize ? `${config.logoFontSize}px` : '16px', letterSpacing: '-0.02em', color: 'inherit' }}>
-                  {config.logoText || 'TEKNIX'}
+                  {config.logoText || 'Tambli'}
                 </span>
               ) : (
-                /* Default / 'tek_icon_text': Oficial TEKNIX SVG Icon + Text */
+                /* Default / 'tek_icon_text': Oficial Tambli SVG Icon + Text */
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <TeknixLogoSVG height={Number(config.logoHeight) || 28} />
-                  {config.logoText && config.logoText !== 'TEKNIX' && (
+                  <TambliLogoSVG height={Number(config.logoHeight) || 28} />
+                  {config.logoText && config.logoText !== 'TEKNIX' && config.logoText !== 'Tambli' && (
                     <span style={{ fontWeight: 800, fontSize: config.logoFontSize ? `${config.logoFontSize}px` : '15px', letterSpacing: '-0.02em', color: 'inherit' }}>
                       {config.logoText}
                     </span>
@@ -499,7 +500,7 @@ export default function GlobalHeaderRenderer({
               {mobileModel === 'dark_pro' && (
                 <div className="mobile-nav-list dark-pro">
                   <div className="dark-pro-hero">
-                    <strong>TEKNIX Store</strong>
+                    <strong>Tambli Store</strong>
                     <p>Tecnologia industrial de alta precisão</p>
                   </div>
                   {links.map((item, idx) => (
@@ -538,7 +539,7 @@ export default function GlobalHeaderRenderer({
                     </div>
                     <div className="profile-drawer-info">
                       <span className="profile-drawer-name">Minha Conta</span>
-                      <span className="profile-drawer-email">cliente@teknix.com.br</span>
+                      <span className="profile-drawer-email">cliente@tambli.com.br</span>
                     </div>
                   </div>
                   {/* Nav Items with Icons */}
@@ -578,7 +579,7 @@ export default function GlobalHeaderRenderer({
                     </div>
                     <div className="profile-drawer-info">
                       <span className="profile-drawer-name">Minha Conta</span>
-                      <span className="profile-drawer-email">cliente@teknix.com.br</span>
+                      <span className="profile-drawer-email">cliente@tambli.com.br</span>
                     </div>
                   </div>
                   {/* Nav Items */}
@@ -614,7 +615,7 @@ export default function GlobalHeaderRenderer({
                       <User size={32} />
                     </div>
                     <div className="overlay-user-name">Minha Conta</div>
-                    <div className="overlay-user-role">Cliente TEKNIX</div>
+                    <div className="overlay-user-role">Cliente Tambli</div>
                   </div>
                   {/* Links */}
                   <nav className="overlay-nav">
@@ -689,7 +690,7 @@ export default function GlobalHeaderRenderer({
                     </div>
                     <div className="cl-profile-info">
                       <span className="cl-name">Creative Jeff</span>
-                      <span className="cl-email">jeff@teknix.com.br</span>
+                      <span className="cl-email">jeff@tambli.com.br</span>
                     </div>
                   </div>
                   {/* Nav with optional toggle on some items */}
@@ -740,7 +741,7 @@ export default function GlobalHeaderRenderer({
                     </div>
                     <div>
                       <div className="lt-name">Julian Hart</div>
-                      <div className="lt-email">julian@teknix.com.br</div>
+                      <div className="lt-email">julian@tambli.com.br</div>
                     </div>
                   </div>
                   {/* Tabs */}
@@ -786,7 +787,7 @@ export default function GlobalHeaderRenderer({
                     <div className="tg-avatar"><User size={20} /></div>
                     <div className="tg-user-info">
                       <span className="tg-name">Julian Hart</span>
-                      <span className="tg-email">julian@teknix.com.br</span>
+                      <span className="tg-email">julian@tambli.com.br</span>
                     </div>
                   </div>
                   {/* Tab selector */}
@@ -833,9 +834,9 @@ export default function GlobalHeaderRenderer({
                   </button>
                   {/* Logo + App Name */}
                   <div className="gs-logo">
-                    <div className="gs-logo-icon">TK</div>
+                    <div className="gs-logo-icon">TB</div>
                     <div>
-                      <div className="gs-app-name">TEKNIX</div>
+                      <div className="gs-app-name">Tambli</div>
                       <div className="gs-app-version">v 2.0</div>
                     </div>
                   </div>
@@ -890,7 +891,7 @@ export default function GlobalHeaderRenderer({
                     <div className="gs-user-avatar"><User size={18} /></div>
                     <div className="gs-user-info">
                       <span className="gs-user-name">Minha Conta</span>
-                      <span className="gs-user-email">cliente@teknix.com.br</span>
+                      <span className="gs-user-email">cliente@tambli.com.br</span>
                     </div>
                     <button className="gs-user-more" onClick={e => isEditor && e.preventDefault()}>⋯</button>
                   </div>

@@ -33,13 +33,10 @@ export default async function IntegrationsPage() {
   const { data: { user } } = await supabase.auth.getUser()
 
   let connections: Connection[] = []
-  if (user) {
-    const { data } = await supabase
-      .from('marketplace_connections')
-      .select('*')
-      .eq('user_id', user.id)
-    connections = (data || []) as Connection[]
-  }
+  const { data } = await supabase
+    .from('marketplace_connections')
+    .select('*')
+  connections = (data || []) as Connection[]
 
   const { data: marketplaces } = await supabase
     .from('marketplaces')

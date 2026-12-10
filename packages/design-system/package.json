@@ -1,8 +1,8 @@
 {
-  "name": "@teknix/design-system",
+  "name": "@tambli/design-system",
   "version": "0.1.0",
   "private": true,
-  "description": "Design System oficial, tokens e hierarquia tipográfica do ecossistema TEKNIX",
+  "description": "Design System oficial, tokens e hierarquia tipográfica do ecossistema Tambli",
   "main": "./index.css",
   "style": "./index.css",
   "exports": {

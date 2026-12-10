@@ -1,10 +1,10 @@
 {
-  "name": "@teknix/site",
+  "name": "@tambli/site",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --configLoader runner",
     "sitemaps": "node ../../scripts/generate-sitemaps.mjs",
     "build": "node ../../scripts/generate-sitemaps.mjs && tsc -b && vite build && node ../../scripts/prerender-seo.mjs",
     "lint": "oxlint",
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.4",
-    "@teknix/design-system": "workspace:*",
+    "@tambli/design-system": "workspace:*",
     "@types/qrcode": "^1.5.6",
     "lottie-web": "^5.13.0",
     "lucide-react": "^1.34.0",

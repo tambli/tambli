@@ -1,4 +1,21 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, ComponentType } from 'react'
+import {
+  UserCheck,
+  ShoppingBag,
+  CheckCircle2,
+  Truck,
+  PackageCheck,
+  XCircle,
+  AlertTriangle,
+  ShieldCheck,
+  KeyRound,
+  MailCheck,
+  ShieldAlert,
+  Store,
+  Bell,
+  Monitor,
+  Smartphone
+} from 'lucide-react'
 import { renderTemplate, NOTIFICATION_TEMPLATES } from '../../../../packages/core/src/notifications/templates'
 import './EmailPreview.css'
 
@@ -6,7 +23,7 @@ interface TemplateMeta {
   title: string
   tag: string
   category: 'Conta' | 'Pedidos' | 'Financeiro' | 'Segurança' | 'Operação'
-  icon: string
+  icon: ComponentType<{ size?: number; className?: string }>
 }
 
 const TEMPLATE_METADATA: Record<string, TemplateMeta> = {
@@ -14,79 +31,79 @@ const TEMPLATE_METADATA: Record<string, TemplateMeta> = {
     title: 'Boas-vindas à TEKNIX',
     tag: 'user.created',
     category: 'Conta',
-    icon: '👋'
+    icon: UserCheck
   },
   'order.created': {
     title: 'Pedido Recebido',
     tag: 'order.created',
     category: 'Pedidos',
-    icon: '🛒'
+    icon: ShoppingBag
   },
   'order.paid': {
     title: 'Pagamento Confirmado',
     tag: 'order.paid',
     category: 'Financeiro',
-    icon: '✅'
+    icon: CheckCircle2
   },
   'order.shipped': {
     title: 'Pedido Enviado (Rastreio)',
     tag: 'order.shipped',
     category: 'Pedidos',
-    icon: '🚚'
+    icon: Truck
   },
   'order.delivered': {
     title: 'Pedido Entregue',
     tag: 'order.delivered',
     category: 'Pedidos',
-    icon: '🎉'
+    icon: PackageCheck
   },
   'order.cancelled': {
     title: 'Pedido Cancelado',
     tag: 'order.cancelled',
     category: 'Pedidos',
-    icon: '❌'
+    icon: XCircle
   },
   'payment.failed': {
     title: 'Falha no Pagamento',
     tag: 'payment.failed',
     category: 'Financeiro',
-    icon: '⚠️'
+    icon: AlertTriangle
   },
   'user.2fa.required': {
     title: 'Código 2FA (Segurança)',
     tag: 'user.2fa.required',
     category: 'Segurança',
-    icon: '🔐'
+    icon: ShieldCheck
   },
   'user.password.reset': {
     title: 'Redefinição de Senha',
     tag: 'user.password.reset',
     category: 'Segurança',
-    icon: '🔑'
+    icon: KeyRound
   },
   'user.email.verified': {
     title: 'E-mail Verificado',
     tag: 'user.email.verified',
     category: 'Conta',
-    icon: '✉️'
+    icon: MailCheck
   },
   'security.alert': {
     title: 'Alerta de Segurança',
     tag: 'security.alert',
     category: 'Segurança',
-    icon: '🚨'
+    icon: ShieldAlert
   },
   'marketplace.sale': {
     title: 'Nova Venda (Lojista)',
     tag: 'marketplace.sale',
     category: 'Operação',
-    icon: '💰'
+    icon: Store
   },
   'system.notice': {
     title: 'Aviso do Sistema',
     tag: 'system.notice',
     category: 'Conta',
-    icon: '📢'
+    icon: Bell
   }
 }
 
@@ -106,7 +123,7 @@ const MOCK_VARIABLES = {
   alertDescription: 'Novo acesso registrado em São Paulo / Safari macOS',
   timestamp: '08/09/2026 às 20:38',
   ipAddress: '189.120.45.12',
-  marketplace: 'Loja Oficial TEKNIX',
+  marketplace: 'Loja TEKNIX',
   title: 'Atualização Programada dos Termos de Serviço',
   message: 'Atualizamos nossa política de garantia e entrega para proporcionar maior transparência em suas compras.'
 }
@@ -131,8 +148,8 @@ export default function EmailPreview() {
   const currentMeta = TEMPLATE_METADATA[selectedKey] || {
     title: selectedKey,
     tag: selectedKey,
-    category: 'Conta',
-    icon: '📄'
+    category: 'Conta' as const,
+    icon: Bell
   }
 
   return (
@@ -160,17 +177,20 @@ export default function EmailPreview() {
         {/* Lista de Templates */}
         <div className="ep-templates-nav">
           {templateKeys.map(key => {
-            const meta = TEMPLATE_METADATA[key] || { title: key, tag: key, icon: '📄' }
+            const meta = TEMPLATE_METADATA[key]
             const isSelected = selectedKey === key
+            const IconComponent = meta?.icon || Bell
             return (
               <button
                 key={key}
                 className={`ep-template-item ${isSelected ? 'active' : ''}`}
                 onClick={() => setSelectedKey(key)}
               >
-                <span className="ep-template-icon">{meta.icon}</span>
+                <span className="ep-template-icon">
+                  <IconComponent size={16} />
+                </span>
                 <div className="ep-template-info">
-                  <span className="ep-template-title">{meta.title}</span>
+                  <span className="ep-template-title">{meta?.title || key}</span>
                   <span className="ep-template-tag">{key}</span>
                 </div>
               </button>
@@ -200,13 +220,15 @@ export default function EmailPreview() {
               className={`ep-switch-btn ${deviceMode === 'desktop' ? 'active' : ''}`}
               onClick={() => setDeviceMode('desktop')}
             >
-              🖥️ Desktop (600px)
+              <Monitor size={14} style={{ marginRight: 6, verticalAlign: 'text-bottom' }} />
+              Desktop (600px)
             </button>
             <button
               className={`ep-switch-btn ${deviceMode === 'mobile' ? 'active' : ''}`}
               onClick={() => setDeviceMode('mobile')}
             >
-              📱 Mobile (375px)
+              <Smartphone size={14} style={{ marginRight: 6, verticalAlign: 'text-bottom' }} />
+              Mobile (375px)
             </button>
           </div>
         </header>

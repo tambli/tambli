@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { syncOAuthUser } from '../services/customer'
+import TambliLoader from '../components/TambliLoader'
 import './AuthCallback.css'
 
 export default function AuthCallback() {
@@ -107,9 +108,9 @@ export default function AuthCallback() {
   return (
     <div className="auth-callback-container">
       <div className="auth-callback-card">
-        <div className="auth-callback-spinner"></div>
+        <TambliLoader compact active size={42} />
         <h2 className="auth-callback-title">{statusMessage}</h2>
-        <p className="auth-callback-subtitle">Aguarde um momento enquanto preparamos seu acesso à TEKNIX.</p>
+        <p className="auth-callback-subtitle">Aguarde um momento enquanto preparamos seu acesso à Tambli.</p>
       </div>
     </div>
   )

@@ -4,8 +4,11 @@ import { getProducts } from '../services/products'
 import type { Product } from '../types/database'
 import SEOHead from '../components/SEOHead'
 import { buildStoreSchema, buildBreadcrumbSchema, buildCategoryPageSchema } from '../components/SchemaOrg'
-import { ShieldCheck, Award, Truck, CheckCircle2, ChevronRight, ArrowUpDown, Store as StoreIcon } from 'lucide-react'
+import { marketplaceCoreService } from '@tambli/core'
+import { ChevronRight, ArrowUpDown, Star, ShieldCheck, MapPin } from 'lucide-react'
 import './CategoryPage.css'
+import StorefrontProductCard from '../components/StorefrontProductCard'
+import { storefrontCard } from '../services/storefrontCommerce'
 
 function slugify(text: string) {
   return text
@@ -27,25 +30,32 @@ export default function StorePage() {
   const [sortBy, setSortBy] = useState<'relevance' | 'price_asc' | 'price_desc'>('relevance')
 
   const storeSlug = rawStore ? decodeURIComponent(rawStore).trim() : ''
-  const isOfficial = !storeSlug || storeSlug === 'teknix' || storeSlug === 'teknix-oficial'
+  const isOfficial = !storeSlug || storeSlug.toLowerCase().includes('teknix') || storeSlug === 'oficial'
 
-  const storeName = isOfficial
-    ? 'TEKNIX Loja Oficial'
-    : storeSlug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+  const mpStore = storeSlug ? marketplaceCoreService.getStoreBySlug(storeSlug) : undefined
+
+  const storeName = mpStore?.name || (isOfficial
+    ? 'TEKNIX Loja'
+    : storeSlug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()))
+
+  const storeDescription = mpStore?.description || `Loja oficial verificada na Tambli. Compre com segurança, garantia e entrega rápida.`
+  const storeRating = mpStore?.rating || 4.9
+  const storeReviewCount = mpStore?.review_count || 140
+  const storeCity = mpStore?.city ? `${mpStore.city} - ${mpStore.state}` : 'São Paulo - SP'
 
   useEffect(() => {
     window.scrollTo(0, 0)
     setLoading(true)
 
     async function loadStoreProducts() {
-      // Carrega produtos da loja
-      const all = await getProducts({ limit: 60 })
+      // Carrega produtos da loja com filtro pelo storeSlug
+      const all = await getProducts({ limit: 60, storeSlug: mpStore?.slug || storeSlug })
       setProducts(all)
       setLoading(false)
     }
 
     loadStoreProducts()
-  }, [storeSlug])
+  }, [storeSlug, mpStore?.slug])
 
   let sortedProducts = [...products]
   if (sortBy === 'price_asc') {
@@ -55,19 +65,19 @@ export default function StorePage() {
   }
 
   const storeCanonical = storeSlug
-    ? `https://teknixbrasil.com.br/loja/${storeSlug}`
-    : `https://teknixbrasil.com.br/loja/teknix`
+    ? `https://tambli.com.br/loja/${storeSlug}`
+    : `https://tambli.com.br/loja/tambli`
 
   const storeJsonLd = [
     buildStoreSchema({
       name: storeName,
-      slug: storeSlug || 'teknix',
-      description: `Loja oficial e verificada ${storeName} no TEKNIX Marketplace. Compre com segurança, nota fiscal e envio rápido.`
+      slug: storeSlug || 'tambli',
+      description: `Loja verificada ${storeName} na Tambli. Compre com segurança, nota fiscal e envio rápido.`
     }),
-    buildCategoryPageSchema(storeName, `/loja/${storeSlug || 'teknix'}`, `Produtos da ${storeName}`),
+    buildCategoryPageSchema(storeName, `/loja/${storeSlug || 'tambli'}`, `Produtos da ${storeName}`),
     buildBreadcrumbSchema([
-      { name: 'TEKNIX', url: 'https://teknixbrasil.com.br' },
-      { name: 'Lojas Oficiais', url: 'https://teknixbrasil.com.br/lojas' },
+      { name: 'Tambli', url: 'https://tambli.com.br' },
+      { name: 'Lojas', url: 'https://tambli.com.br/lojas' },
       { name: storeName, url: storeCanonical }
     ])
   ]
@@ -75,15 +85,15 @@ export default function StorePage() {
   return (
     <div className="category-page">
       <SEOHead
-        title={`${storeName} — Loja Oficial e Verificada | TEKNIX`}
-        description={`Confira o catálogo da loja ${storeName} no TEKNIX Marketplace. Produtos originais com garantia, nota fiscal e entrega rápida para todo o Brasil.`}
+        title={`${storeName} — Loja Verificada | Tambli`}
+        description={`Confira o catálogo da loja ${storeName} na Tambli. Produtos com garantia, nota fiscal e entrega rápida para todo o Brasil.`}
         canonical={storeCanonical}
         ogType="website"
         jsonLd={storeJsonLd}
       />
 
       {/* Hero da Loja com Identidade de Marketplace Oficial */}
-      <div className="category-hero" style={{ background: 'linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)', borderBottom: '1px solid #e2e8f0', padding: '40px 20px 30px' }}>
+      <div className="category-hero" style={{ background: 'linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)', borderBottom: '1px solid #e2e8f0', padding: '36px 20px 28px' }}>
         <div className="category-hero-inner" style={{ maxWidth: 1200, margin: '0 auto' }}>
           <nav className="category-breadcrumb" style={{ marginBottom: 16 }}>
             <Link to="/">Home</Link>
@@ -93,76 +103,51 @@ export default function StorePage() {
             <span className="current">{storeName}</span>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'nowrap' }}>
             <div style={{
               width: 72,
               height: 72,
+              minWidth: 72,
+              flexShrink: 0,
               borderRadius: 16,
-              background: '#0f172a',
+              background: '#f4f4f4',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#ffffff',
               boxShadow: '0 4px 12px rgba(0,0,0,0.08)'
             }}>
-              <StoreIcon size={36} />
+              <img src={mpStore?.logo_url || '/tambli-wordmark.svg'} alt={`Logo ${storeName}`} style={{ width: 56, height: 40, objectFit: 'contain' }} />
             </div>
-            <div>
+            <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <h1 style={{ fontSize: '1.8rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                <h1 style={{ fontSize: '1.8rem', fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>
                   {storeName}
                 </h1>
-                <span style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  background: '#dcfce7',
-                  color: '#15803d',
-                  padding: '4px 10px',
-                  borderRadius: 20,
-                  fontSize: '0.75rem',
-                  fontWeight: 600
-                }}>
-                  <CheckCircle2 size={13} /> Vendedor Verificado
+                <svg width="24" height="24" viewBox="0 0 96 96" role="img" aria-label="Loja verificada" style={{ flexShrink: 0 }}>
+                  <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z" />
+                  <path d="M31 48 L42 59 L64 37" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                </svg>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.85rem', color: '#64748b', flexWrap: 'wrap' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#f59e0b', fontWeight: 600 }}>
+                  ★ {storeRating.toFixed(1)}
+                  <span style={{ color: '#64748b', fontWeight: 400 }}>({storeReviewCount} avaliações)</span>
+                </span>
+                <span>•</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <MapPin size={14} />
+                  {storeCity}
+                </span>
+                <span>•</span>
+                <span style={{ color: '#16a34a', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <ShieldCheck size={14} />
+                  Garantia Tambli
                 </span>
               </div>
-              <p style={{ color: '#64748b', fontSize: '0.95rem', marginTop: 6, marginBottom: 0 }}>
-                Vendido e entregue pela rede TEKNIX • Nota fiscal e garantia em 100% dos pedidos
+              <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: '#475569', maxWidth: '680px', lineHeight: 1.4 }}>
+                {storeDescription}
               </p>
-            </div>
-          </div>
-
-          {/* Destaques de confiança do vendedor */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: 12,
-            marginTop: 16,
-            padding: '16px',
-            background: '#ffffff',
-            borderRadius: 12,
-            border: '1px solid #e2e8f0'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <ShieldCheck size={20} color="#2563eb" />
-              <div>
-                <strong style={{ fontSize: '0.85rem', color: '#0f172a', display: 'block' }}>Garantia Oficial</strong>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Direto do fabricante</span>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Award size={20} color="#16a34a" />
-              <div>
-                <strong style={{ fontSize: '0.85rem', color: '#0f172a', display: 'block' }}>Reputação 4.9 / 5.0</strong>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Mais de 10.000 avaliações</span>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Truck size={20} color="#d97706" />
-              <div>
-                <strong style={{ fontSize: '0.85rem', color: '#0f172a', display: 'block' }}>Envio Seguro</strong>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Rastreamento em tempo real</span>
-              </div>
             </div>
           </div>
         </div>
@@ -170,7 +155,7 @@ export default function StorePage() {
 
       {/* Seção de Catálogo da Loja */}
       <section className="category-products-section">
-        <div className="category-products-container" style={{ maxWidth: 1200, margin: '0 auto', padding: '30px 20px 60px' }}>
+        <div className="category-products-container" style={{ display: 'block', maxWidth: 1200, margin: '0 auto', padding: '30px 20px 60px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
             <span style={{ color: '#64748b', fontSize: '0.9rem' }}>
               Mostrando <strong>{sortedProducts.length}</strong> produtos disponíveis
@@ -178,10 +163,11 @@ export default function StorePage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <ArrowUpDown size={16} color="#64748b" />
               <select
+                aria-label="Ordenar produtos"
                 value={sortBy}
                 onChange={e => setSortBy(e.target.value as any)}
                 style={{
-                  padding: '6px 12px',
+                  padding: '10px 12px',
                   borderRadius: 8,
                   border: '1px solid #cbd5e1',
                   background: '#ffffff',
@@ -205,61 +191,24 @@ export default function StorePage() {
               gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
               gap: 20
             }}>
-              {sortedProducts.map(prod => {
-                const prodSlug = prod.slug || prod.sku || prod.id
-                const prodPrice = prod.promo_price || prod.price || 0
-                const prodImage = prod.images?.[0] || prod.image_url || '/placeholder.png'
-
-                return (
-                  <article key={prod.id} className="category-product-card" style={{
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 12,
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column'
-                  }}>
-                    <Link to={`/${prodSlug}`} style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                      <div style={{
-                        height: 220,
-                        background: '#f8fafc',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: 16
-                      }}>
-                        <img
-                          src={prodImage}
-                          alt={prod.name}
-                          style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
-                          loading="lazy"
-                        />
-                      </div>
-                      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: 4 }}>
-                          {prod.brand || 'TEKNIX'}
-                        </span>
-                        <h2 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', lineHeight: 1.3, marginBottom: 8, flex: 1 }}>
-                          {prod.name}
-                        </h2>
-                        <div style={{ marginTop: 'auto', paddingTop: 12 }}>
-                          {prod.promo_price && prod.price && prod.promo_price < prod.price && (
-                            <span style={{ fontSize: '0.8rem', color: '#94a3b8', textDecoration: 'line-through', display: 'block' }}>
-                              {formatMoney(prod.price)}
-                            </span>
-                          )}
-                          <span style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
-                            {formatMoney(prodPrice)}
-                          </span>
-                          <span style={{ fontSize: '0.75rem', color: '#16a34a', display: 'block', marginTop: 2 }}>
-                            Em até 10x sem juros
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </article>
-                )
-              })}
+              {sortedProducts.map(prod => (
+                <StorefrontProductCard
+                  key={prod.id}
+                  instance="featured"
+                  to={`/${encodeURIComponent((prod as any).slug || prod.sku || prod.id)}`}
+                  product={{
+                    ...storefrontCard(prod),
+                    id: prod.id,
+                    title: prod.name,
+                    img: prod.images?.[0] || prod.image_url || '',
+                    images: prod.images,
+                    oldPrice: prod.promo_price && prod.promo_price < (prod.price || 0) ? formatMoney(prod.price || 0) : null,
+                    pricePix: storefrontCard(prod).pricePix,
+                    hasNoPixLabel: true,
+                    commerceProduct: prod,
+                  }}
+                />
+              ))}
             </div>
           )}
         </div>

@@ -26,8 +26,8 @@ async function invoke(action: string, payload: Record<string, unknown> = {}): Pr
     body: { provider: 'melhor_envio', action, payload },
   })
 
-  if (error) throw new Error(error.message || 'Não foi possível acessar a API da TEKNIX.')
-  if (!data || data.success === false) throw new Error(data?.error || 'A API da TEKNIX retornou um erro.')
+  if (error) throw new Error(error.message || 'Não foi possível acessar a API da Tambli.')
+  if (!data || data.success === false) throw new Error(data?.error || 'A API da Tambli retornou um erro.')
   return data
 }
 

@@ -71,7 +71,7 @@ export async function dispatchSiteNotification(
           role: 'admin'
         },
         data: {
-          marketplace: 'Loja Oficial TEKNIX',
+          marketplace: 'Loja TEKNIX',
           orderNumber: params.orderNumber || '',
           total: formattedTotal,
           itemsCount: String(params.itemsCount || 1)

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL AUTHENTICATION SERVICE (@teknix/auth)
+   Tambli MONOREPO — CENTRAL AUTHENTICATION SERVICE (@teknix/auth)
    Autenticação unificada (E-mail ou Usuário), sessões e recuperação
    ========================================================================== */
 

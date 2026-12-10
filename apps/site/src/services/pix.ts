@@ -40,7 +40,7 @@ export interface PixBRCodeOptions {
 }
 
 export const DEFAULT_STORE_PIX_KEY = 'alisonsilvathiago@gmail.com'
-export const DEFAULT_STORE_MERCHANT_NAME = 'TEKNIX'
+export const DEFAULT_STORE_MERCHANT_NAME = 'Tambli'
 export const DEFAULT_STORE_MERCHANT_CITY = 'SAO PAULO'
 
 /**

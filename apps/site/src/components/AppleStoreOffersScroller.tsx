@@ -57,7 +57,7 @@ export const DEFAULT_OFFER_ITEMS: OfferCardItem[] = [
     id: 'offer-3',
     eyebrow: 'RECONDICIONADO CERTIFICADO',
     eyebrow_color: '#6e6e73',
-    title: 'Compre ferramentas revisadas de fábrica com garantia oficial de 1 ano.',
+    title: 'Compre ferramentas revisadas de fábrica com garantia de 1 ano.',
     desc: 'Equipamentos testados rigorosamente e com desconto especial.',
     image: 'https://images.unsplash.com/photo-1572981779307-38b8cabb2407?w=800&auto=format&fit=crop&q=80',
     link: '#',

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { storeClient, ensureCatalogAuth } from '../services/products'
 
-const SITE_URL = 'https://teknixbrasil.com.br'
+const SITE_URL = 'https://tambli.com.br'
 
 function escapeXml(unsafe: string | null | undefined): string {
   if (!unsafe) return ''
@@ -137,7 +137,7 @@ ${gtin ? `      <g:gtin>${gtin}</g:gtin>\n` : '      <g:identifier_exists>no</g:
   <channel>
     <title>TEKNIX Ferramentas — Feed Google Shopping</title>
     <link>${SITE_URL}</link>
-    <description>Feed oficial de produtos do catálogo TEKNIX para o Google Merchant Center</description>
+    <description>Feed de produtos do catálogo TEKNIX para o Google Merchant Center</description>
 ${itemsXml.join('\n')}
   </channel>
 </rss>`

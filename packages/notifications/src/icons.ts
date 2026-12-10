@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — NOTIFICATION ICONS & ASSET MAPPER (@teknix/notifications)
+   Tambli MONOREPO — NOTIFICATION ICONS & ASSET MAPPER (@teknix/notifications)
    Camada compartilhada de mapeamento de assets 3D de alta fidelidade
    Redimensionados via sips (64px, alpha preservado) e empacotados como Data URIs
    ========================================================================== */

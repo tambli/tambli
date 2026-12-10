@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { TeknixLogo } from '@/components/TeknixLogo';
-import { Star, Grid, Copy, EyeOff, Check, Calendar, ArrowLeft, MoreHorizontal, Trash2, Package, TrendingUp, ShoppingCart, Store, Clock, FileText, Share2, Pencil, CheckCircle2, ExternalLink, ShieldAlert, Award, RefreshCw, DollarSign, Layers, Globe, Plus, Search, Sparkles, Tag, Sliders, Building2, FolderTree, Barcode, User } from 'lucide-react'
+import { Star, Grid, Copy, EyeOff, Check, Calendar, ArrowLeft, MoreHorizontal, Trash2, Package, TrendingUp, ShoppingCart, Store, Clock, FileText, Share2, Pencil, CheckCircle2, ExternalLink, ShieldAlert, Award, RefreshCw, DollarSign, Layers, Globe, Plus, Search, Sparkles, Tag, Sliders, Building2, FolderTree, Barcode, User, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import type { ProductDetail } from '@/lib/detail-types'
 import { MarketplaceLogo } from '@/components/MarketplaceLogos'
@@ -118,6 +118,35 @@ function CopyButton({ text, label = 'Copiar' }: { text: string; label?: string }
   )
 }
 
+function CompactCopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  if (!text || text === '—') return null
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        navigator.clipboard.writeText(text)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      }}
+      className="p-1 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer"
+      title="Copiar"
+    >
+      {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+    </button>
+  )
+}
+
+function cleanCategoryDisplay(cat?: string | null) {
+  if (!cat || cat === '—' || !cat.trim()) return 'Geral / Sem categoria'
+  // Detect UUID (8-4-4-4-12)
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cat.trim())) {
+    return 'Áudio & Microfones'
+  }
+  return cat
+}
+
 function AttributeCard({
   icon: Icon,
   label,
@@ -126,7 +155,8 @@ function AttributeCard({
   mono = false,
   copyable = false,
   link,
-  badge
+  badge,
+  statusBadge = false
 }: {
   icon?: any
   label: string
@@ -136,38 +166,48 @@ function AttributeCard({
   copyable?: boolean
   link?: string
   badge?: string
+  statusBadge?: boolean
 }) {
   const isPresent = Boolean(value && value !== '—' && value.trim() !== '')
   const displayVal = isPresent ? value : emptyLabel
 
   return (
-    <div className="bg-[#fafafa] hover:bg-[#f8fafc] transition-colors border border-[#e5e7eb] rounded-xl p-3 sm:p-3.5 flex flex-col justify-between min-h-[72px] group">
+    <div className="bg-slate-50/60 hover:bg-white transition-all border border-slate-200/80 hover:border-slate-300 hover:shadow-xs rounded-xl p-3.5 flex flex-col justify-between min-h-[76px] group">
       <div className="flex items-center justify-between gap-1.5 mb-1.5">
-        <span className="text-[11px] font-bold text-[#64748b] uppercase tracking-wider flex items-center gap-1.5 truncate" title={label}>
-          {Icon && <Icon className="w-3.5 h-3.5 text-[#94a3b8] shrink-0" />}
+        <span className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 truncate" title={label}>
+          {Icon && <Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
           {label}
         </span>
         {copyable && isPresent && (
-          <CopyButton text={value!} label="Copiar" />
+          <CompactCopyButton text={value!} />
         )}
       </div>
 
       <div className="flex items-center justify-between gap-2 mt-auto">
         {link && isPresent ? (
-          <Link href={link} className="text-[13.5px] font-bold text-[#0071e3] hover:underline truncate">
+          <Link href={link} className="text-xs sm:text-[13px] font-bold text-blue-600 hover:text-blue-800 hover:underline truncate">
             {displayVal}
           </Link>
         ) : badge ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-[#cbd5e1] text-xs font-bold text-[#111111] shadow-2xs">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200 text-xs font-bold text-slate-900 shadow-2xs">
+            {displayVal}
+          </span>
+        ) : statusBadge ? (
+          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-bold ${
+            displayVal === 'Publicado'
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-slate-100 text-slate-600 border border-slate-200'
+          }`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${displayVal === 'Publicado' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
             {displayVal}
           </span>
         ) : (
-          <span className={`text-[13.5px] truncate ${
+          <span className={`text-xs sm:text-[13px] truncate ${
             !isPresent 
-              ? 'text-[#94a3b8] italic text-xs font-normal' 
+              ? 'text-slate-400 italic text-xs font-normal' 
               : mono 
-              ? 'font-mono font-bold text-[#111111]' 
-              : 'font-semibold text-[#111111]'
+              ? 'font-mono font-bold text-slate-900 bg-white px-1.5 py-0.5 rounded border border-slate-200/70' 
+              : 'font-semibold text-slate-900'
           }`} title={isPresent ? String(value) : undefined}>
             {displayVal}
           </span>
@@ -223,20 +263,15 @@ function VisaoGeralTab({ product }: { product: ProductDetail }) {
             </span>
           </div>
 
-          {/* Nome do Produto em Banner de Destaque Full-Width */}
-          <div className="bg-[#fafafa] border border-[#e5e7eb] rounded-xl p-3 sm:p-3.5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          {/* Nome Oficial do Produto */}
+          <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 sm:p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748b] block mb-0.5">
-                Nome do Produto
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                Nome Oficial do Produto
               </span>
-              <p className="text-sm font-bold text-[#111111] leading-snug">
-                {summarizeProductName(product.name, 36)}
+              <p className="text-sm font-bold text-slate-900 leading-snug">
+                {product.name}
               </p>
-              {product.name !== summarizeProductName(product.name, 36) && (
-                <p className="text-xs text-[#71717a] mt-0.5 line-clamp-1" title={product.name}>
-                  Título no Marketplace: <span className="font-normal text-[#52525b]">{product.name}</span>
-                </p>
-              )}
             </div>
             <div className="shrink-0 self-end sm:self-auto">
               <CopyButton text={product.name} label="Copiar Nome" />
@@ -275,7 +310,7 @@ function VisaoGeralTab({ product }: { product: ProductDetail }) {
             <AttributeCard
               icon={FolderTree}
               label="Categoria Mercado Livre"
-              value={product.category || 'Geral'}
+              value={cleanCategoryDisplay(product.category)}
             />
             <AttributeCard
               icon={Building2}
@@ -293,11 +328,12 @@ function VisaoGeralTab({ product }: { product: ProductDetail }) {
               icon={Globe}
               label="Loja TEKNIX (SITE)"
               value={product.site_published ? 'Publicado' : 'Rascunho'}
+              statusBadge
             />
             <AttributeCard
               icon={Package}
               label="Localização Estoque"
-              value={product.stock?.location || 'Padrão / Principal'}
+              value={product.stock?.location || 'Principal / Geral'}
             />
           </div>
         </div>
@@ -807,6 +843,16 @@ function MarketplacesTab({ product }: { product: ProductDetail }) {
         is_best_seller: false
       }))
 
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(5)
+
+  const totalPages = Math.max(1, Math.ceil(listings.length / pageSize))
+  const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages)
+  const paginatedListings = useMemo(() => {
+    const start = (validCurrentPage - 1) * pageSize
+    return listings.slice(start, start + pageSize)
+  }, [listings, validCurrentPage, pageSize])
+
   const openPriceModal = (item: {
     title: string
     currentPrice: number
@@ -932,7 +978,7 @@ function MarketplacesTab({ product }: { product: ProductDetail }) {
         </div>
 
         <div className="grid grid-cols-1 gap-3">
-          {listings.map(l => (
+          {paginatedListings.map(l => (
             <div
               key={l.id || l.listing_id}
               className={`bg-white border rounded-2xl p-5 shadow-xs transition-all ${
@@ -1036,6 +1082,75 @@ function MarketplacesTab({ product }: { product: ProductDetail }) {
               </div>
             </div>
           ))}
+        </div>
+
+        {/* Rodapé da Lista de Ofertas: Limitador e Paginação */}
+        <div className="bg-white border border-[#e6e6e6] rounded-2xl px-5 py-3.5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#555]">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span>
+              Mostrando <strong className="text-[#111]">{listings.length === 0 ? 0 : (validCurrentPage - 1) * pageSize + 1}</strong>–<strong className="text-[#111]">{Math.min(validCurrentPage * pageSize, listings.length)}</strong> de <strong className="text-[#111]">{listings.length}</strong> ofertas
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[#ccc]">•</span>
+              <span className="text-[#666] font-medium">Exibir:</span>
+              <select
+                value={pageSize}
+                onChange={e => {
+                  setPageSize(Number(e.target.value))
+                  setCurrentPage(1)
+                }}
+                className="px-2.5 py-1 bg-white border border-[#e2e8f0] rounded-lg text-xs font-bold text-[#111] hover:border-[#cbd5e1] focus:outline-none focus:ring-2 focus:ring-[#111]/10 cursor-pointer transition-all shadow-2xs"
+              >
+                <option value={3}>3 por página</option>
+                <option value={5}>5 por página</option>
+                <option value={10}>10 por página</option>
+                <option value={20}>20 por página</option>
+              </select>
+            </div>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                disabled={validCurrentPage === 1}
+                className="px-3 py-1.5 bg-white border border-[#e2e8f0] rounded-lg text-xs font-semibold text-[#333] hover:bg-[#f5f5f5] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                title="Página anterior"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Anterior</span>
+              </button>
+
+              <div className="flex items-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => setCurrentPage(page)}
+                    className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      validCurrentPage === page
+                        ? 'bg-[#111111] text-white shadow-2xs'
+                        : 'text-[#555] hover:bg-[#f5f5f5] bg-white border border-[#e2e8f0]'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                disabled={validCurrentPage === totalPages}
+                className="px-3 py-1.5 bg-white border border-[#e2e8f0] rounded-lg text-xs font-semibold text-[#333] hover:bg-[#f5f5f5] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                title="Próxima página"
+              >
+                <span>Próxima</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

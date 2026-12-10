@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX CORE — MAIN EXPORT
+   Tambli CORE — MAIN EXPORT
    Núcleo Central de Serviços, Identidade, Estoque, Pedidos e Comunicações
    ========================================================================== */
 
@@ -23,3 +23,14 @@ export * from '../../auth/src/index'
 export * from '../../security/src/index'
 export * from './categoryRules'
 export * from './viewport'
+export * from './api/response'
+export * from './api/validation'
+export * from './api/resilience'
+export * from './api/operations'
+export * from './modules/governance'
+export * from './modules/platformContext'
+export * from './marketplace/types'
+export * from './marketplace/service'
+export * from './marketplace/unifiedCatalogService'
+export * from './marketplace/intelligence'
+export * from './ecosystemBus'

@@ -82,10 +82,26 @@
   gap: var(--tkn-space-4);
 }
 
-/* MAIS VENDIDO (Laranja Oficial 1:1 ML) */
-.product-signal.bestseller {
-  background: #f97316;
-  color: #ffffff;
+/* Selo oficial Tambli: Mais vendidos. */
+.product-signal-best-seller {
+  display: block;
+  width: 108px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.product-signal-icon-badge {
+  display: block;
+  width: 28px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.product-signal-offer-day {
+  display: block;
+  width: 108px;
+  height: 18px;
+  object-fit: contain;
 }
 
 /* OFERTA IMPERDÍVEL (Azul Oficial 1:1 ML) */
@@ -134,6 +150,36 @@
   align-items: flex-start;
   z-index: 2;
   pointer-events: none;
+}
+
+.image-signals .offer-countdown {
+  max-width: calc(100% - 12px);
+  gap: 4px;
+  padding: 2px 5px;
+  overflow: hidden;
+}
+
+.image-signals .offer-countdown-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+}
+
+.image-signals .offer-countdown-boxes {
+  flex: 0 0 auto;
+  gap: 1px;
+}
+
+.image-signals .offer-countdown-box {
+  min-width: 0;
+  padding: 1px 3px;
+  font-size: 10px;
+}
+
+.image-signals .offer-countdown-sep {
+  font-size: 10px;
+  margin: 0;
 }
 
 .image-signals .product-signal {

@@ -87,7 +87,7 @@
   box-shadow: 0 2px 8px rgba(22, 101, 52, 0.12);
 }
 .ads-analytics-btn { border: 1px solid #d1d5db; background: #fff; color: #000000; border-radius: 8px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
-.ads-analytics-btn:hover { border-color: #b5f500; }
+.ads-analytics-btn:hover { border-color: #1D5EFF; }
 
 /* Unified KPI Bar */
 .ads-unified-kpi-bar {
@@ -775,7 +775,7 @@
 }
 
 .ads-form-input:focus {
-  border-color: #B5F500;
+  border-color: #1D5EFF;
 }
 
 .ads-form-input-sm {
@@ -795,7 +795,7 @@
 }
 
 .ads-form-select:focus {
-  border-color: #B5F500;
+  border-color: #1D5EFF;
 }
 
 .ads-form-select-sm {
@@ -839,12 +839,12 @@
 }
 
 .ads-type-btn.active {
-  border-color: #B5F500;
+  border-color: #1D5EFF;
   background: #fff7ed;
 }
 
 .ads-type-btn.active span {
-  color: #B5F500;
+  color: #1D5EFF;
 }
 
 /* Cards de Configuração */
@@ -988,7 +988,7 @@
   border: 1px dashed #d1d5db;
   border-radius: 8px;
   padding: 10px;
-  color: #B5F500;
+  color: #1D5EFF;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -996,7 +996,7 @@
 }
 
 .ads-add-item-btn:hover {
-  border-color: #B5F500;
+  border-color: #1D5EFF;
   background: #fff7ed;
 }
 
@@ -1012,7 +1012,7 @@
 }
 
 .ads-image-upload:hover {
-  border-color: #B5F500;
+  border-color: #1D5EFF;
 }
 
 .ads-image-placeholder {
@@ -1103,7 +1103,7 @@
 }
 
 .ads-modal-save {
-  background: #B5F500;
+  background: #1D5EFF;
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -1208,7 +1208,7 @@
 }
 
 .ads-live-dot.active {
-  background: #B5F500;
+  background: #1D5EFF;
   width: 22px;
   border-radius: 10px;
 }

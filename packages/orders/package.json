@@ -1,13 +1,13 @@
 {
-  "name": "@teknix/orders",
+  "name": "@tambli/orders",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
-    "@teknix/database": "workspace:*",
-    "@teknix/permissions": "workspace:*",
-    "@teknix/notifications": "workspace:*",
-    "@teknix/inventory": "workspace:*"
+    "@tambli/database": "workspace:*",
+    "@tambli/permissions": "workspace:*",
+    "@tambli/notifications": "workspace:*",
+    "@tambli/inventory": "workspace:*"
   }
 }

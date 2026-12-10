@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './CookieNotice.css'
 
-const STORAGE_KEY = 'teknix-cookie-notice-v1'
+const STORAGE_KEY = 'tambli-cookie-notice-v1'
+const LEGACY_STORAGE_KEY = 'teknix-cookie-notice-v1'
 const MAX_AGE = 180 * 24 * 60 * 60 * 1000
 
 export function noticeExpiresAt(raw: string | null, now = Date.now()): number {
@@ -25,13 +26,17 @@ export default function CookieNotice() {
     const sync = () => {
       clearTimeout(timer)
       let expires = 0
-      try { expires = noticeExpiresAt(localStorage.getItem(STORAGE_KEY)) } catch { /* Navegação restrita */ }
+      try {
+        const item = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY)
+        expires = noticeExpiresAt(item)
+      } catch { /* Navegação restrita */ }
       setVisible(!expires)
       if (expires) timer = setTimeout(sync, Math.min(expires - Date.now(), 2147483647))
     }
     sync()
     window.addEventListener('storage', sync)
     window.addEventListener('focus', sync)
+    window.addEventListener('tambli-cookie-notice-open', open)
     window.addEventListener('teknix-cookie-notice-open', open)
     function open() { setVisible(true) }
 
@@ -41,8 +46,8 @@ export default function CookieNotice() {
       banners.forEach(banner => {
         if (banner.classList.contains('teknix-cookie-notice')) return
         banner.innerHTML = banner.innerHTML
-          .replace(/Mercado Livre/gi, 'TEKNIX')
-          .replace(/mercado livre/gi, 'TEKNIX')
+          .replace(/Mercado Livre/gi, 'Tambli')
+          .replace(/mercado livre/gi, 'Tambli')
       })
     }
 
@@ -54,6 +59,7 @@ export default function CookieNotice() {
       clearTimeout(timer)
       window.removeEventListener('storage', sync)
       window.removeEventListener('focus', sync)
+      window.removeEventListener('tambli-cookie-notice-open', open)
       window.removeEventListener('teknix-cookie-notice-open', open)
       observer.disconnect()
     }
@@ -61,11 +67,13 @@ export default function CookieNotice() {
 
   function acknowledge(customSettings?: { analytics: boolean; marketing: boolean }) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      const payload = JSON.stringify({
         version: 1,
         savedAt: Date.now(),
         settings: customSettings || { analytics: true, marketing: true }
-      }))
+      })
+      localStorage.setItem(STORAGE_KEY, payload)
+      localStorage.setItem(LEGACY_STORAGE_KEY, payload)
       setVisible(false)
       setShowConfigModal(false)
     } catch {
@@ -79,13 +87,13 @@ export default function CookieNotice() {
     <>
       <div
         role="region"
-        aria-label="Aviso de cookies e privacidade TEKNIX"
+        aria-label="Aviso de cookies e privacidade Tambli"
         className="cookie-consent-banner-opt-out andes-snackbar-fixed-element teknix-cookie-notice"
       >
         <div className="teknix-cookie-notice-inner">
           <div className="teknix-cookie-notice-text">
             <span>
-              Usamos cookies para melhorar sua experiência na <strong>TEKNIX</strong>. Consulte mais informações na nossa{' '}
+              Usamos cookies para melhorar sua experiência na <strong>Tambli</strong>. Consulte mais informações na nossa{' '}
               <Link to="/institucional" className="cookie-privacy-link">Central de privacidade</Link>.
             </span>
             {storageFailed && (
@@ -118,7 +126,7 @@ export default function CookieNotice() {
         <div className="cookie-modal-overlay" onClick={() => setShowConfigModal(false)}>
           <div className="cookie-modal-content" onClick={e => e.stopPropagation()}>
             <div className="cookie-modal-header">
-              <h3>Configuração de Cookies TEKNIX</h3>
+              <h3>Configuração de Cookies Tambli</h3>
               <button
                 type="button"
                 className="cookie-modal-close"
@@ -129,7 +137,7 @@ export default function CookieNotice() {
               </button>
             </div>
             <p className="cookie-modal-desc">
-              Escolha quais tipos de cookies você autoriza para otimizar sua navegação na loja TEKNIX.
+              Escolha quais tipos de cookies você autoriza para otimizar sua navegação na loja Tambli.
             </p>
 
             <div className="cookie-modal-options">

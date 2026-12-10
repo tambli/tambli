@@ -1,6 +1,6 @@
- 
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { getValidTokenBySellerId, fetchMLOrder } from './client'
+import { processSaleDeduction, processSaleCancellation } from '@/services/inventory/stockService'
 
 let _supabase: SupabaseClient<any> | null = null
 function getSupabase(): SupabaseClient<any> {
@@ -335,28 +335,38 @@ export async function syncOrder(resource: string, sellerId: string) {
         }
       }
 
-      // 10. Dedução de Estoque com Idempotência
-      if (productId && product && product.stock !== null && orderData.status === 'paid') {
-        const { data: existingMovement } = await supabase
-          .from('inventory_movements')
-          .select('id')
-          .eq('reference_id', orderNumber)
-          .maybeSingle()
-
-        if (!existingMovement) {
-          const newStock = Math.max(0, (product.stock || 0) - quantity)
-          await supabase.from('products').update({ stock: newStock }).eq('id', productId)
-
-          await supabase.from('inventory_movements').insert({
-            product_id: productId,
-            user_id: userId,
-            movement_type: 'OUT',
-            quantity,
-            reference_type: 'ORDER',
-            reference_id: orderNumber,
-            notes: `Venda Mercado Livre #${orderNumber}`
-          })
-          console.log(`[SyncOrder ML] Estoque deduzido com sucesso para SKU ${sku}: ${product.stock} -> ${newStock}`)
+      // 10. Dedução ou Estorno de Estoque Central com Atomicidade, Idempotência e Propagação
+      if (productId) {
+        if (orderData.status === 'paid' || orderData.status === 'confirmed') {
+          try {
+            await processSaleDeduction({
+              productId,
+              channel: 'mercadolivre',
+              listingExternalId: item.item?.id || null,
+              orderId: orderNumber,
+              quantity,
+              unitPriceSold: unitPrice,
+              customerName,
+              soldAt: orderData.date_created
+            })
+            console.log(`[SyncOrder ML] Baixa central e propagação concluídas para SKU ${sku}: ${quantity} un`)
+          } catch (stockErr: any) {
+            console.error(`[SyncOrder ML] Erro na baixa de estoque central para SKU ${sku}:`, stockErr.message)
+          }
+        } else if (orderData.status === 'cancelled' || orderData.status === 'invalid') {
+          try {
+            await processSaleCancellation({
+              productId,
+              channel: 'mercadolivre',
+              orderId: orderNumber,
+              quantity,
+              listingExternalId: item.item?.id || null,
+              reason: 'Cancelamento via Mercado Livre Webhook'
+            })
+            console.log(`[SyncOrder ML] Estorno central e re-propagação concluídos para SKU ${sku}: +${quantity} un`)
+          } catch (cancelErr: any) {
+            console.error(`[SyncOrder ML] Erro no estorno de estoque para SKU ${sku}:`, cancelErr.message)
+          }
         }
       }
     }

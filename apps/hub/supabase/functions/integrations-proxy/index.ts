@@ -529,35 +529,96 @@ serve(async (req) => {
           storeOrder
         } = payload
 
-        let effectiveOrderId = orderId
-        let effectiveOrderNumber = orderNumber
-
-        // Otimização de baixa latência: cria o pedido diretamente no Postgres interno (10ms)
-        // eliminando um roundtrip completo de rede pela internet antes do pagamento
-        if (storeOrder?.order) {
-          try {
-            const { data: soData, error: soErr } = await supabaseClient
-              .from('store_orders')
-              .insert(storeOrder.order)
-              .select('id, order_number')
-              .single()
-
-            if (!soErr && soData) {
-              effectiveOrderId = soData.id
-              effectiveOrderNumber = soData.order_number || orderNumber
-              if (Array.isArray(storeOrder.items) && storeOrder.items.length > 0) {
-                const itemsWithId = storeOrder.items.map((it: any) => ({ ...it, order_id: soData.id }))
-                supabaseClient.from('store_order_items').insert(itemsWithId).then(undefined, () => {})
-              }
-            } else if (soErr) {
-              console.warn('[integrations-proxy] storeOrder insert error:', soErr)
-            }
-          } catch (e) {
-            console.warn('[integrations-proxy] storeOrder exception:', e)
-          }
+        // O payload do navegador nunca é fonte de preço, estoque, desconto ou
+        // identificação de usuário. Os itens são reconstruídos do catálogo.
+        const requestedItems = Array.isArray(items) ? items : []
+        if (requestedItems.length === 0 || requestedItems.length > 20) {
+          throw new Error('O pedido precisa ter entre 1 e 20 itens.')
         }
 
-        const amountStr = Number(amount).toFixed(2)
+        const skus = [...new Set(requestedItems.map((item: any) => String(item.sku || item.id || '').trim()).filter(Boolean))]
+        const productIds = skus.filter((value) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value))
+        const [bySku, byId] = await Promise.all([
+          supabaseClient.from('products').select('*, product_store_metadata(*)').in('sku', skus),
+          productIds.length > 0
+            ? supabaseClient.from('products').select('*, product_store_metadata(*)').in('id', productIds)
+            : Promise.resolve({ data: [], error: null })
+        ])
+        if (bySku.error || byId.error) throw new Error('Não foi possível validar os produtos do pedido.')
+
+        const catalog = [...(bySku.data || []), ...(byId.data || [])]
+        const canonicalItems = requestedItems.map((requested: any) => {
+          const identifier = String(requested.sku || requested.id || '').trim()
+          const product = catalog.find((candidate: any) => candidate.id === identifier || candidate.sku === identifier)
+          const metadata = Array.isArray(product?.product_store_metadata)
+            ? product.product_store_metadata[0]
+            : product?.product_store_metadata
+          const quantity = Math.floor(Number(requested.quantity || 0))
+          const unitPrice = Number(metadata?.promotional_price ?? metadata?.sale_price ?? product?.site_price ?? product?.sell_price ?? product?.sale_price ?? product?.promo_price ?? 0)
+          const stock = Number(product?.stock_quantity ?? product?.stock ?? 0)
+
+          if (!product || metadata?.published === false || String(product.status || '').toUpperCase() !== 'ACTIVE') throw new Error('Um produto do carrinho não está disponível.')
+          if (!Number.isFinite(quantity) || quantity < 1 || quantity > 25 || stock < quantity) throw new Error(`Estoque indisponível para ${product.name || 'o produto'}.`)
+          if (!Number.isFinite(unitPrice) || unitPrice <= 0) throw new Error(`Preço indisponível para ${product.name || 'o produto'}.`)
+
+          return {
+            product_id: product.id,
+            product_name: product.name,
+            sku: product.sku || identifier,
+            quantity,
+            price: unitPrice,
+            total: Number((unitPrice * quantity).toFixed(2))
+          }
+        })
+
+        const subtotal = Number(canonicalItems.reduce((sum: number, item: any) => sum + item.total, 0).toFixed(2))
+        const shippingCost = Math.max(0, Math.min(Number(storeOrder?.order?.shipping_cost || 0), 10000))
+        const secureAmount = Number((subtotal + shippingCost).toFixed(2))
+        if (!Number.isFinite(secureAmount) || secureAmount <= 0) throw new Error('Valor de pedido inválido.')
+
+        let authenticatedUserId: string | null = null
+        const authorization = req.headers.get('Authorization') || ''
+        if (authorization.startsWith('Bearer ')) {
+          const { data: authData } = await supabaseClient.auth.getUser(authorization.slice(7))
+          authenticatedUserId = authData.user?.id || null
+        }
+
+        const rawOrder = storeOrder?.order || {}
+        const safeOrderNumber = `#TK-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`
+        const safeOrder = {
+          order_number: safeOrderNumber,
+          user_id: authenticatedUserId,
+          customer_name: String(rawOrder.customer_name || payer?.firstName || 'Cliente').slice(0, 160),
+          customer_email: String(rawOrder.customer_email || payer?.email || '').trim().toLowerCase().slice(0, 254),
+          customer_phone: String(rawOrder.customer_phone || '').slice(0, 32),
+          customer_document: String(rawOrder.customer_document || payer?.identification?.number || '').replace(/\D/g, '').slice(0, 18),
+          subtotal,
+          shipping_cost: shippingCost,
+          discount: 0,
+          total: secureAmount,
+          status: 'pending',
+          payment_method: paymentMethod === 'pix' ? 'Mercado Pago - Pix' : paymentMethod === 'credit_card' ? 'Mercado Pago - Cartão' : 'Mercado Pago - Boleto',
+          payment_status: 'pending',
+          shipping_method: String(rawOrder.shipping_method || '').slice(0, 120),
+          delivery_address: String(rawOrder.delivery_address || '').slice(0, 600),
+          origin: 'Loja Própria (SITE)'
+        }
+
+        const { data: soData, error: soErr } = await supabaseClient
+          .from('store_orders')
+          .insert(safeOrder)
+          .select('id, order_number')
+          .single()
+        if (soErr || !soData) throw new Error('Não foi possível registrar o pedido.')
+
+        const { error: itemsErr } = await supabaseClient
+          .from('store_order_items')
+          .insert(canonicalItems.map((item: any) => ({ ...item, order_id: soData.id })))
+        if (itemsErr) throw new Error('Não foi possível registrar os itens do pedido.')
+
+        let effectiveOrderId = soData.id
+        let effectiveOrderNumber = soData.order_number
+        const amountStr = secureAmount.toFixed(2)
 
         // Build payment_method block based on payment type
         let paymentMethodBlock: Record<string, unknown>
@@ -598,7 +659,7 @@ serve(async (req) => {
         }
 
         // Código personalizado do produto para reconhecimento inequívoco no Mercado Pago
-        const primaryCode = productCode || (items?.[0]?.sku || items?.[0]?.id) || ''
+        const primaryCode = canonicalItems[0]?.sku || productCode || ''
         const customRef = primaryCode ? `${effectiveOrderNumber || effectiveOrderId}_${primaryCode}` : (effectiveOrderNumber || effectiveOrderId)
         const desc = `Pedido ${effectiveOrderNumber || effectiveOrderId}${primaryCode ? ` [${primaryCode}]` : ''} - TEKNIX`
 
@@ -621,18 +682,18 @@ serve(async (req) => {
         }
 
         // Se houver lista de itens detalhada, anexa ao pedido
-        if (Array.isArray(items) && items.length > 0) {
-          orderBody.items = items.map((it: any) => ({
-            id: String(it.id || it.sku || primaryCode || 'PROD'),
-            title: String(it.title || it.name || 'Equipamento TEKNIX').slice(0, 127),
-            unit_price: Number(it.unitPrice || it.price || amount).toFixed(2),
-            quantity: Number(it.quantity || 1)
+        if (canonicalItems.length > 0) {
+          orderBody.items = canonicalItems.map((it: any) => ({
+            id: String(it.product_id || it.sku || primaryCode || 'PROD'),
+            title: String(it.product_name || 'Equipamento TEKNIX').slice(0, 127),
+            unit_price: Number(it.price).toFixed(2),
+            quantity: it.quantity
           }))
         }
 
         const cleanOrderRef = String(effectiveOrderNumber || effectiveOrderId || 'PEDIDO').replace(/[^A-Za-z0-9]/g, '').slice(0, 25)
         const bacenOrderQr = generatePixBRCode({
-          amount: Number(amount),
+          amount: secureAmount,
           txId: cleanOrderRef
         })
 
@@ -658,7 +719,7 @@ serve(async (req) => {
             : (cardBrand || 'master')
 
           const paymentBody: Record<string, unknown> = {
-            transaction_amount: Number(amount),
+            transaction_amount: secureAmount,
             description: desc,
             payment_method_id: paymentMethodId,
             external_reference: customRef,

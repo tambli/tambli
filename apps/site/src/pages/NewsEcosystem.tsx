@@ -7,7 +7,7 @@ import './News.css'
 export default function NewsEcosystem() {
 
   useEffect(() => {
-    document.title = 'Nosso Ecossistema | Teknix News'
+    document.title = 'Nosso Ecossistema | Tambli News'
     window.scrollTo(0, 0)
   }, [])
 
@@ -63,14 +63,14 @@ export default function NewsEcosystem() {
           </div>
         </div>
 
-        {/* 3. OS PILARES DO ECOSSISTEMA TEKNIX */}
+        {/* 3. OS PILARES DO ECOSSISTEMA TAMBLI */}
         <div className="news-cards-section">
           <div className="news-cards-wrapper">
             <div>
               <div className="news-cards-text">
                 <h4>
                   CONHEÇA AS MARCAS E SOLUÇÕES <br />
-                  <strong>DO ECOSSISTEMA TEKNIX</strong>
+                  <strong>DO ECOSSISTEMA TAMBLI</strong>
                 </h4>
                 <p>
                   Cada unidade do nosso ecossistema foi projetada para atuar em sinergia, oferecendo comodidade, confiabilidade e suporte de ponta a ponta.
@@ -78,23 +78,23 @@ export default function NewsEcosystem() {
               </div>
 
               <div className="ecosystem-grid">
-                {/* Pilar 1: Teknix Store */}
+                {/* Pilar 1: Tambli Store */}
                 <div className="ecosystem-card">
                   <div className="ecosystem-card-header">
                     <span className="badge-tag">E-commerce & Catálogo</span>
-                    <h3>Teknix Store</h3>
+                    <h3>Tambli Store</h3>
                   </div>
                   <p>
-                    Plataforma completa de ferramentas elétricas, pneumáticas, manuais e industriais com procedência e suporte oficial.
+                    Plataforma completa de ferramentas elétricas, pneumáticas, manuais e industriais com procedência e suporte dedicado.
                   </p>
                   <Link to="/" className="btn-ecosystem">ACESSAR LOJA →</Link>
                 </div>
 
-                {/* Pilar 2: Teknix Pago */}
+                {/* Pilar 2: Tambli Play */}
                 <div className="ecosystem-card">
                   <div className="ecosystem-card-header">
                     <span className="badge-tag">Serviços Financeiros</span>
-                    <h3>Teknix Pago</h3>
+                    <h3>Tambli Play</h3>
                   </div>
                   <p>
                     Condições facilitadas de pagamento com parcelamento inteligente, Pix instantâneo com desconto e aprovação segura.
@@ -102,11 +102,11 @@ export default function NewsEcosystem() {
                   <Link to="/news" className="btn-ecosystem">SAIBA MAIS →</Link>
                 </div>
 
-                {/* Pilar 3: Teknix Express */}
+                {/* Pilar 3: Tambli Express */}
                 <div className="ecosystem-card">
                   <div className="ecosystem-card-header">
                     <span className="badge-tag">Logística</span>
-                    <h3>Teknix Express</h3>
+                    <h3>Tambli Express</h3>
                   </div>
                   <p>
                     Malha logística integrada com centros de distribuição modernos para garantir remessas rápidas e rastreamento em tempo real.
@@ -114,11 +114,11 @@ export default function NewsEcosystem() {
                   <Link to="/news" className="btn-ecosystem">CONHECER REDE →</Link>
                 </div>
 
-                {/* Pilar 4: Teknix Pro */}
+                {/* Pilar 4: Tambli Pro */}
                 <div className="ecosystem-card">
                   <div className="ecosystem-card-header">
                     <span className="badge-tag">B2B & Indústria</span>
-                    <h3>Teknix Pro</h3>
+                    <h3>Tambli Pro</h3>
                   </div>
                   <p>
                     Atendimento especializado para oficinas mecânicas, marcenarias e construtoras com faturamento corporativo dedicado.

@@ -1,11 +1,11 @@
 {
-  "name": "@teknix/campaigns",
+  "name": "@tambli/campaigns",
   "version": "0.1.0",
   "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
-    "@teknix/audiences": "workspace:*",
-    "@teknix/communications": "workspace:*"
+    "@tambli/audiences": "workspace:*",
+    "@tambli/communications": "workspace:*"
   }
 }

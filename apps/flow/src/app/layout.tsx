@@ -7,16 +7,16 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "TEKNIX — Gestão inteligente de vendas e marketplaces",
-  description: "TEKNIX — Gestão inteligente de vendas e marketplaces",
+  title: "Tambli — Gestão inteligente de vendas e marketplaces",
+  description: "Tambli — Gestão inteligente de vendas e marketplaces",
   icons: {
     icon: [
-      { url: '/teknix-favicon.png', type: 'image/png' },
+      { url: '/tambli-favicon.png', type: 'image/png' },
       { url: '/favicon.ico' },
       { url: '/favicon.png', sizes: '32x32', type: 'image/png' },
     ],
     apple: [
-      { url: '/teknix-favicon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/tambli-favicon.png', sizes: '180x180', type: 'image/png' },
       { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
   },

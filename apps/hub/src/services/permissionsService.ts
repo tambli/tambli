@@ -4,7 +4,7 @@ export interface PermissionItem {
   code: string
   module: string
   moduleName: string
-  action: 'view' | 'create' | 'edit' | 'delete' | 'publish' | 'manage' | 'export' | 'upload' | 'sync'
+  action: string
   actionLabel: string
   label: string
   description: string
@@ -15,7 +15,7 @@ export interface CollaboratorProfile {
   id: string
   name: string
   email: string
-  role: 'ADMIN' | 'MANAGER' | 'EDITOR' | 'SALES' | 'STOCK' | 'CUSTOM'
+  role: string
   status: 'ACTIVE' | 'INACTIVE' | 'PENDING'
   is_master?: boolean
   photo_url?: string
@@ -63,10 +63,21 @@ export const HUB_PERMISSIONS_CATALOG: PermissionItem[] = [
   { code: 'permissions.manage', module: 'users', moduleName: 'Usuários & Permissões', action: 'manage', actionLabel: 'Gerenciar', label: 'Configurar Permissões', description: 'Definir regras de acesso e autorizações.' },
   { code: 'settings.view', module: 'settings', moduleName: 'Configurações', action: 'view', actionLabel: 'Visualizar', label: 'Ver Configurações', description: 'Acessar painel de configurações gerais.', route: '/hub/configuracoes' },
   { code: 'settings.edit', module: 'settings', moduleName: 'Configurações', action: 'edit', actionLabel: 'Editar', label: 'Editar Configurações', description: 'Salvar alterações de contatos, fretes e políticas.' },
+  // Negócios & Ecossistema
+  { code: 'businesses.view', module: 'businesses', moduleName: 'Negócios & Empresas', action: 'view', actionLabel: 'Visualizar', label: 'Ver Empresas', description: 'Visualizar cadastro de empresas e membros.', route: '/hub/negocios' },
+  { code: 'businesses.edit', module: 'businesses', moduleName: 'Negócios & Empresas', action: 'edit', actionLabel: 'Editar', label: 'Editar Empresas', description: 'Alterar dados cadastrais de empresas.' },
+  { code: 'businesses.status_manage', module: 'businesses', moduleName: 'Negócios & Empresas', action: 'manage', actionLabel: 'Gerenciar Status', label: 'Suspender/Bloquear Contas', description: 'Alterar status operacional de empresas (ativa, suspensa, bloqueada).' },
+  // Governança de Módulos
+  { code: 'modules.view', module: 'modules', moduleName: 'Governança de Módulos', action: 'view', actionLabel: 'Visualizar', label: 'Ver Governança', description: 'Visualizar histórico de solicitações e capacidades.', route: '/hub/governanca' },
+  { code: 'modules.review', module: 'modules', moduleName: 'Governança de Módulos', action: 'review', actionLabel: 'Moderar', label: 'Aprovar/Rejeitar Módulos', description: 'Mesa de trabalho de análise de solicitações pendentes.' },
+  { code: 'modules.grant', module: 'modules', moduleName: 'Governança de Módulos', action: 'grant', actionLabel: 'Conceder', label: 'Conceder Módulos', description: 'Atribuir capacidades restritas ou manuais a empresas.' },
+  { code: 'modules.suspend', module: 'modules', moduleName: 'Governança de Módulos', action: 'suspend', actionLabel: 'Suspender', label: 'Suspender Módulos', description: 'Pausar capacidades ativas por pendência.' },
+  { code: 'modules.block', module: 'modules', moduleName: 'Governança de Módulos', action: 'block', actionLabel: 'Bloquear', label: 'Bloquear Módulos', description: 'Bloquear capacidades por infração de termos.' },
 ]
 
 export const ROLE_PRESET_PERMISSIONS: Record<string, string[]> = {
   ADMIN: HUB_PERMISSIONS_CATALOG.map(p => p.code),
+  MASTER: HUB_PERMISSIONS_CATALOG.map(p => p.code),
   MANAGER: HUB_PERMISSIONS_CATALOG
     .filter(p => !['permissions.manage', 'users.delete'].includes(p.code))
     .map(p => p.code),
@@ -89,11 +100,13 @@ export const ROLE_PRESET_PERMISSIONS: Record<string, string[]> = {
 }
 
 export const ROLE_LABELS: Record<string, { name: string; desc: string }> = {
+  MASTER: { name: 'Master', desc: 'Acesso total e irrestrito a todos os módulos e configurações do sistema.' },
   ADMIN: { name: 'Administrador', desc: 'Acesso total e irrestrito a todos os módulos e configurações do sistema.' },
   MANAGER: { name: 'Gerente', desc: 'Acesso amplo a vendas, produtos, clientes e páginas, sem gestão de outros admins.' },
   EDITOR: { name: 'Editor de Conteúdo', desc: 'Acesso ao Page Builder, criação de páginas, temas e catálogo de mídia.' },
   SALES: { name: 'Vendas & Atendimento', desc: 'Foco na gestão de pedidos, catálogo de produtos e atendimento a clientes.' },
   STOCK: { name: 'Estoquista / Operador', desc: 'Acesso focado na conferência de estoque, catálogo e separação de pedidos.' },
+  CLIENTE: { name: 'Cliente', desc: 'Acesso personalizado para o cliente.' },
   CUSTOM: { name: 'Personalizado', desc: 'Permissões customizadas definidas individualmente pelo Administrador.' }
 }
 
@@ -101,7 +114,7 @@ const DEFAULT_COLLABORATORS: CollaboratorProfile[] = [
   {
     id: '3af9068a-4b78-4c9c-8657-f83b93c01588',
     name: 'Alison Thiago (Admin)',
-    email: 'alison@teknix.com.br',
+    email: 'alison@tambli.com.br',
     role: 'ADMIN',
     status: 'ACTIVE',
     is_master: true,
@@ -110,7 +123,7 @@ const DEFAULT_COLLABORATORS: CollaboratorProfile[] = [
   {
     id: 'c101-joao-silva',
     name: 'João Silva',
-    email: 'joao.silva@teknix.com.br',
+    email: 'joao.silva@tambli.com.br',
     role: 'MANAGER',
     status: 'ACTIVE',
     is_master: false
@@ -118,7 +131,7 @@ const DEFAULT_COLLABORATORS: CollaboratorProfile[] = [
   {
     id: 'c102-mariana-costa',
     name: 'Mariana Costa',
-    email: 'mariana.costa@teknix.com.br',
+    email: 'mariana.costa@tambli.com.br',
     role: 'EDITOR',
     status: 'ACTIVE',
     is_master: false
@@ -126,7 +139,7 @@ const DEFAULT_COLLABORATORS: CollaboratorProfile[] = [
   {
     id: 'c103-carlos-oliveira',
     name: 'Carlos Oliveira',
-    email: 'carlos.oliveira@teknix.com.br',
+    email: 'carlos.oliveira@tambli.com.br',
     role: 'SALES',
     status: 'ACTIVE',
     is_master: false
@@ -134,8 +147,10 @@ const DEFAULT_COLLABORATORS: CollaboratorProfile[] = [
 ]
 
 export class PermissionsService {
-  private static STORAGE_KEY_COLLABORATORS = 'teknix_hub_collaborators'
-  private static STORAGE_KEY_PERMISSIONS = 'teknix_hub_user_permissions'
+  private static STORAGE_KEY_COLLABORATORS = 'tambli_hub_collaborators'
+  private static STORAGE_KEY_COLLABORATORS_LEGACY = 'teknix_hub_collaborators'
+  private static STORAGE_KEY_PERMISSIONS = 'tambli_hub_user_permissions'
+  private static STORAGE_KEY_PERMISSIONS_LEGACY = 'teknix_hub_user_permissions'
 
   static async getCollaborators(): Promise<CollaboratorProfile[]> {
     try {
@@ -150,21 +165,25 @@ export class PermissionsService {
           role: (d.role?.toUpperCase() || 'CUSTOM') as any,
           status: (d.status?.toUpperCase() || 'ACTIVE') as any
         }))
-        localStorage.setItem(this.STORAGE_KEY_COLLABORATORS, JSON.stringify(normalized))
+        const payload = JSON.stringify(normalized)
+        localStorage.setItem(this.STORAGE_KEY_COLLABORATORS, payload)
+        localStorage.setItem(this.STORAGE_KEY_COLLABORATORS_LEGACY, payload)
         return normalized
       }
     } catch (e) {
       console.warn('[PermissionsService] Erro ao buscar profiles do Supabase:', e)
     }
 
-    const cached = localStorage.getItem(this.STORAGE_KEY_COLLABORATORS)
+    const cached = localStorage.getItem(this.STORAGE_KEY_COLLABORATORS) || localStorage.getItem(this.STORAGE_KEY_COLLABORATORS_LEGACY)
     if (cached) {
       try {
         return JSON.parse(cached)
       } catch {}
     }
 
-    localStorage.setItem(this.STORAGE_KEY_COLLABORATORS, JSON.stringify(DEFAULT_COLLABORATORS))
+    const defaultPayload = JSON.stringify(DEFAULT_COLLABORATORS)
+    localStorage.setItem(this.STORAGE_KEY_COLLABORATORS, defaultPayload)
+    localStorage.setItem(this.STORAGE_KEY_COLLABORATORS_LEGACY, defaultPayload)
     return DEFAULT_COLLABORATORS
   }
 
@@ -187,7 +206,8 @@ export class PermissionsService {
       console.warn('[PermissionsService] Erro ao buscar user_permissions do Supabase:', e)
     }
 
-    const cached = localStorage.getItem(`${this.STORAGE_KEY_PERMISSIONS}_${userId}`)
+    const cached = localStorage.getItem(`${this.STORAGE_KEY_PERMISSIONS}_${userId}`) ||
+      localStorage.getItem(`${this.STORAGE_KEY_PERMISSIONS_LEGACY}_${userId}`)
     if (cached) {
       try {
         return JSON.parse(cached)
@@ -213,9 +233,7 @@ export class PermissionsService {
           is_master: collaborator.is_master || false
         })
 
-      if (profileError) {
-        console.warn('[PermissionsService] Erro ao salvar profile no Supabase:', profileError)
-      }
+      if (profileError) throw profileError
 
       const rows = Object.entries(permissionsMap).map(([permission_code, granted]) => ({
         user_id: collaborator.id,
@@ -228,15 +246,18 @@ export class PermissionsService {
           .from('user_permissions')
           .upsert(rows, { onConflict: 'user_id,permission_code' })
 
-        if (permsError) {
-          console.warn('[PermissionsService] Erro ao upsert em user_permissions:', permsError)
-        }
+        if (permsError) throw permsError
       }
 
       const collaborators = await this.getCollaborators()
       const updated = collaborators.map(c => (c.id === collaborator.id ? collaborator : c))
-      localStorage.setItem(this.STORAGE_KEY_COLLABORATORS, JSON.stringify(updated))
-      localStorage.setItem(`${this.STORAGE_KEY_PERMISSIONS}_${collaborator.id}`, JSON.stringify(permissionsMap))
+      const collabPayload = JSON.stringify(updated)
+      localStorage.setItem(this.STORAGE_KEY_COLLABORATORS, collabPayload)
+      localStorage.setItem(this.STORAGE_KEY_COLLABORATORS_LEGACY, collabPayload)
+
+      const permsPayload = JSON.stringify(permissionsMap)
+      localStorage.setItem(`${this.STORAGE_KEY_PERMISSIONS}_${collaborator.id}`, permsPayload)
+      localStorage.setItem(`${this.STORAGE_KEY_PERMISSIONS_LEGACY}_${collaborator.id}`, permsPayload)
 
       window.dispatchEvent(new CustomEvent('permissions_updated', {
         detail: { userId: collaborator.id, role: collaborator.role, permissions: permissionsMap }
@@ -254,29 +275,37 @@ export class PermissionsService {
     role: CollaboratorProfile['role']
     status?: CollaboratorProfile['status']
   }): Promise<{ success: boolean; collaborator?: CollaboratorProfile; error?: string }> {
-    const newId = `colab_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
-    const newColab: CollaboratorProfile = {
-      id: newId,
-      name: data.name,
-      email: data.email,
-      role: data.role,
-      status: data.status || 'ACTIVE',
-      is_master: false,
-      created_at: new Date().toISOString()
-    }
-
-    const defaultPerms: Record<string, boolean> = {}
     const activeCodes = ROLE_PRESET_PERMISSIONS[data.role] || []
-    HUB_PERMISSIONS_CATALOG.forEach(p => {
-      defaultPerms[p.code] = activeCodes.includes(p.code)
-    })
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session?.access_token) return { success: false, error: 'Entre novamente para cadastrar um colaborador.' }
 
-    const res = await this.saveCollaboratorPermissions(newColab, defaultPerms)
-    if (!res.success) {
-      return { success: false, error: res.error }
+    const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FLOW_API_URL) ||
+      (window.location.hostname === 'localhost' ? '' : 'https://flow.tambli.com.br')
+
+    try {
+      const response = await fetch(`${apiBase}/api/admin/collaborators/invite`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          role: data.role,
+          redirectTo: `${window.location.origin}/redefinir-senha`,
+          permissions: HUB_PERMISSIONS_CATALOG.map(permission => ({
+            permission_code: permission.code,
+            granted: activeCodes.includes(permission.code)
+          }))
+        })
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) return { success: false, error: result.error || 'Não foi possível enviar o convite.' }
+      return { success: true, collaborator: result.collaborator as CollaboratorProfile }
+    } catch {
+      return { success: false, error: 'Não foi possível conectar ao serviço de convites.' }
     }
-
-    return { success: true, collaborator: newColab }
   }
 
   static async deleteCollaborator(id: string): Promise<{ success: boolean; error?: string }> {

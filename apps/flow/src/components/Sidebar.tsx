@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import { logout } from '@/app/login/actions'
-import { TeknixLogo } from './TeknixLogo'
+import { TambliLogo } from './TambliLogo'
 
 interface NavItem {
   href: string
@@ -119,7 +119,7 @@ export default function Sidebar({
         {/* Sidebar Header — logo TEKNIX vetorial + botão fechar mobile */}
         <div className="sidebar-header flex items-center justify-between px-4 sm:px-5 h-[64px] shrink-0">
           <Link href="/dashboard" className="sidebar-logo-link flex items-center shrink-0" onClick={() => setMobileOpen(false)}>
-            <TeknixLogo height={22} className="sidebar-logo-svg h-[22px] max-h-[22px] w-auto fill-[#111827] text-[#111827] block" style={{ height: '22px', maxHeight: '22px', width: 'auto', display: 'block' }} />
+            <TambliLogo height={22} className="sidebar-logo-svg h-[22px] max-h-[22px] w-auto fill-[#111827] text-[#111827] block" style={{ height: '22px', maxHeight: '22px', width: 'auto', display: 'block' }} />
           </Link>
 
           {/* Botão toggle / fechar mobile com ícone PanelLeft */}

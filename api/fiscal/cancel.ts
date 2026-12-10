@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { requireStaffAuth } from '../_auth'
 
 type VercelRequest = {
   method?: string
@@ -21,6 +22,8 @@ function admin() {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).json({})
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método não permitido' })
+  const auth = await requireStaffAuth(req, res)
+  if (!auth) return
 
   const { reference, justification } = req.body || {}
   if (!reference) return res.status(400).json({ error: 'Referência fiscal obrigatória' })
@@ -49,8 +52,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const credentials = config?.credentials || {}
     const token =
       targetEnv === 'producao'
-        ? credentials.token_producao || credentials.token || process.env.FOCUS_NFE_PRODUCTION_TOKEN || 'mrEmmvhqXGLIDRxISKyxuFXZcy8vVMIn'
-        : credentials.token_homologacao || credentials.token || process.env.FOCUS_NFE_HOMOLOGATION_TOKEN || '6epgnSvzZAoYAPPPKGXvJQk5sVd3gw5Z'
+        ? credentials.token_producao || credentials.token || process.env.FOCUS_NFE_PRODUCTION_TOKEN
+        : credentials.token_homologacao || credentials.token || process.env.FOCUS_NFE_HOMOLOGATION_TOKEN
+
+    if (!token) {
+      return res.status(503).json({
+        error: 'Token fiscal não configurado para o ambiente selecionado',
+        code: 'FISCAL_CONFIGURATION_ERROR',
+      })
+    }
 
     const baseUrl =
       targetEnv === 'producao' ? 'https://api.focusnfe.com.br/v2' : 'https://homologacao.focusnfe.com.br/v2'

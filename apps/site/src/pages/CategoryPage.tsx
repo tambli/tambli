@@ -13,6 +13,7 @@ import { parseCategoryRow, type CentralCategory } from '../../../../packages/cor
 import ProductPage from './Product'
 import SEOHead from '../components/SEOHead'
 import { buildCategoryPageSchema, buildBreadcrumbSchema, buildFAQSchema } from '../components/SchemaOrg'
+import TambliLoader from '../components/TambliLoader'
 import './CategoryPage.css'
 
 interface PageData {
@@ -220,7 +221,7 @@ export default function CategoryPage() {
   if (loading) {
     return (
       <div className="category-loading">
-        <div className="spinner" />
+        <TambliLoader compact active size={36} />
       </div>
     )
   }
@@ -255,7 +256,7 @@ export default function CategoryPage() {
     },
     {
       question: `Como funciona a garantia dos produtos de ${categoryName}?`,
-      answer: `Todos os itens de ${categoryName} contam com garantia legal e contratual do fabricante, além do suporte técnico oficial pós-venda da TEKNIX.`
+      answer: `Todos os itens de ${categoryName} contam com garantia legal e contratual do fabricante, além do suporte técnico pós-venda da TEKNIX.`
     },
     {
       question: `Qual o prazo de entrega para itens de ${categoryName}?`,
@@ -267,10 +268,10 @@ export default function CategoryPage() {
   const categoryJsonLd = [
     buildCategoryPageSchema(categoryName, categoryPath),
     buildBreadcrumbSchema([
-      { name: 'TEKNIX', url: 'https://teknixbrasil.com.br' },
-      ...(parentSlug ? [{ name: parentSlug.replace(/-/g, ' ').toUpperCase(), url: `https://teknixbrasil.com.br/categoria/${parentSlug}` }] : []),
-      ...(segmento && !slug && !parentSlug ? [{ name: segmento, url: `https://teknixbrasil.com.br/${segmento}` }] : []),
-      { name: categoryName, url: `https://teknixbrasil.com.br${categoryPath}` }
+      { name: 'Tambli', url: 'https://tambli.com.br' },
+      ...(parentSlug ? [{ name: parentSlug.replace(/-/g, ' ').toUpperCase(), url: `https://tambli.com.br/categoria/${parentSlug}` }] : []),
+      ...(segmento && !slug && !parentSlug ? [{ name: segmento, url: `https://tambli.com.br/${segmento}` }] : []),
+      { name: categoryName, url: `https://tambli.com.br${categoryPath}` }
     ]),
     ...(categoryFaqSchema ? [categoryFaqSchema] : [])
   ]
@@ -278,9 +279,9 @@ export default function CategoryPage() {
   return (
     <div className="category-page">
       <SEOHead
-        title={`${categoryName} | TEKNIX Ferramentas`}
-        description={`Explore ${categoryName} na TEKNIX. Ferramentas profissionais com qualidade e desempenho para qualquer projeto.`}
-        canonical={`https://teknixbrasil.com.br${categoryPath}`}
+        title={`${categoryName} | Tambli`}
+        description={`Explore ${categoryName} na Tambli. Ferramentas profissionais com qualidade e desempenho para qualquer projeto.`}
+        canonical={`https://tambli.com.br${categoryPath}`}
         ogType="website"
         jsonLd={categoryJsonLd}
       />
@@ -479,6 +480,15 @@ export default function CategoryPage() {
               </>
             ) : (
               <div className="category-empty">
+                <img
+                  src="/icone-webp_9@216x.webp"
+                  alt="Nenhum produto encontrado"
+                  className="no-results-img"
+                  width={130}
+                  height={95}
+                  loading="eager"
+                  style={{ display: 'block', margin: '0 auto 12px auto' }}
+                />
                 <Editable as="p" widgetId="categorypage-10">Nenhum produto encontrado com os filtros selecionados.</Editable>
               </div>
             )}

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { createPage } from '../services/pageBuilder'
 import type { Product } from '../types/database'
+import { unifiedCatalogService } from '@tambli/core'
 import {
   SlidersHorizontal,
   ArrowUpDown,
@@ -69,6 +70,13 @@ export default function ProductsList() {
 
   useEffect(() => {
     fetchProducts()
+    const handleSync = () => fetchProducts()
+    window.addEventListener('tambli:catalog-synced', handleSync)
+    window.addEventListener('focus', handleSync)
+    return () => {
+      window.removeEventListener('tambli:catalog-synced', handleSync)
+      window.removeEventListener('focus', handleSync)
+    }
   }, [])
 
   async function fetchProducts() {
@@ -78,10 +86,84 @@ export default function ProductsList() {
         .select('*, store_meta:product_store_metadata(*)')
         .order('created_at', { ascending: false })
 
-      if (!error && data && data.length > 0) {
-        setProducts(data)
+      let allList: any[] = (!error && data) ? [...data] : []
+
+      // Mescla com produtos cadastrados via Catálogo Unificado (Hub ou Marketplace)
+      try {
+        const unifiedList = await unifiedCatalogService.getProducts()
+        const existingIds = new Set(allList.map(p => String(p.id).toLowerCase()))
+        const existingSkus = new Set(allList.map(p => String(p.sku || '').toLowerCase()))
+        const unifiedSkus = new Set(unifiedList.map(u => String(u.sku || u.id).toLowerCase()))
+
+        // Sincroniza produtos ativos do banco Hub para o Catálogo Unificado (Site 5173 e Marketplace 5177)
+        if (data && data.length > 0) {
+          for (const p of data) {
+            const key = String(p.sku || p.id).toLowerCase()
+            if (!unifiedSkus.has(key)) {
+              const meta = Array.isArray(p.store_meta) ? p.store_meta[0] : p.store_meta
+              const specs = typeof meta?.specifications === 'string' ? JSON.parse(meta.specifications) : (meta?.specifications || {})
+              const gallery = Array.isArray(specs?.gallery_images) ? specs.gallery_images : []
+              const mainImg = meta?.seo?.store_image || p.image_url || gallery[0] || 'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=600&auto=format&fit=crop&q=80'
+              const allImgs = Array.from(new Set([mainImg, ...gallery].filter(Boolean)))
+              const salePrice = Number(meta?.sale_price || p.site_price || p.sale_price || p.price || 149.9)
+              const promoPrice = meta?.promotional_price ? Number(meta.promotional_price) : null
+
+              unifiedCatalogService.publishProduct({
+                id: p.id,
+                sku: p.sku || `TK-${p.id.slice(0, 8).toUpperCase()}`,
+                title: p.name,
+                name: p.name,
+                brand: p.brand || 'Teknix Pro',
+                model: p.model || '',
+                category: p.category || (meta?.seo?.category || 'Ferramentas'),
+                price: salePrice,
+                promotional_price: promoPrice,
+                stock: p.stock !== undefined ? p.stock : 20,
+                status: p.status || 'active',
+                is_site_published: meta?.published !== false,
+                images: allImgs,
+                image_url: mainImg,
+                description: meta?.store_description || p.description || '',
+              }).catch(() => {})
+            }
+          }
+        }
+
+        for (const u of unifiedList) {
+          if (!existingIds.has(String(u.id).toLowerCase()) && !existingSkus.has(String(u.sku).toLowerCase())) {
+            allList.unshift({
+              id: u.id,
+              name: u.title || u.name,
+              sku: u.sku,
+              brand: u.brand || 'TEKNIX',
+              model: u.model || '',
+              category: u.category || 'Geral',
+              price: u.price,
+              site_price: u.price,
+              promo_price: u.promotional_price,
+              stock: u.stock,
+              status: u.status,
+              is_site_published: u.is_site_published,
+              image_url: u.image_url || u.images?.[0],
+              store_meta: {
+                sale_price: u.price,
+                promotional_price: u.promotional_price,
+                published: u.is_site_published !== false && u.status === 'active',
+              },
+              created_at: u.created_at || new Date().toISOString(),
+            })
+            existingIds.add(String(u.id).toLowerCase())
+            existingSkus.add(String(u.sku).toLowerCase())
+          }
+        }
+      } catch (uErr) {
+        console.warn('[ProductsList] Erro ao mesclar catálogo unificado:', uErr)
+      }
+
+      if (allList.length > 0) {
+        setProducts(allList)
         const initialPrices: Record<string, { price: string; promo: string }> = {}
-        data.forEach(p => {
+        allList.forEach(p => {
           const storeMeta = Array.isArray((p as any).store_meta) ? (p as any).store_meta[0] : (p as any).store_meta
           const curPrice = (p as any).site_price || storeMeta?.sale_price || p.price || 0
           const curPromo = storeMeta?.promotional_price || p.promo_price || ''

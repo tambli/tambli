@@ -50,7 +50,7 @@ export default function ForgotPassword() {
   }
 
   return <main className="identification-page">
-    <header className="identification-topbar"><Link className="identification-brand" to="/"><Editable as="img" widgetId="forgotpassword-1" src="/teknix-logo.svg" alt="TEKNIX" /></Link></header>
+    <header className="identification-topbar"><Link className="identification-brand" to="/"><Editable as="img" widgetId="forgotpassword-1" src="/tambli-logo.svg" alt="Tambli" /></Link></header>
     <div className="identification-content recovery-content">
       <button type="button" className="identification-back" onClick={() => stage === 'code' ? setStage('email') : navigate('/login')}>← Voltar</button>
       <Editable as="h1" widgetId="forgotpassword-2">Esqueceu a senha?</Editable>

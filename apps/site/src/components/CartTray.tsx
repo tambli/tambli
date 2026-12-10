@@ -13,14 +13,6 @@ import './CartTray.css'
 export default function CartTray() {
   const { items, totalItems, removeFromCart } = useCart()
   const [isOpen, setIsOpen] = useState(false)
-  const [prevCount, setPrevCount] = useState(0)
-
-  useEffect(() => {
-    if (items.length > 0 && items.length > prevCount) {
-      setIsOpen(true)
-    }
-    setPrevCount(items.length)
-  }, [items.length])
 
   if (items.length === 0) return null
 
@@ -28,18 +20,17 @@ export default function CartTray() {
 
   return (
     <section className={`teknix-cart-tray-wrap ${isOpen ? 'tray-open' : ''}`}>
-      {/* Botão único no topo da bandeja: Mais informações (abre e fecha) */}
+      {/* Botão único no topo da bandeja: Comprar (abre e fecha) */}
       <button
         type="button"
         className="teknix-cart-tray-more"
         onClick={toggle}
         aria-expanded={isOpen}
-        aria-label={isOpen ? 'Recolher carrinho' : 'Expandir carrinho'}
+        aria-label={isOpen ? 'Recolher carrinho' : 'Comprar'}
       >
-        <span aria-hidden="true">i</span>
-        Mais informações
+        Comprar{totalItems > 0 ? ` (${totalItems})` : ''}
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" className="teknix-cart-tray-caret">
-          <path d="M8 10.5 3 5.5l1.4-1.4L8 7.7l3.6-3.6L13 5.5z" fill="currentColor" />
+          <path d="M8 5.5 13 10.5l-1.4 1.4L8 8.3l-3.6 3.6L3 10.5z" fill="currentColor" />
         </svg>
       </button>
 
@@ -82,7 +73,7 @@ export default function CartTray() {
             </li>
           ))}
           {Array.from({ length: Math.max(0, 4 - items.length) }).map((_, i) => (
-            <li key={`empty-${i}`} className="teknix-cart-tray-item">
+            <li key={`empty-${i}`} className="teknix-cart-tray-item teknix-cart-tray-item--empty">
               <div className="teknix-cart-tray-item-empty" />
             </li>
           ))}

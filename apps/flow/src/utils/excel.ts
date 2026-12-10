@@ -69,7 +69,7 @@ export function exportToPDF(
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <title>${title} — TEKNIX FLOW</title>
+  <title>${title} — Tambli FLOW</title>
   <style>
     @page {
       size: A4 landscape;
@@ -191,7 +191,7 @@ export function exportToPDF(
   </div>
   <div class="header">
     <div>
-      <div class="brand">TEKNIX <span>FLOW</span></div>
+      <div class="brand">Tambli <span>FLOW</span></div>
       <div style="font-size: 10px; color: #666; margin-top: 2px;">Sistema Integrado de Operação & Estoque</div>
     </div>
     <div class="meta">
@@ -222,7 +222,7 @@ export function exportToPDF(
     </tbody>
   </table>
   <div class="footer">
-    <span>TEKNIX FLOW • Relatório Gerencial</span>
+    <span>Tambli FLOW • Relatório Gerencial</span>
     <span>Emissão Oficial</span>
   </div>
   <script>

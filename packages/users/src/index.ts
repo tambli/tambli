@@ -1,12 +1,12 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL USER & PROFILE SERVICE (@teknix/users)
+   Tambli MONOREPO — CENTRAL USER & PROFILE SERVICE (@teknix/users)
    Identidade única e unificada com escopos por projeto
    ========================================================================== */
 
 import { supabase } from '../../supabase/client'
 import type { UserRole, ProjectScope } from '../../permissions/src/index'
 
-export interface TeknixUserIdentity {
+export interface TambliUserIdentity {
   id: string
   email: string
   name: string
@@ -18,7 +18,9 @@ export interface TeknixUserIdentity {
   updatedAt?: string
 }
 
-export async function getUserProfile(userId: string): Promise<TeknixUserIdentity | null> {
+export type TeknixUserIdentity = TambliUserIdentity
+
+export async function getUserProfile(userId: string): Promise<TambliUserIdentity | null> {
   try {
     const { data: customer } = await supabase
       .from('customers')

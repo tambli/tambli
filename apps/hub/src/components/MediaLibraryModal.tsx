@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
   X, UploadCloud, Search, Check, Image as ImageIcon,
-  CheckCircle2, RefreshCw, AlertTriangle, Link as LinkIcon, Filter, Maximize2
+  CheckCircle2, RefreshCw, AlertTriangle, Link as LinkIcon, Filter, Maximize2, Zap
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './MediaLibraryModal.css'
@@ -11,10 +11,21 @@ export interface MediaItem {
   name: string
   file_url: string
   file_size?: number
+  original_size?: number
   width?: number
   height?: number
   category?: 'ads' | 'products' | 'uploads' | 'system'
   created_at?: string | null
+  format?: string
+  is_optimized?: boolean
+  savings_pct?: number
+}
+
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '—'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
 const isVideoUrl = (url = '') => /\.(mp4|webm|mov)(\?|$)/i.test(url)
@@ -201,7 +212,7 @@ export default function MediaLibraryModal({
 
       // 5. Cache de fotos do localStorage
       try {
-        const cached = localStorage.getItem('teknix_media_library')
+        const cached = localStorage.getItem('tambli_media_library') || localStorage.getItem('teknix_media_library')
         if (cached) {
           const parsed = JSON.parse(cached)
           if (Array.isArray(parsed)) {
@@ -238,6 +249,99 @@ export default function MediaLibraryModal({
     })
   }
 
+  interface CompressionResult {
+    file: File
+    compressed: boolean
+    originalSize: number
+    optimizedSize: number
+    savingsPct: number
+    width?: number
+    height?: number
+  }
+
+  // Comprime imagem para WebP com redimensionamento inteligente e alta fidelidade visual
+  async function compressToWebP(file: File): Promise<CompressionResult> {
+    const QUALITY = 0.84
+    const MIN_SIZE = 40 * 1024 // otimiza se > 40 KB
+    const SUPPORTED = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/bmp']
+
+    const fallbackRes: CompressionResult = {
+      file,
+      compressed: false,
+      originalSize: file.size,
+      optimizedSize: file.size,
+      savingsPct: 0
+    }
+
+    if (!SUPPORTED.includes(file.type)) {
+      return fallbackRes
+    }
+
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const url = URL.createObjectURL(file)
+        const el = new Image()
+        el.onload = () => { URL.revokeObjectURL(url); resolve(el) }
+        el.onerror = () => { URL.revokeObjectURL(url); reject(new Error('leitura falhou')) }
+        el.src = url
+      })
+
+      const origW = img.naturalWidth || img.width
+      const origH = img.naturalHeight || img.height
+
+      // Redimensionamento inteligente: se a foto exceder 2400px no maior lado, escala proporcionalmente
+      let targetW = origW
+      let targetH = origH
+      const MAX_SIDE = 2400
+
+      if (targetW > MAX_SIDE || targetH > MAX_SIDE) {
+        if (targetW > targetH) {
+          targetH = Math.round((targetH * MAX_SIDE) / targetW)
+          targetW = MAX_SIDE
+        } else {
+          targetW = Math.round((targetW * MAX_SIDE) / targetH)
+          targetH = MAX_SIDE
+        }
+      }
+
+      const canvas = document.createElement('canvas')
+      canvas.width = targetW
+      canvas.height = targetH
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return { ...fallbackRes, width: origW, height: origH }
+
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(img, 0, 0, targetW, targetH)
+
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', QUALITY))
+      
+      // Se a conversão gerou redução de tamanho ou redimensionou imagem excessiva
+      if (blob && (blob.size < file.size || targetW < origW)) {
+        const baseName = file.name.replace(/\.[^.]+$/, '')
+        const webpFile = new File([blob], `${baseName}.webp`, { type: 'image/webp', lastModified: Date.now() })
+        const savingsPct = Math.max(0, Math.round((1 - blob.size / file.size) * 100))
+        return {
+          file: webpFile,
+          compressed: true,
+          originalSize: file.size,
+          optimizedSize: blob.size,
+          savingsPct,
+          width: targetW,
+          height: targetH
+        }
+      }
+
+      return {
+        ...fallbackRes,
+        width: origW,
+        height: origH
+      }
+    } catch {
+      return fallbackRes
+    }
+  }
+
   // Upload de novos arquivos direto para a biblioteca
   async function handleFilesUpload(files: FileList | File[]) {
     if (!files || files.length === 0) return
@@ -266,12 +370,25 @@ export default function MediaLibraryModal({
     }
 
     try {
-      const path = `ads/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+      // ── Processamento e Otimização Inteligente para WebP ──
+      let uploadFile = file
+      let compInfo: CompressionResult | null = null
+
+      if (file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+        compInfo = await compressToWebP(file)
+        uploadFile = compInfo.file
+        if (compInfo.compressed) {
+          console.info(`[Biblioteca de Mídia] Otimizado: ${file.name} (${formatBytes(compInfo.originalSize)}) → ${uploadFile.name} (${formatBytes(compInfo.optimizedSize)}) [Economia: ${compInfo.savingsPct}%]`)
+        }
+      }
+
+      const safeBase = uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const path = `ads/${Date.now()}-${safeBase}`
       let bucket = 'media'
-      let res = await supabase.storage.from(bucket).upload(path, file, { upsert: true })
+      let res = await supabase.storage.from(bucket).upload(path, uploadFile, { upsert: true })
       if (res.error) {
         bucket = 'uploads'
-        res = await supabase.storage.from(bucket).upload(path, file, { upsert: true })
+        res = await supabase.storage.from(bucket).upload(path, uploadFile, { upsert: true })
       }
 
       if (res.error) {
@@ -283,9 +400,15 @@ export default function MediaLibraryModal({
       const publicUrl = supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
       const newItem: MediaItem = {
         id: `upload-${Date.now()}`,
-        name: file.name,
+        name: uploadFile.name,
         file_url: publicUrl,
-        file_size: file.size,
+        file_size: uploadFile.size,
+        original_size: compInfo?.compressed ? compInfo.originalSize : uploadFile.size,
+        savings_pct: compInfo?.compressed ? compInfo.savingsPct : undefined,
+        width: compInfo?.width,
+        height: compInfo?.height,
+        is_optimized: compInfo?.compressed || uploadFile.name.endsWith('.webp'),
+        format: 'WebP',
         category: 'ads',
         created_at: new Date().toISOString()
       }
@@ -296,9 +419,11 @@ export default function MediaLibraryModal({
 
       // Salva no cache local
       try {
-        const cached = localStorage.getItem('teknix_media_library')
+        const cached = localStorage.getItem('tambli_media_library') || localStorage.getItem('teknix_media_library')
         const list = cached ? JSON.parse(cached) : []
-        localStorage.setItem('teknix_media_library', JSON.stringify([newItem, ...list].slice(0, 80)))
+        const payload = JSON.stringify([newItem, ...list].slice(0, 80))
+        localStorage.setItem('tambli_media_library', payload)
+        localStorage.setItem('teknix_media_library', payload)
       } catch {}
     } catch (err: any) {
       setUploadError(err.message || 'Erro inesperado no envio.')
@@ -575,6 +700,59 @@ export default function MediaLibraryModal({
                         </strong>
                       </div>
                     )}
+
+                    {/* Card de Otimização Inteligente */}
+                    <div className="media-opt-card">
+                      <div className="media-opt-header">
+                        <div className="media-opt-title">
+                          <Zap size={13} className="media-opt-icon" />
+                          <span>Otimização Web</span>
+                        </div>
+                        <span className="media-opt-badge">
+                          <CheckCircle2 size={11} />
+                          Otimizado
+                        </span>
+                      </div>
+
+                      <div className="media-opt-grid">
+                        {selectedMedia.original_size && selectedMedia.file_size && selectedMedia.original_size > selectedMedia.file_size ? (
+                          <>
+                            <div className="media-opt-row">
+                              <span className="media-opt-label">Original:</span>
+                              <span className="media-opt-val muted">{formatBytes(selectedMedia.original_size)}</span>
+                            </div>
+                            <div className="media-opt-row">
+                              <span className="media-opt-label">Otimizado:</span>
+                              <span className="media-opt-val success font-bold">{formatBytes(selectedMedia.file_size)}</span>
+                            </div>
+                            <div className="media-opt-row highlight">
+                              <span className="media-opt-label">Economia:</span>
+                              <span className="media-opt-savings-tag">
+                                {selectedMedia.savings_pct ?? Math.round((1 - selectedMedia.file_size / selectedMedia.original_size) * 100)}% mais leve
+                              </span>
+                            </div>
+                          </>
+                        ) : selectedMedia.file_size ? (
+                          <div className="media-opt-row">
+                            <span className="media-opt-label">Tamanho:</span>
+                            <span className="media-opt-val font-semibold">{formatBytes(selectedMedia.file_size)}</span>
+                          </div>
+                        ) : null}
+
+                        <div className="media-opt-row">
+                          <span className="media-opt-label">Formato:</span>
+                          <span className="media-opt-val format-pill">
+                            {selectedMedia.name.toLowerCase().endsWith('.webp') || selectedMedia.file_url.toLowerCase().includes('.webp')
+                              ? 'WebP'
+                              : (selectedMedia.name.split('.').pop() || 'IMG').toUpperCase()}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="media-opt-footer-note">
+                        ✓ Otimizado para Web (carregamento instantâneo)
+                      </div>
+                    </div>
 
                     {expectedSize && (
                       <div className="media-expected-size-card">

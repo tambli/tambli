@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import './tokens.css';
 @import './hub-theme.css';
+@import '../components/DeleteConfirmationModal.css';
 
 /* ==========================================================================
    TEKNIX HUB — GLOBAL CSS (FLOW 1:1 — mesma base tipográfica, cores, espaçamentos)
@@ -55,6 +56,25 @@ select {
 .hub-layout :where(h3, h4) { font-weight: 600; color: #111111; }
 .hub-layout :where(label) { font-weight: 700; color: #333333; }
 .hub-layout :where(input, select, textarea, table, button) { font-family: inherit; letter-spacing: 0; }
+
+/* ─── Background padrão de todos os inputs, selects e textareas do HUB ─── */
+.hub-layout input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="search"]),
+.hub-layout select,
+.hub-layout textarea {
+  background-color: #f4f4f4;
+}
+
+/* Anular o tom azul do autofill do browser */
+.hub-layout input:-webkit-autofill,
+.hub-layout input:-webkit-autofill:hover,
+.hub-layout input:-webkit-autofill:focus,
+.hub-layout input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #f4f4f4 inset !important;
+  box-shadow: 0 0 0 1000px #f4f4f4 inset !important;
+  -webkit-text-fill-color: inherit !important;
+  background-color: #f4f4f4 !important;
+  transition: background-color 99999s ease-in-out 0s;
+}
 .hub-layout :where(.page-header) { margin-bottom: 20px; }
 
 /* ── FLOW Universal Table & List Standards ── */
@@ -392,20 +412,20 @@ p {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #B5F500;
-  color: #1f2328;
+  background: #1D5EFF;
+  color: #ffffff;
   font-weight: 550;
   font-size: 15px;
   padding: 12px 20px;
   border-radius: 12px;
-  border: 1px solid #a2e000;
+  border: 1px solid #1547D4;
   min-height: 44px;
   transition: all 0.12s ease;
   text-decoration: none;
 }
 
 .btn-brand:hover {
-  background: #adfa00;
+  background: #1547D4;
 }
 
 /* ── FLOW Input/Form system ── */
@@ -674,7 +694,7 @@ p {
   left: 0;
   right: 0;
   height: 3px;
-  background: #B5F500;
+  background: #1D5EFF;
   border-radius: 980px;
 }
 
@@ -806,33 +826,71 @@ p {
 .mp-header-pill {
   display: flex;
   align-items: center;
-  background: #B5F500;
+  background: #1D5EFF;
   border-radius: 980px;
   padding: 4px 8px;
 }
 
-/* Azul fica reservado para ações; superfícies e estados selecionados usam neutro. */
+/* ==========================================================================
+   REGRA PERMANENTE DO HUB: SUPERFÍCIES E ELEMENTOS NEUTROS (#f4f4f4)
+   Elimina qualquer tom azulado claro / slate / sky em fundos, badges e bordas.
+   ========================================================================== */
 [style*="#eff6ff"], [style*="#f0f7ff"], [style*="#f8faff"],
 [style*="#edf5ff"], [style*="#eaf2ff"], [style*="#ecf3fe"],
 [style*="#dbeafe"], [style*="#e0efff"], [style*="#bfdbfe"],
+[style*="#f1f5f9"], [style*="#f8fafc"], [style*="#f0f9ff"],
+[style*="#e0f2fe"], [style*="#e0e7ff"], [style*="#bae6fd"],
+[style*="241, 245, 249"],
+[style*="248, 250, 252"],
+[style*="239, 246, 255"],
+[style*="240, 247, 255"],
+[style*="219, 234, 254"],
+[style*="224, 242, 254"],
+[style*="224, 231, 255"],
+.bg-slate-50, .bg-slate-100,
+.bg-blue-50, .bg-sky-50, .bg-indigo-50,
+[class*="bg-slate-50"], [class*="bg-slate-100"],
+[class*="bg-blue-50"], [class*="bg-sky-50"], [class*="bg-indigo-50"],
 [class*="bg-[#eff6ff]"], [class*="bg-[#f0f7ff]"], [class*="bg-[#f8faff]"],
 [class*="bg-[#edf5ff]"], [class*="bg-[#eaf2ff]"], [class*="bg-[#ecf3fe]"],
-[class*="bg-[#dbeafe]"], [class*="bg-[#e0efff]"] { background: #F7F7F7 !important; }
+[class*="bg-[#dbeafe]"], [class*="bg-[#e0efff]"], [class*="bg-[#e0f2fe]"],
+[class*="bg-[#e0e7ff]"], [class*="bg-[#bae6fd]"], [class*="bg-[#bfdbfe]"],
+[class*="bg-[#f1f5f9]"], [class*="bg-[#f8fafc]"] {
+  background-color: #f4f4f4 !important;
+}
 
-/* Limpeza global de hovers azulados em abas, filtros e controles. */
+/* Hovers neutros em abas, filtros e controles -> #f4f4f4 */
+[class*="hover:bg-slate-50"]:hover,
+[class*="hover:bg-slate-100"]:hover,
+[class*="hover:bg-blue-50"]:hover,
+[class*="hover:bg-sky-50"]:hover,
 [class*="hover:bg-[#f1f5f9]"]:hover,
+[class*="hover:bg-[#f8fafc]"]:hover,
 [class*="hover:bg-[#f8faff]"]:hover,
 [class*="hover:bg-[#eff6ff]"]:hover,
 [class*="hover:bg-[#edf5ff]"]:hover,
 [class*="hover:bg-[#ecf3fe]"]:hover,
 [class*="hover:bg-[#dbeafe]"]:hover,
-[class*="hover:bg-[#e0efff]"]:hover { background: transparent !important; }
+[class*="hover:bg-[#e0efff]"]:hover {
+  background-color: #f4f4f4 !important;
+}
 
-/* Bordas, rings e contornos decorativos azuis viram neutros globalmente. */
-[style*="#dbeafe"], [style*="#bfdbfe"], [style*="#c1d9fd"],
+/* Bordas azuladas / slates convertidas para cinza neutro #e5e5e5 */
+.border-slate-100, .border-slate-200, .border-slate-300,
+.border-blue-100, .border-blue-200,
+.border-sky-100, .border-sky-200,
+[class*="border-slate-100"], [class*="border-slate-200"], [class*="border-slate-300"],
+[class*="border-blue-100"], [class*="border-blue-200"],
+[class*="border-sky-100"], [class*="border-sky-200"],
+[class*="border-[#e2e8f0]"], [class*="border-[#cbd5e1]"],
 [class*="border-[#dbeafe]"], [class*="border-[#bfdbfe]"], [class*="border-[#c1d9fd]"],
+[style*="#e2e8f0"], [style*="#cbd5e1"],
+[style*="#dbeafe"], [style*="#bfdbfe"], [style*="#c1d9fd"],
+[style*="226, 232, 240"],
+[style*="203, 213, 225"],
+[style*="219, 234, 254"],
 [class*="focus:ring-blue"]:focus, [class*="focus-visible:ring-blue"]:focus-visible {
-  border-color: #e2e2e2 !important;
+  border-color: #e5e5e5 !important;
   box-shadow: none !important;
 }
 

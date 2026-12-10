@@ -7,7 +7,7 @@ import './News.css'
 export default function NewsAbout() {
 
   useEffect(() => {
-    document.title = 'Sobre nós | Teknix News'
+    document.title = 'Sobre nós | Tambli News'
     window.scrollTo(0, 0)
   }, [])
 
@@ -32,7 +32,7 @@ export default function NewsAbout() {
             <div className="banner-description">
               <div className="banner-description-wrapper">
                 <div className="title_bg">
-                  <div>Sobre a Teknix</div>
+                  <div>Sobre a Tambli</div>
                 </div>
                 <div className="banner-text">
                   <p className="p1">
@@ -87,7 +87,7 @@ export default function NewsAbout() {
                     <span className="badge-tag">Trajetória</span>
                     <img
                       src="/news-reference/banner-hero.jpg"
-                      alt="História da Teknix"
+                      alt="História da Tambli"
                     />
                   </div>
                   <div className="news-item-body">

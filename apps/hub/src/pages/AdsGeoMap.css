@@ -116,8 +116,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #f7fee7;
-  border: 1px solid #d9f99d;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
   color: #365314;
   padding: 10px 14px;
   border-radius: 9px;
@@ -238,13 +238,13 @@
   background: #f5f5f5;
 }
 .legend-stop.stop-low {
-  background: #d9f99d;
+  background: #BFDBFE;
 }
 .legend-stop.stop-mid {
   background: #83b700;
 }
 .legend-stop.stop-high {
-  background: #4d7c0f;
+  background: #1E40AF;
 }
 
 .legend-values {
@@ -350,7 +350,7 @@
 }
 
 .city-row b {
-  color: #a3e635;
+  color: #3B82F6;
 }
 
 /* Painel de Ranking Lateral */

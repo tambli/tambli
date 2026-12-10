@@ -91,7 +91,7 @@
 
 @media (max-width: 639px) {
   .dash-hero-lime {
-    padding: 28px 24px;
+    padding: 36px 24px;
     gap: 20px;
   }
 
@@ -293,13 +293,13 @@
   }
 }
 
-/* ── 3. Hero lime card ── */
+/* ── 3. Hero de vendas ao vivo ── */
 .dash-hero-lime {
-  background: #B5F500;
+  background: linear-gradient(118deg, #1d5eff 0%, #0d47c9 58%, #083aaf 100%);
   border-radius: var(--hub-card-radius, 14px);
   padding: 20px 24px;
-  border: 1px solid #a2e000;
-  color: #111111;
+  border: 1px solid rgba(29, 94, 255, 0.72);
+  color: #ffffff;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -324,7 +324,7 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -372,7 +372,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #333333;
+  color: rgba(255, 255, 255, 0.84);
 }
 
 .dash-hero-pill {
@@ -380,8 +380,8 @@
   border-radius: 980px;
   font-size: 9px;
   font-weight: 900;
-  background: rgba(0, 0, 0, 0.1);
-  color: #333333;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -390,7 +390,7 @@
   font-size: 28px;
   font-weight: 900;
   letter-spacing: -0.03em;
-  color: #111111;
+  color: #ffffff;
   display: flex;
   align-items: baseline;
   gap: 4px;
@@ -409,7 +409,7 @@
 .dash-hero-meta {
   font-size: 11px;
   font-weight: 500;
-  color: #333333;
+  color: rgba(255, 255, 255, 0.78);
   margin-top: 4px;
 }
 
@@ -424,7 +424,7 @@
   display: none;
   text-align: right;
   padding-right: 16px;
-  border-right: 1px solid rgba(0, 0, 0, 0.1);
+  border-right: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 @media (min-width: 640px) {
@@ -436,7 +436,7 @@
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
-  color: #333333;
+  color: rgba(255, 255, 255, 0.74);
   letter-spacing: 0.04em;
 }
 
@@ -444,7 +444,7 @@
   display: block;
   font-size: 15px;
   font-weight: 900;
-  color: #111111;
+  color: #ffffff;
   font-family: monospace;
   margin-top: 2px;
 }
@@ -456,23 +456,23 @@
   gap: 8px;
   padding: 10px 18px;
   border-radius: 8px;
-  background: var(--button-primary, #0071e3) !important;
-  color: #ffffff !important;
+  background: #ffffff !important;
+  color: #0d47c9 !important;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   transition: all 0.15s ease;
   flex-shrink: 0;
-  border: 1px solid var(--button-primary, #0071e3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 113, 227, 0.2);
+  box-shadow: 0 6px 14px rgba(5, 37, 121, 0.2);
 }
 
 .dash-hero-btn:hover {
-  background: var(--button-hover, #0077ed) !important;
-  border-color: var(--button-hover, #0077ed) !important;
-  color: #ffffff !important;
+  background: #eff6ff !important;
+  border-color: #ffffff !important;
+  color: #083aaf !important;
 }
 
 .dash-live-monitor-overlay {

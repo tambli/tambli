@@ -22,6 +22,30 @@ interface HubNotificationContextType {
 
 const HubNotificationContext = createContext<HubNotificationContextType | undefined>(undefined)
 
+export function deduplicateNotifications(list: HubNotification[]): HubNotification[] {
+  const map = new Map<string, HubNotification>()
+  for (const item of list) {
+    const orderKey = item.metadata?.order_number || item.metadata?.order_id || item.entity_id
+    const key = orderKey
+      ? `${item.module || ''}:${item.type || ''}:${orderKey}`
+      : `${item.module || ''}:${item.type || ''}:${(item.title || '').trim()}:${(item.message || '').trim()}`
+
+    const existing = map.get(key)
+    if (!existing) {
+      map.set(key, { ...item })
+    } else {
+      if (!item.is_read) {
+        existing.is_read = false
+      }
+      if (new Date(item.created_at).getTime() > new Date(existing.created_at).getTime()) {
+        const isRead = existing.is_read && item.is_read
+        map.set(key, { ...item, is_read: isRead })
+      }
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+}
+
 export function HubNotificationProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<HubNotification[]>([])
   const [activeToasts, setActiveToasts] = useState<HubNotification[]>([])
@@ -32,7 +56,7 @@ export function HubNotificationProvider({ children }: { children: React.ReactNod
   const fetchNotifications = useCallback(async () => {
     try {
       const data = await HubNotificationService.fetchNotifications(100)
-      setNotifications(data)
+      setNotifications(deduplicateNotifications(data))
     } finally {
       setLoading(false)
     }
@@ -59,10 +83,7 @@ export function HubNotificationProvider({ children }: { children: React.ReactNod
         (payload) => {
           const newNotif = payload.new as HubNotification
           playNotificationSound()
-          setNotifications(prev => {
-            if (prev.some(p => p.id === newNotif.id)) return prev
-            return [newNotif, ...prev]
-          })
+          setNotifications(prev => deduplicateNotifications([newNotif, ...prev]))
           setActiveToasts(prev => [newNotif, ...prev.slice(0, 3)])
           setTimeout(() => {
             dismissToast(newNotif.id)
@@ -101,7 +122,7 @@ export function HubNotificationProvider({ children }: { children: React.ReactNod
     const pollTimer = setInterval(() => {
       HubNotificationService.fetchNotifications(100).then(data => {
         if (data.length > 0) {
-          setNotifications(data)
+          setNotifications(deduplicateNotifications(data))
         }
       })
     }, 30000)

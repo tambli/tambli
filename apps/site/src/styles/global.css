@@ -31,11 +31,14 @@
   --tkn-site-container-max: 1440px;
   --tkn-site-gutter: clamp(48px, 4.5vw, 72px);
 
-  /* ── Padrão Oficial de Botões TEKNIX (AZUL EXCLUSIVO EM BOTÕES) ── */
-  --button-primary: #0071e3;
-  --button-primary-hover: #0062c4;
-  --button-primary-active: #004f9e;
-  --button-primary-focus: #0071e3;
+  /* ── Padrão de ações Tambli: o mesmo azul do cabeçalho ── */
+  --tambli-blue: #1748d8;
+  --tambli-blue-hover: #1034b5;
+  --tambli-blue-active: #0d2b91;
+  --button-primary: var(--tambli-blue);
+  --button-primary-hover: var(--tambli-blue-hover);
+  --button-primary-active: var(--tambli-blue-active);
+  --button-primary-focus: var(--tambli-blue);
   --button-primary-focus-shadow: rgba(0, 0, 0, 0.08);
   --button-primary-disabled: #F7F7F7;
   --button-primary-text: #ffffff;
@@ -149,6 +152,7 @@ button, .btn, [role="button"] {
    segue esta régua. A lista cobre os poucos layouts legados que ainda não
    usam `.ui.container`. */
 #root .ui.container:not(.fluid),
+#root .cb-bag-container,
 #root .category-products-container,
 #root .category-hero-inner,
 #root .institutional-shell,
@@ -191,6 +195,27 @@ a {
 
 button {
   font-family: inherit;
+}
+
+/* ─── Background padrão de todos os inputs, selects e textareas ─── */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+select,
+textarea {
+  background-color: #f4f4f4;
+}
+
+/* Anular o tom azul do autofill do browser (Chrome, Safari, Edge) */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+select:-webkit-autofill,
+textarea:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #f4f4f4 inset !important;
+  box-shadow: 0 0 0 1000px #f4f4f4 inset !important;
+  -webkit-text-fill-color: inherit !important;
+  background-color: #f4f4f4 !important;
+  transition: background-color 99999s ease-in-out 0s;
 }
 
 img {

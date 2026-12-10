@@ -117,7 +117,7 @@ export default function DynamicPage() {
   const pageDescription = page.seo_description
   const pageImage = (page as any).og_image
   const pageJsonLd = buildWebPageSchema(
-    pageTitle || 'Página | TEKNIX',
+    pageTitle || 'Página | Tambli',
     location.pathname,
     pageDescription
   )
@@ -125,7 +125,7 @@ export default function DynamicPage() {
   return (
     <SiteLayout hideHeader={hideHeader} hideFooter={hideFooter}>
       <SEOHead
-        title={pageTitle ? `${pageTitle} | TEKNIX` : undefined}
+        title={pageTitle ? `${pageTitle} | Tambli` : undefined}
         description={pageDescription}
         image={pageImage}
         ogType="website"

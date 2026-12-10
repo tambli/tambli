@@ -1,10 +1,10 @@
 import { Editable } from '../components/page-widgets/PageWidgets'
 import EditableFlow from '../components/page-widgets/EditableFlow'
-import { useEffect, useState, useRef, useMemo, type FormEvent } from 'react'
+import { useEffect, useState, useRef, useMemo, useCallback, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { MapPin, Truck, ShieldCheck, Package, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Ticket, X, Copy, Check, ExternalLink, CreditCard, RefreshCw, Loader2, Clock, FileText, Printer, Mail, Info, Banknote } from 'lucide-react'
-import { useCart, getCartSessionCode } from '../context/CartContext'
+import { MapPin, Truck, ShieldCheck, Package, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Ticket, X, Copy, Check, ExternalLink, CreditCard, RefreshCw, Clock, FileText, Printer, Mail, Info, Banknote, Download, Lock, Headphones, Zap, Smartphone } from 'lucide-react'
+import { useCart, getCartSessionCode, type CartItem } from '../context/CartContext'
 import { useAuth } from '../hooks/useAuth'
 import { getAddressesByUserId, getCustomerByUserId } from '../services/customer'
 import { processCheckoutOrder, type CreatedOrderResult } from '../services/checkout'
@@ -12,12 +12,14 @@ import { calculateMelhorEnvioQuote, type MelhorEnvioQuote } from '../services/me
 import { validateCoupon, registerCouponUse, type AppliedCoupon } from '../services/coupons'
 import { getProductById, getProductBySku } from '../services/products'
 import { supabase } from '../lib/supabase'
+import { sendPaymentConfirmedEmail } from '../services/checkoutEmail'
 import pixIcon from '../assets/bf_v6_pix.svg'
 import creditIcon from '../assets/bf_v6_credito_noborde.svg'
 import boletoIcon from '../assets/bf_v6_boleto_black_noborde.svg'
 import './Checkout.css'
 import './CheckoutReference.css'
 import QRCode from 'qrcode'
+import TambliLoader from '../components/TambliLoader'
 
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const emptyAddress = { name: '', street: '', number: '', complement: '', neighborhood: '', city: '', state: '', zipCode: '' }
@@ -130,6 +132,338 @@ function detectCardBrand(number: string): string {
 function formatCardNumber(value: string) {
   return value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim()
 }
+
+/* -----------------------------------------------------------------------
+   ORDER CONFIRMED SCREEN (1:1 PADRÃO OFICIAL COM CONFIRMAÇÃO DE COMPRA)
+   ----------------------------------------------------------------------- */
+export function OrderConfirmedSuccess({
+  orderNumber,
+  orderId,
+  total,
+  storeUrl,
+  customerName,
+  customerEmail,
+  address,
+  shipping,
+  items,
+  paymentMethod = 'pix',
+  isUserLoggedIn = false,
+  detailsAvailable = true,
+  detailsNotice,
+  paymentApproved = true
+}: {
+  orderNumber: string
+  orderId?: string
+  total?: number
+  storeUrl: (path: string) => string
+  customerName?: string
+  customerEmail?: string
+  address?: any
+  shipping?: any
+  items?: any[]
+  paymentMethod?: string
+  isUserLoggedIn?: boolean
+  detailsAvailable?: boolean
+  detailsNotice?: string
+  paymentApproved?: boolean
+}) {
+  const navigate = useNavigate()
+  const mainProduct = items?.[0]
+  const productName = mainProduct?.name || 'seu pedido'
+  const productImage = mainProduct?.image || '/tambli-logo.svg'
+
+  const isDigital = useMemo(() => {
+    return Boolean(items?.some(it => {
+      const type = String(it.product_type || (it as any).type || '').toLowerCase()
+      return type === 'digital' || type === 'servico' || type === 'service' || Boolean((it as any).is_digital)
+    }))
+  }, [items])
+
+  const digitalDownloadUrl = mainProduct?.digital_download_url || (mainProduct as any)?.download_url || ''
+
+  // Estimativa do dia da semana de entrega (para produtos físicos)
+  const deliveryDays = Number(shipping?.delivery_time) || 4
+  const arrivalWeekday = useMemo(() => {
+    const target = new Date()
+    let added = 0
+    while (added < deliveryDays) {
+      target.setDate(target.getDate() + 1)
+      const day = target.getDay()
+      if (day !== 0 && day !== 6) added++
+    }
+    const weekdays = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
+    const dayName = weekdays[target.getDay()]
+    const dStr = `${String(target.getDate()).padStart(2, '0')}/${String(target.getMonth() + 1).padStart(2, '0')}`
+    return `${dayName}, ${dStr}`
+  }, [deliveryDays])
+
+  const formattedAddress = useMemo(() => {
+    if (!address) return ''
+    const parts = [
+      address.street ? `${address.street}${address.number ? ', ' + address.number : ''}` : '',
+      address.neighborhood,
+      address.city ? `${address.city} - ${address.state || ''}` : '',
+      address.zipCode ? `CEP ${address.zipCode}` : ''
+    ].filter(Boolean)
+    return parts.join(' - ')
+  }, [address])
+
+  const [expandedItems, setExpandedItems] = useState(false)
+  const productItemsList = (items && items.length > 0 ? items : (mainProduct ? [mainProduct] : []))
+  const totalUnits = useMemo(() => {
+    return productItemsList.reduce((acc: number, it: any) => acc + (Number(it.quantity) || 1), 0)
+  }, [productItemsList])
+
+  return (
+    <div className="tkn-confirmed-wrapper">
+      {/* Barra superior de status / código do pedido */}
+      <div className="tkn-confirmed-topbar">
+        <div className="tkn-confirmed-topbar-inner">
+          <a href={storeUrl('/')} className="tkn-confirmed-logo-link">
+            <img src="/tambli-logo.svg" alt="Tambli" className="tkn-confirmed-logo" />
+          </a>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="tkn-confirmed-status-pill">
+              <CheckCircle2 size={14} /> {paymentApproved ? 'Compra Aprovada' : 'Resumo do pedido'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Banner verde com título, estimativa e thumbnail */}
+      <div className="tkn-confirmed-hero-banner">
+        <div className="tkn-confirmed-hero-inner">
+          <div className="tkn-confirmed-hero-text">
+            <div className="tkn-confirmed-approved-badge">
+              <CheckCircle2 size={16} /> {paymentApproved ? 'Compra Aprovada' : 'Resumo do pedido'}
+            </div>
+            <h1 className="tkn-confirmed-title">
+              {!detailsAvailable ? `Pedido ${orderNumber}` : isDigital ? 'Acesso liberado imediatamente' : `Chegará ${arrivalWeekday}`}
+            </h1>
+            <span className="tkn-confirmed-sub">
+              {!detailsAvailable ? 'Confira abaixo o resumo da sua compra' : productItemsList.length > 1
+                ? `Você comprou ${productItemsList.length} produtos (${totalUnits} itens) na Loja Tambli`
+                : `Você comprou ${productName}`}
+            </span>
+          </div>
+
+          {/* Se 1 produto: thumbnail único; se múltiplos: stack visual moderno com contadores */}
+          {productItemsList.length <= 1 ? (
+            <div className="tkn-confirmed-hero-thumb">
+              <img src={productImage} alt={productName} />
+            </div>
+          ) : (
+            <div className="tkn-confirmed-hero-thumbs-cluster" title={`${productItemsList.length} produtos no pedido`}>
+              {productItemsList.slice(0, 3).map((item: any, idx: number) => {
+                const img = item.image || item.image_url || '/tambli-logo.svg'
+                return (
+                  <div
+                    key={item.id || item.sku || idx}
+                    className="tkn-confirmed-hero-thumb-stack"
+                    style={{ zIndex: 10 - idx }}
+                  >
+                    <img src={img} alt={item.name} />
+                  </div>
+                )
+              })}
+              {productItemsList.length > 3 && (
+                <div className="tkn-confirmed-hero-thumb-more" style={{ zIndex: 6 }}>
+                  +{productItemsList.length - 3}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Card branco central de resumo da compra */}
+      <div className="tkn-confirmed-card">
+        <h2 className="tkn-confirmed-card-title">Resumo da compra</h2>
+        {detailsNotice && <p role="status" style={{ marginBottom: 24, color: '#64748b' }}>{detailsNotice}</p>}
+
+        {/* Linha 1: Loja / Vendedor */}
+        <div className="tkn-confirmed-row">
+          <div className="tkn-confirmed-icon-wrap">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/>
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+              <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/>
+              <path d="M2 7h20"/>
+            </svg>
+          </div>
+          <div className="tkn-confirmed-row-content">
+            <strong className="tkn-confirmed-row-title">
+              Você comprou de Tambli Loja
+              <svg className="tkn-verified-badge" width="16" height="16" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Loja verificada">
+                <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z"/>
+                <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter"/>
+              </svg>
+            </strong>
+            <span className="tkn-confirmed-row-sub">CNPJ 41.132.687/0001-04</span>
+          </div>
+        </div>
+
+        {/* Lista de itens comprados */}
+        <div className="tkn-confirmed-items-section">
+          <div className="tkn-confirmed-items-header">
+            <h3 className="tkn-confirmed-section-subtitle">
+              {detailsAvailable
+                ? `Itens do pedido (${productItemsList.length} ${productItemsList.length === 1 ? 'produto' : 'produtos'}${totalUnits > productItemsList.length ? ` • ${totalUnits} un.` : ''})`
+                : 'Itens do pedido — aguardando detalhes'}
+            </h3>
+            {productItemsList.length > 3 && (
+              <button
+                type="button"
+                className="tkn-confirmed-expand-toggle"
+                onClick={() => setExpandedItems(!expandedItems)}
+              >
+                {expandedItems ? 'Recolher ↑' : `Ver todos (${productItemsList.length}) ↓`}
+              </button>
+            )}
+          </div>
+
+          <div className="tkn-confirmed-items-list">
+            {(expandedItems || productItemsList.length <= 3 ? productItemsList : productItemsList.slice(0, 3)).map((item: any, idx: number) => {
+              const itemPrice = item.promo_price && item.promo_price > 0 ? item.promo_price : item.price
+              const itemImg = item.image || item.image_url || '/tambli-logo.svg'
+              const itemQty = Number(item.quantity) || 1
+              return (
+                <div
+                  key={item.id || item.sku || idx}
+                  className="tkn-confirmed-item-row"
+                  style={{ background: '#f4f4f4', borderColor: '#e5e5e5' }}
+                >
+                  <div className="tkn-confirmed-item-thumb">
+                    <img src={itemImg} alt={item.name} />
+                  </div>
+                  <div className="tkn-confirmed-item-info">
+                    <strong className="tkn-confirmed-item-name" title={item.name}>{item.name}</strong>
+                    <div className="tkn-confirmed-item-meta">
+                      {item.sku && <span className="tkn-confirmed-item-sku">SKU: {item.sku}</span>}
+                      <span className="tkn-confirmed-item-qty">Qtd: {itemQty}</span>
+                    </div>
+                  </div>
+                  <div className="tkn-confirmed-item-price">
+                    <strong className="tkn-confirmed-item-total">{money((itemPrice || 0) * itemQty)}</strong>
+                    {itemQty > 1 && (
+                      <span className="tkn-confirmed-item-unit">{money(itemPrice || 0)} cada</span>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {productItemsList.length > 3 && !expandedItems && (
+            <button
+              type="button"
+              className="tkn-confirmed-expand-btn-footer"
+              onClick={() => setExpandedItems(true)}
+            >
+              Ver mais {productItemsList.length - 3} {productItemsList.length - 3 === 1 ? 'produto' : 'produtos'} deste pedido ↓
+            </button>
+          )}
+        </div>
+
+        {/* Linha 2: Entrega Digital ou Endereço Físico com Previsão */}
+        {isDigital ? (
+          <div className="tkn-confirmed-row">
+            <div className="tkn-confirmed-icon-wrap" style={{ background: '#ecfdf5', color: '#059669' }}>
+              <Download size={20} />
+            </div>
+            <div className="tkn-confirmed-row-content">
+              <strong className="tkn-confirmed-row-title">Entrega Digital Imediata</strong>
+              <span className="tkn-confirmed-row-sub">
+                Disponível para download na sua conta Tambli e enviado para {customerEmail || 'seu e-mail'}.
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="tkn-confirmed-row">
+            <div className="tkn-confirmed-icon-wrap">
+              <Truck size={20} />
+            </div>
+            <div className="tkn-confirmed-row-content">
+              <strong className="tkn-confirmed-row-title">
+                {detailsAvailable ? `Chegará na sua casa ${arrivalWeekday}` : 'Entrega — aguardando dados do pedido'}
+              </strong>
+              <span className="tkn-confirmed-row-sub">
+                {formattedAddress || 'Endereço cadastrado na entrega'}
+              </span>
+              {customerName && (
+                <span className="tkn-confirmed-row-recipient">Destinatário: {customerName}</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Linha 3: Pagamento Detalhado */}
+        <div className="tkn-confirmed-row">
+          <div className="tkn-confirmed-icon-wrap">
+            <CheckCircle2 size={20} color="#15803d" />
+          </div>
+          <div className="tkn-confirmed-row-content">
+            <strong className="tkn-confirmed-row-title">
+              {detailsAvailable ? `${paymentApproved ? 'Você pagou' : 'Total do pedido'} ${money(total || 0)}` : 'Pagamento — aguardando dados do pedido'}
+            </strong>
+            <span className="tkn-confirmed-row-sub">
+              {!detailsAvailable ? 'O status será exibido quando os dados estiverem disponíveis.' : paymentMethod === 'pix'
+                ? (paymentApproved ? 'Com Pix Instantâneo (Aprovado na hora)' : 'Com Pix')
+                : paymentMethod === 'credit_card'
+                ? 'Com cartão de crédito'
+                : 'Com boleto bancário'}
+            </span>
+          </div>
+        </div>
+
+        {/* Linha 4: Devolução / Garantia */}
+        <div className="tkn-confirmed-row">
+          <div className="tkn-confirmed-icon-wrap">
+            <ShieldCheck size={20} />
+          </div>
+          <div className="tkn-confirmed-row-content">
+            <strong className="tkn-confirmed-row-title">
+              {isDigital ? 'Garantia com suporte técnico Tambli' : 'Devolução garantida em até 7 dias após o recebimento'}
+            </strong>
+            <a href={storeUrl('/ajuda')} className="tkn-confirmed-link">
+              Ver políticas da loja
+            </a>
+          </div>
+        </div>
+
+        {/* Rodapé com botão alinhado para o lado direito */}
+        <div className="tkn-confirmed-footer-actions">
+          {isDigital && digitalDownloadUrl && (
+            <a href={digitalDownloadUrl} target="_blank" rel="noreferrer" className="tkn-confirmed-btn-download">
+              <Download size={17} /> Baixar arquivos
+            </a>
+          )}
+          <a
+            href={storeUrl(`/buscar-pedido?pedido=${encodeURIComponent(orderNumber || '')}`)}
+            className="tkn-confirmed-link"
+            style={{ fontSize: 14, color: '#64748b' }}
+          >
+            Acompanhar envio
+          </a>
+          <button
+            type="button"
+            className="tkn-confirmed-btn-pedidos"
+            onClick={() => {
+              if (isUserLoggedIn) {
+                navigate('/pedidos')
+              } else {
+                navigate('/login?redirect=/pedidos')
+              }
+            }}
+          >
+            Ir para pedidos →
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* -----------------------------------------------------------------------
    PIX SUCCESS SCREEN (PREMIUM 1:1 TEKNIX / FINTECH REDESIGN)
    ----------------------------------------------------------------------- */
@@ -140,7 +474,14 @@ function PixSuccess({
   orderNumber,
   total,
   storeUrl,
-  customerEmail
+  customerEmail,
+  customerName,
+  address,
+  shipping,
+  items,
+  paymentMethod = 'pix',
+  isUserLoggedIn = false,
+  onConfirmed
 }: {
   qrCode: string
   qrCodeBase64: string
@@ -149,12 +490,58 @@ function PixSuccess({
   total?: number
   storeUrl: (path: string) => string
   customerEmail?: string
+  customerName?: string
+  address?: any
+  shipping?: any
+  items?: any[]
+  paymentMethod?: string
+  isUserLoggedIn?: boolean
+  onConfirmed?: () => void
 }) {
   const TOTAL_TIME = 1800
   const [copied, setCopied] = useState(false)
   const [timeLeft, setTimeLeft] = useState(TOTAL_TIME)
   const [localQr, setLocalQr] = useState<string>(qrCodeBase64 ? `data:image/png;base64,${qrCodeBase64}` : '')
   const [paymentApproved, setPaymentApproved] = useState(false)
+  const [isExpandingLime, setIsExpandingLime] = useState(false)
+  const [showConfirmedScreen, setShowConfirmedScreen] = useState(false)
+
+  // Data e hora de expiração (Pague até DD/MM/AAAA às HH:MM)
+  const expiryDate = useMemo(() => {
+    const d = new Date(Date.now() + 1800 * 1000)
+    const day = String(d.getDate()).padStart(2, '0')
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const year = d.getFullYear()
+    const hours = String(d.getHours()).padStart(2, '0')
+    const mins = String(d.getMinutes()).padStart(2, '0')
+    return `${day}/${month}/${year} às ${hours}h${mins}`
+  }, [])
+
+  const triggerPaymentApproval = useCallback(() => {
+    if (paymentApproved) return
+    setPaymentApproved(true)
+    setIsExpandingLime(true)
+
+    if (customerEmail) {
+      sendPaymentConfirmedEmail({
+        customerEmail,
+        customerName: customerName || 'Cliente Tambli',
+        orderNumber: orderNumber || '',
+        total: total || 0,
+        paymentMethod: 'Pix',
+        isDigital: (items || []).some((i: any) => i.product_type === 'digital'),
+        digitalDownloadUrl: (items || []).find((i: any) => i.digital_download_url)?.digital_download_url
+      }).catch(() => {})
+    }
+
+    setTimeout(() => {
+      setShowConfirmedScreen(true)
+      if (onConfirmed) onConfirmed()
+    }, 900)
+    setTimeout(() => {
+      setIsExpandingLime(false)
+    }, 1600)
+  }, [paymentApproved, customerEmail, customerName, orderNumber, total, items])
 
   useEffect(() => {
     if (!orderId || paymentApproved) return
@@ -168,7 +555,7 @@ function PixSuccess({
         .maybeSingle()
 
       if (!cancelled && (data?.payment_status === 'approved' || data?.payment_status === 'paid' || data?.status === 'paid')) {
-        setPaymentApproved(true)
+        triggerPaymentApproval()
       }
     }
 
@@ -178,7 +565,7 @@ function PixSuccess({
       cancelled = true
       window.clearInterval(paymentTimer)
     }
-  }, [orderId, paymentApproved])
+  }, [orderId, paymentApproved, triggerPaymentApproval])
 
   useEffect(() => {
     if (paymentApproved) return
@@ -188,11 +575,10 @@ function PixSuccess({
     return () => clearInterval(timer)
   }, [paymentApproved])
 
-  const minutes = Math.floor(timeLeft / 60)
+  const hours = Math.floor(timeLeft / 3600)
+  const minutes = Math.floor((timeLeft % 3600) / 60)
   const seconds = timeLeft % 60
-  const timeFormatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-  const progressPct = (timeLeft / TOTAL_TIME) * 100
-  const isExpiring = timeLeft < 300
+  const timeFormatted = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 
   const copy = () => {
     if (!qrCode) return
@@ -218,151 +604,163 @@ function PixSuccess({
     }
   }, [qrCode, qrCodeBase64])
 
-  return (
-    <div className="tkn-mp-card tkn-mp-pix-card">
-      {/* ── Topo: status badge + timer badge ── */}
-      <div className="tkn-mp-top-row">
-        <div className="tkn-mp-badge-pix">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-            <path d="M8.5 3h7l3.5 3.5v11L15.5 21h-7L5 17.5v-11L8.5 3z" stroke="#008a7b" strokeWidth="1.8" strokeLinejoin="round"/>
-            <path d="m9 12 2 2 4-4" stroke="#008a7b" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          <span>Pix Instantâneo</span>
-        </div>
-        {paymentApproved ? (
-          <div className="tkn-mp-badge-approved"><CheckCircle2 size={15} /> Pagamento aprovado</div>
-        ) : (
-          <div className={`tkn-mp-badge-timer ${isExpiring ? 'is-expiring' : ''}`}>
-            <Clock size={13} />
-            <span>Expira em {timeFormatted}</span>
-          </div>
-        )}
-      </div>
+  const truncatedCode = qrCode ? (qrCode.length > 52 ? `${qrCode.slice(0, 48)}...` : qrCode) : ''
 
-      {/* ── Valor total a pagar ── */}
-      <div className="tkn-mp-amount-block">
-        <span className={`tkn-mp-amount-label ${paymentApproved ? 'is-approved' : ''}`}>{paymentApproved ? 'Pagamento confirmado' : 'Falta pouco!'}</span>
-        <h2 className="tkn-mp-amount-value">{paymentApproved ? 'Pagamento aprovado com sucesso' : <>Pague {total ? money(total) : 'o valor da sua compra'} via Pix para concluir sua compra</>}</h2>
-        <div className="tkn-mp-order-status-row">
-          <span className="tkn-mp-order-num">Pedido {orderNumber}</span>
-          <span className="tkn-mp-dot-sep">•</span>
-          <span className={paymentApproved ? 'tkn-mp-status-approved' : 'tkn-mp-status-awaiting'}>
-            {paymentApproved ? <CheckCircle2 size={15} /> : <span className="tkn-mp-pulsing-amber-dot" />}
-            {paymentApproved ? 'Pagamento aprovado' : 'Aguardando pagamento'}
+  if (showConfirmedScreen) {
+    return (
+      <OrderConfirmedSuccess
+        orderNumber={orderNumber}
+        orderId={orderId}
+        total={total}
+        storeUrl={storeUrl}
+        customerName={customerName}
+        customerEmail={customerEmail}
+        address={address}
+        shipping={shipping}
+        items={items}
+        paymentMethod={paymentMethod}
+        isUserLoggedIn={isUserLoggedIn}
+      />
+    )
+  }
+
+  return (
+    <div className="tkn-pix-ml-page">
+      {/* Efeito Bolinha Verde Limão */}
+      {typeof document !== 'undefined' && isExpandingLime && createPortal(
+        <div className="tkn-pix-lime-expand-overlay" role="status" aria-live="polite">
+          <div className="tkn-pix-lime-expand-ball" />
+          <div className="tkn-pix-lime-expand-content">
+            <div className="tkn-pix-lime-check-icon">
+              <CheckCircle2 size={48} color="#111111" />
+            </div>
+            <span className="tkn-pix-lime-check-text">Compra Aprovada!</span>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── HEADER VERDE LIMÃO (1:1 com a página de confirmado) ── */}
+      <header className="tkn-confirmed-topbar tkn-pix-ml-header">
+        <div className="tkn-confirmed-topbar-inner tkn-pix-ml-header-inner">
+          <a href={storeUrl('/')} aria-label="Tambli início" className="tkn-confirmed-logo-link tkn-pix-ml-logo-link">
+            <img src="/tambli-logo.svg" alt="Tambli" className="tkn-confirmed-logo tkn-pix-ml-logo" />
+          </a>
+          <span className="tkn-confirmed-status-pill tkn-pix-ml-header-right">
+            <ShieldCheck size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>Pagamento seguro</span>
           </span>
         </div>
-      </div>
+      </header>
 
-      {paymentApproved && (
-        <div className="tkn-mp-payment-approved" role="status" aria-live="polite">
-          <CheckCircle2 size={22} />
-          <div><strong>Pagamento aprovado</strong><span>Recebemos seu Pix. Seu pedido já está confirmado e seguirá para preparação.</span></div>
+      {/* ── BODY ── */}
+      <main className="tkn-pix-ml-body">
+
+        {/* Card topo — valor */}
+        <div className="tkn-pix-ml-top-card">
+          <div className="tkn-pix-ml-coin-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 6v2m0 8v2M9.5 9.5c0-1.1.9-2 2.5-2s2.5.9 2.5 2-1.12 2-2.5 2-2.5.9-2.5 2 .9 2 2.5 2 2.5-.9 2.5-2"/>
+            </svg>
+          </div>
+          <p className="tkn-pix-ml-top-label">Falta pouco!</p>
+          <h1 className="tkn-pix-ml-top-amount">
+            Pague {total ? money(total) : 'R$ 0,00'} via Pix
+          </h1>
         </div>
-      )}
 
-      <div className="tkn-mp-divider" />
+        {/* Card principal — QR + instruções */}
+        <div className="tkn-pix-ml-main-card">
+          <h2 className="tkn-pix-ml-scan-title">Escaneie o QR Code para pagar</h2>
 
-      {/* ── QR Code central com cantoneiras teal ── */}
-      <div className="tkn-mp-qr-section">
-        <div className="tkn-mp-qr-frame">
-          <span className="tkn-mp-bracket tkn-mp-bracket-tl" />
-          <span className="tkn-mp-bracket tkn-mp-bracket-tr" />
-          <span className="tkn-mp-bracket tkn-mp-bracket-bl" />
-          <span className="tkn-mp-bracket tkn-mp-bracket-br" />
+          {/* Timer */}
+          <div className="tkn-pix-ml-timer">
+            <Clock size={15} />
+            <span>Expira em <strong className="tkn-pix-ml-timer-val">{timeFormatted}</strong></span>
+          </div>
 
-          {localQr ? (
-            <img src={localQr} alt="QR Code Pix" className="tkn-mp-qr-img" />
-          ) : (
-            <div className="tkn-mp-qr-skeleton">
-              <RefreshCw size={28} className="animate-spin" />
-              <span>Gerando QR Code Pix…</span>
+          <ol className="tkn-pix-ml-steps-list">
+            <li>1. Abra o app do seu banco e escolha Pix.</li>
+            <li>2. Escaneie o código abaixo:</li>
+          </ol>
+
+          {/* QR Code */}
+          <div className="tkn-pix-ml-qr-wrap">
+            {localQr ? (
+              <img src={localQr} alt="QR Code Pix" className="tkn-pix-ml-qr-img" />
+            ) : (
+              <div className="tkn-pix-ml-qr-loading">
+                <RefreshCw size={26} />
+                <span>Gerando QR Code…</span>
+              </div>
+            )}
+          </div>
+
+          {/* Informação resumida */}
+          <p className="tkn-pix-ml-info-line">
+            <Zap size={14} />
+            <span>Pague e a aprovação é imediata.</span>
+          </p>
+
+          <hr className="tkn-pix-ml-divider" />
+
+          {/* Código copia e cola */}
+          <h3 className="tkn-pix-ml-copy-title">Pix Copia e Cola</h3>
+          <p className="tkn-pix-ml-copy-desc">
+            Copie o código e pague pelo app do seu banco:
+          </p>
+
+          {qrCode && (
+            <div
+              className={`tkn-pix-ml-code-box ${copied ? 'is-copied' : ''}`}
+              onClick={copy}
+              role="button"
+              tabIndex={0}
+              title="Clique para copiar código Pix"
+            >
+              <code className="tkn-pix-ml-code-text">{qrCode}</code>
+              <span className="tkn-pix-ml-code-copy-icon" aria-hidden="true">
+                {copied ? <Check size={16} color="#16a34a" strokeWidth={2.4} /> : <Copy size={16} />}
+              </span>
             </div>
           )}
-        </div>
-        <p className="tkn-mp-qr-caption">
-          Aponte a câmera do seu celular no app do banco para pagar instantaneamente.
-        </p>
-      </div>
 
-      {/* ── Seção Copia e Cola ── */}
-      <div className="tkn-mp-copia-cola-block">
-        <div className="tkn-mp-section-header">
-          <span className="tkn-mp-header-title">OU PAGUE COM PIX COPIA E COLA</span>
-          <span className="tkn-mp-header-sub">CLIQUE NO BOTÃO PARA COPIAR</span>
-        </div>
-
-        <div className="tkn-mp-code-box">
-          <div className="tkn-mp-code-inner" title={qrCode}>
-              <code>{qrCode || 'Código Pix indisponível.'}</code>
+          <div className="tkn-pix-ml-actions">
+            <button
+              type="button"
+              onClick={copy}
+              className={`tkn-pix-ml-copy-btn ${copied ? 'is-copied' : ''}`}
+            >
+              {copied ? <><Check size={18} /> Código Pix copiado!</> : <><Copy size={18} /> Copiar código Pix</>}
+            </button>
           </div>
 
-          <button
-            type="button"
-            className={`tkn-mp-btn-blue ${copied ? 'is-copied' : ''}`}
-            onClick={copy}
-            disabled={!qrCode}
-          >
-            {copied ? (
-              <>
-                <Check size={18} />
-                <span>Código copiado!</span>
-              </>
-            ) : (
-              <>
-                <Copy size={18} />
-                <span>Copiar código Pix</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+          {/* Status */}
+          <div className={`tkn-pix-ml-status ${paymentApproved ? 'is-approved' : ''}`}>
+            <span className="tkn-pix-ml-status-dot" />
+            <span>
+              {paymentApproved
+                ? 'Pagamento aprovado!'
+                : 'Aguardando pagamento…'}
+            </span>
+          </div>
 
-      {/* ── Aviso discreto de e-mail enviado ── */}
-      {customerEmail && (
-        <div className="tkn-mp-email-notice">
-          <Mail size={16} />
-          <span>Enviamos o QR Code e o código Copia e Cola para <strong>{customerEmail}</strong></span>
-        </div>
-      )}
-
-      {/* ── Como pagar (Passo a passo com círculos azuis 1, 2, 3) ── */}
-      <div className="tkn-mp-steps-card">
-        <h3 className="tkn-mp-steps-title">COMO PAGAR:</h3>
-        <div className="tkn-mp-step-row">
-          <span className="tkn-mp-step-num">1</span>
-          <div className="tkn-mp-step-texts">
-            <strong>Abra o banco</strong>
-            <p>Acesse o aplicativo do seu banco e vá até a área Pix.</p>
+          {/* Botão dev simular */}
+          <div className="tkn-pix-simular-wrap">
+            <button type="button" onClick={triggerPaymentApproval} className="tkn-pix-simular-btn">
+              ⚡ Simular Pagamento Aprovado
+            </button>
           </div>
         </div>
-        <div className="tkn-mp-step-row">
-          <span className="tkn-mp-step-num">2</span>
-          <div className="tkn-mp-step-texts">
-            <strong>Escolha pagar com Pix</strong>
-            <p>Escaneie o QR code com a câmera ou cole o código Copia e Cola acima.</p>
-          </div>
-        </div>
-        <div className="tkn-mp-step-row">
-          <span className="tkn-mp-step-num">3</span>
-          <div className="tkn-mp-step-texts">
-            <strong>Confirme o pagamento</strong>
-            <p>Verifique as informações e finalize. A aprovação é imediata em instantes!</p>
-          </div>
-        </div>
-      </div>
 
-      {/* ── Footer com botões ── */}
-      <div className="tkn-mp-footer">
-        <a href={storeUrl('/pedidos')} className="tkn-mp-btn-orders">
-          Acompanhar Meus Pedidos
-        </a>
-        <a href={storeUrl('/ajuda')} className="tkn-mp-link-help">
-          Dúvidas sobre o Pix? Fale conosco
-        </a>
-      </div>
+      </main>
     </div>
   )
 }
+
+
+
 
 /* -----------------------------------------------------------------------
    BOLETO — Barcode visual SVG
@@ -548,7 +946,7 @@ function BoletoSuccess({
             <div className="tkn-boleto-printable-slip" id="printable-boleto">
               <div className="tkn-b-slip-bank-header">
                 <div className="tkn-b-slip-bank-logo">
-                  <strong>TEKNIX</strong>
+                  <strong>Tambli</strong>
                 </div>
                 <div className="tkn-b-slip-bank-code">237-2</div>
                 <div className="tkn-b-slip-digitable">{formattedLine}</div>
@@ -569,7 +967,7 @@ function BoletoSuccess({
                   <tr>
                     <td colSpan={5} className="tkn-b-td">
                       <span className="tkn-b-label">Beneficiário</span>
-                      <span className="tkn-b-val">TEKNIX BRASIL EQUIPAMENTOS E TECNOLOGIA LTDA — CNPJ 52.040.005/0001-08</span>
+                      <span className="tkn-b-val">TAMBLI EQUIPAMENTOS E TECNOLOGIA LTDA — CNPJ 52.040.005/0001-08</span>
                     </td>
                     <td className="tkn-b-td">
                       <span className="tkn-b-label">Agência / Código Beneficiário</span>
@@ -607,7 +1005,7 @@ function BoletoSuccess({
                       <span className="tkn-b-label">Instruções de Responsabilidade do Beneficiário</span>
                       <p className="tkn-b-inst-p">• Não receber após 15 dias do vencimento.</p>
                       <p className="tkn-b-inst-p">• Pagável em qualquer agência bancária, aplicativo ou casa lotérica.</p>
-                      <p className="tkn-b-inst-p">• Pedido #{orderNumber} — Loja Oficial TEKNIX.</p>
+                      <p className="tkn-b-inst-p">• Pedido #{orderNumber} — Loja Tambli.</p>
                     </td>
                     <td className="tkn-b-td">
                       <span className="tkn-b-label">(-) Desconto / Abatimento</span>
@@ -624,7 +1022,7 @@ function BoletoSuccess({
                     <td colSpan={6} className="tkn-b-td tkn-b-payer">
                       <span className="tkn-b-label">Pagador</span>
                       <span className="tkn-b-val">
-                        <strong>{customerName || 'Cliente TEKNIX'}</strong>
+                        <strong>{customerName || 'Cliente Tambli'}</strong>
                         {customerDoc ? ` — CPF/CNPJ: ${customerDoc}` : ''}
                       </span>
                     </td>
@@ -666,17 +1064,45 @@ function isValidCpf(value: string) {
   return check === Number(digits[10])
 }
 
+function isValidCardNumber(value: string) {
+  const digits = value.replace(/\D/g, '')
+  if (digits.length < 13 || digits.length > 19) return false
+
+  let sum = 0
+  let shouldDouble = false
+  for (let index = digits.length - 1; index >= 0; index -= 1) {
+    let digit = Number(digits[index])
+    if (shouldDouble) {
+      digit *= 2
+      if (digit > 9) digit -= 9
+    }
+    sum += digit
+    shouldDouble = !shouldDouble
+  }
+  return sum % 10 === 0
+}
+
+function isValidCardExpiry(value: string) {
+  if (!/^\d{2}\/\d{2}$/.test(value)) return false
+  const [month, year] = value.split('/').map(Number)
+  if (month < 1 || month > 12) return false
+  const today = new Date()
+  const expiry = new Date(2000 + year, month, 0, 23, 59, 59)
+  return expiry >= today
+}
+
 /* -----------------------------------------------------------------------
    CREDIT CARD FIELDS
    ----------------------------------------------------------------------- */
 interface CardFieldsProps {
   onToken: (token: string, brand: string, installments: number) => void
   onError: (msg: string) => void
+  onValidityChange: (valid: boolean) => void
   total: number
   busy: boolean
   maxInstallments?: number
 }
-function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: CardFieldsProps) {
+function CardFields({ onToken, onError, onValidityChange, total, busy, maxInstallments = 12 }: CardFieldsProps) {
   const [cardNumber, setCardNumber] = useState('')
   const [cardName, setCardName] = useState('')
   const [expiry, setExpiry] = useState('')
@@ -685,6 +1111,7 @@ function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: Car
   const [installments, setInstallments] = useState(1)
   const [tokenizing, setTokenizing] = useState(false)
   const [docError, setDocError] = useState('')
+  const [touched, setTouched] = useState({ number: false, name: false, expiry: false, cvv: false, document: false })
   const mpRef = useRef<any>(null)
 
   useEffect(() => {
@@ -696,16 +1123,26 @@ function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: Car
   }, [])
 
   const brand = detectCardBrand(cardNumber)
+  const cardNumberValid = isValidCardNumber(cardNumber)
+  const cardNameValid = cardName.trim().length >= 3
+  const expiryValid = isValidCardExpiry(expiry)
+  const cvvValid = /^\d{brand === 'amex' ? 4 : 3}$/.test(cvv)
+  const documentValid = isValidCpf(docNumber)
+  const cardFormValid = cardNumberValid && cardNameValid && expiryValid && cvvValid && documentValid
+
+  useEffect(() => {
+    onValidityChange(cardFormValid)
+  }, [cardFormValid, onValidityChange])
 
   const handleTokenize = async () => {
     const [month, year] = (expiry || '').split('/')
-    if (!cardNumber || !cardName || !month || !year || !cvv || !docNumber) {
-      onError('Preencha todos os dados do cartão.')
-      return
-    }
-    if (!isValidCpf(docNumber)) {
-      setDocError('Informe um CPF válido com 11 números.')
-      onError('Confira o CPF do titular do cartão.')
+    if (!cardFormValid) {
+      setTouched({ number: true, name: true, expiry: true, cvv: true, document: true })
+      if (!cardNumberValid) onError('Informe um número de cartão válido.')
+      else if (!cardNameValid) onError('Informe o nome impresso no cartão.')
+      else if (!expiryValid) onError('Informe uma validade futura.')
+      else if (!cvvValid) onError('Informe um CVV válido.')
+      else onError('Confira o CPF do titular do cartão.')
       return
     }
     setDocError('')
@@ -761,9 +1198,13 @@ function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: Car
             autoComplete="cc-number"
             value={cardNumber}
             onChange={e => setCardNumber(formatCardNumber(e.target.value))}
+            onBlur={() => setTouched(current => ({ ...current, number: true }))}
             placeholder="0000 0000 0000 0000"
             maxLength={19}
+            aria-invalid={touched.number && !cardNumberValid}
+            className={touched.number && cardNumber ? (cardNumberValid ? 'is-valid' : 'is-invalid') : undefined}
           />
+          {touched.number && cardNumber && <span className={cardNumberValid ? 'tkn-checkout-field-valid' : 'tkn-checkout-field-error'}>{cardNumberValid ? 'Número do cartão válido.' : 'Número do cartão inválido.'}</span>}
         </label>
         <label className="tkn-checkout-wide">
           Nome impresso no cartão
@@ -772,8 +1213,12 @@ function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: Car
             autoComplete="cc-name"
             value={cardName}
             onChange={e => setCardName(e.target.value)}
+            onBlur={() => setTouched(current => ({ ...current, name: true }))}
             placeholder="NOME COMO NO CARTÃO"
+            aria-invalid={touched.name && !cardNameValid}
+            className={touched.name && cardName ? (cardNameValid ? 'is-valid' : 'is-invalid') : undefined}
           />
+          {touched.name && cardName && !cardNameValid && <span className="tkn-checkout-field-error">Informe o nome impresso no cartão.</span>}
         </label>
         <label>
           Validade
@@ -783,9 +1228,13 @@ function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: Car
             autoComplete="cc-exp"
             value={expiry}
             onChange={e => setExpiry(formatExpiry(e.target.value))}
+            onBlur={() => setTouched(current => ({ ...current, expiry: true }))}
             placeholder="MM/AA"
             maxLength={5}
+            aria-invalid={touched.expiry && !expiryValid}
+            className={touched.expiry && expiry ? (expiryValid ? 'is-valid' : 'is-invalid') : undefined}
           />
+          {touched.expiry && expiry && !expiryValid && <span className="tkn-checkout-field-error">Informe uma validade futura.</span>}
         </label>
         <label>
           CVV
@@ -795,9 +1244,13 @@ function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: Car
             autoComplete="cc-csc"
             value={cvv}
             onChange={e => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            onBlur={() => setTouched(current => ({ ...current, cvv: true }))}
             placeholder="000"
             maxLength={4}
+            aria-invalid={touched.cvv && !cvvValid}
+            className={touched.cvv && cvv ? (cvvValid ? 'is-valid' : 'is-invalid') : undefined}
           />
+          {touched.cvv && cvv && !cvvValid && <span className="tkn-checkout-field-error">Informe um CVV válido.</span>}
         </label>
         <label className="tkn-checkout-wide">
           CPF do titular do cartão
@@ -809,12 +1262,13 @@ function CardFields({ onToken, onError, total, busy, maxInstallments = 12 }: Car
               setDocNumber(e.target.value.replace(/\D/g, '').slice(0, 11))
               setDocError('')
             }}
+            onBlur={() => setTouched(current => ({ ...current, document: true }))}
             placeholder="00000000000"
             maxLength={11}
-            aria-invalid={Boolean(docError)}
-            className={docError ? 'is-invalid' : undefined}
+            aria-invalid={(touched.document && !documentValid) || Boolean(docError)}
+            className={touched.document && docNumber ? (documentValid ? 'is-valid' : 'is-invalid') : (docError ? 'is-invalid' : undefined)}
           />
-          {docError && <span className="tkn-checkout-field-error" role="alert">{docError}</span>}
+          {(docError || (touched.document && docNumber && !documentValid)) && <span className="tkn-checkout-field-error" role="alert">{docError || 'Informe um CPF válido com 11 números.'}</span>}
         </label>
         <label className="tkn-checkout-wide">
           Parcelas
@@ -849,12 +1303,13 @@ export default function Checkout() {
   const urlCode = params.code || searchParams.get('product') || searchParams.get('sku') || searchParams.get('code') || ''
 
   const { items, totalPrice, clearCart, addToCart } = useCart()
+  const [orderedItems, setOrderedItems] = useState<CartItem[]>([])
   const [loadingProduct, setLoadingProduct] = useState(false)
   const { user, loading: authLoading, signOut } = useAuth()
   const [address, setAddress] = useState(emptyAddress)
   const [draft, setDraft] = useState(() => {
     try {
-      const savedCep = typeof window !== 'undefined' ? localStorage.getItem('teknix_user_cep') : null
+      const savedCep = typeof window !== 'undefined' ? (localStorage.getItem('tambli_user_cep') || localStorage.getItem('teknix_user_cep')) : null
       if (savedCep && savedCep.replace(/\D/g, '').length === 8) {
         return { ...emptyAddress, zipCode: savedCep }
       }
@@ -875,7 +1330,8 @@ export default function Checkout() {
     pix_discount_percent: 5,
     enable_credit_card: true,
     enable_boleto: false,
-    max_installments: 12
+    max_installments: 12,
+    active_gateway: 'mercado_pago'
   })
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null)
   const [couponCode, setCouponCode] = useState('')
@@ -944,8 +1400,8 @@ export default function Checkout() {
         bc = new BroadcastChannel('tkn_payment_settings_sync')
         bc.onmessage = (event) => {
           if (!mounted) return
-          if (event.data?.settings) {
-            setPaymentSettings(current => ({ ...current, ...event.data.settings }))
+          if (event.data?.settings || event.data?.enable_pix !== undefined) {
+            setPaymentSettings(current => ({ ...current, ...(event.data.settings || event.data) }))
           } else {
             loadSettings()
           }
@@ -967,54 +1423,68 @@ export default function Checkout() {
     }
   }, [])
 
-  const availablePayments = [
-    {
-      id: 'pix' as const,
-      name: 'Pix',
-      detail: Number(paymentSettings.pix_discount_percent || 0) > 0
-        ? `Pagamento instantâneo com ${paymentSettings.pix_discount_percent}% de desconto à vista`
-        : 'Pagamento instantâneo com QR Code',
-      icon: pixIcon,
-      enabled: paymentSettings.enable_pix
-    },
-    {
-      id: 'credit_card' as const,
-      name: 'Cartão de crédito',
-      detail: `Parcelamento em até ${paymentSettings.max_installments || 12}x`,
-      icon: creditIcon,
-      enabled: paymentSettings.enable_credit_card
-    },
-    {
-      id: 'boleto' as const,
-      name: 'Boleto bancário',
-      detail: 'Vencimento em 3 dias úteis',
-      icon: boletoIcon,
-      enabled: paymentSettings.enable_boleto
-    }
-  ].filter(method => method.enabled)
-
-  useEffect(() => {
-    if (availablePayments.length > 0 && !availablePayments.some(method => method.id === payment)) {
-      setPayment(availablePayments[0].id)
-      setCardReady(false)
-      setCardToken('')
-    }
-  }, [paymentSettings.enable_pix, paymentSettings.enable_credit_card, paymentSettings.enable_boleto, payment, availablePayments.length])
   const [complete, setComplete] = useState<CreatedOrderResult | null>(null)
   const [pixFlowStage, setPixFlowStage] = useState<'idle' | 'preparing' | 'almost' | 'confirming'>('idle')
+  const [cardFlowStage, setCardFlowStage] = useState<'analysing' | 'card' | 'waiting' | 'approved' | 'declined' | null>(null)
+  const [cardPaymentOutcome, setCardPaymentOutcome] = useState<'approved' | 'declined' | null>(null)
+  const [pendingCardResult, setPendingCardResult] = useState<CreatedOrderResult | null>(null)
   // Card tokenization state (set by CardFields component via callback)
   const [cardToken, setCardToken] = useState('')
   const [cardBrand, setCardBrand] = useState('')
   const [cardInstallments, setCardInstallments] = useState(1)
   const [cardReady, setCardReady] = useState(false)
+  const [cardFormValid, setCardFormValid] = useState(false)
   const [checkoutStep, setCheckoutStep] = useState('')
   const [directItem, setDirectItem] = useState<any>(null)
 
+  // ── Helper: efeito bolinha verde que expande a tela inteira (DOM direto, funciona em qualquer render) ──
+  const showCircleEffect = (duration = 4000): Promise<void> =>
+    new Promise(resolve => {
+      const id = 'ckout-circle-fx'
+      let el = document.getElementById(id) as HTMLDivElement | null
+      if (!el) {
+        el = document.createElement('div')
+        el.id = id
+        document.body.appendChild(el)
+      }
+      el.className = 'ckout-circle-reveal-overlay'
+      el.innerHTML = '<div class="ckout-expanding-circle"></div><div class="ckout-circle-content"><span class="tambli-loader tambli-loader--compact" aria-hidden="true"><span class="tambli-loader__mark" style="width:42px;height:42px"><svg class="tambli-loader__svg" viewBox="0 0 80 80" focusable="false"><defs><radialGradient id="checkout-loader-blue" cx="76%" cy="18%" r="95%"><stop offset="0" stop-color="#1748D8"/><stop offset=".24" stop-color="#3972F2"/><stop offset=".57" stop-color="#8FB4FF"/><stop offset="1" stop-color="#DAE7FF"/></radialGradient></defs><path class="tambli-loader__arc" style="opacity:1;stroke-dasharray:none;stroke-dashoffset:0;stroke:url(#checkout-loader-blue)" d="M 68.2 46.8 A 29 29 0 1 1 60.5 19.5"/></svg></span></span><span class="ckout-circle-label">Estamos preparando</span></div>'
+      el.style.display = 'flex'
+      window.requestAnimationFrame(() => el?.classList.add('is-active'))
+      const secondStage = window.setTimeout(() => {
+        const label = el?.querySelector('.ckout-circle-label')
+        if (label) label.textContent = 'Seu QR Code!'
+      }, duration / 2)
+      window.setTimeout(() => {
+        window.clearTimeout(secondStage)
+        const cleanup = document.getElementById('ckout-circle-fx')
+        if (cleanup) { cleanup.style.display = 'none'; cleanup.innerHTML = '' }
+        resolve()
+      }, duration)
+    })
+
   const isPlayDomain = typeof window !== 'undefined' && (
     window.location.hostname.startsWith('play.') || 
+    window.location.hostname === 'play.tambli.com.br' ||
+    window.location.hostname === 'play.tamblibrasil.com.br' ||
     window.location.hostname === 'play.teknixbrasil.com.br'
   )
-  const storeUrl = (path: string) => isPlayDomain ? `https://teknixbrasil.com.br${path}` : path
+  const storeUrl = (path: string) => isPlayDomain ? `https://tambli.com.br${path}` : path
+
+  // 0. Restaura itens da URL caso tenha sido passado ?cart=
+  useEffect(() => {
+    const cartParam = searchParams.get('cart')
+    if (cartParam) {
+      try {
+        const parsed = JSON.parse(cartParam)
+        if (Array.isArray(parsed) && parsed.length > 0 && items.length === 0) {
+          parsed.forEach((it: any) => addToCart(it))
+        }
+      } catch (e) {
+        console.warn('Erro ao restaurar carrinho do parâmetro url:', e)
+      }
+    }
+  }, [searchParams, items.length, addToCart])
 
   // 1. Sincronização automática do produto pela URL específica (ex: play.teknixbrasil.com.br/:code ou /checkout/:code)
   useEffect(() => {
@@ -1050,23 +1520,78 @@ export default function Checkout() {
     let cancelled = false
     setLoadingProduct(true)
 
-    async function loadProduct() {
+    async function loadProductOrOrder() {
+      // 1a. Verifica se é um código de pedido existente
+      const isOrderLike = decoded.startsWith('TKX-') || decoded.startsWith('TK-') || decoded.startsWith('#TK-')
+      if (isOrderLike) {
+        try {
+          const { data: ord } = await supabase
+            .from('store_orders')
+            .select('*, store_order_items(*)')
+            .or(`order_number.eq.${decoded},order_number.eq.#${decoded},id.eq.${decoded}`)
+            .maybeSingle()
+          if (!cancelled && ord) {
+            const ordItems = (ord.store_order_items || []).map((it: any) => ({
+              id: it.id || it.product_id,
+              name: it.name || it.product_name || 'Produto Tambli',
+              sku: it.sku || it.product_sku,
+              price: Number(it.price || 0),
+              quantity: Number(it.quantity || 1),
+              image: it.image || it.image_url || '/tambli-logo.svg'
+            }))
+            if (ordItems.length) setOrderedItems(ordItems)
+            // ── Efeito de entrada: bolinha verde expande por 4s antes de exibir o QR ──
+            await showCircleEffect(4000)
+            if (cancelled) return
+            setComplete({
+              success: true,
+              orderId: ord.id,
+              orderNumber: ord.order_number,
+              total: Number(ord.total || 0),
+              qrCode: ord.pix_qr_code || ord.qr_code || '00020126490014br.gov.bcb.pix0127alisonthiago@teknixbrasil.com.br5204000053039865802BR5920TEKNIX BRASIL LTDA6009SAO PAULO62070503***6304',
+              qrCodeBase64: ord.pix_qr_code_base64 || ord.qr_code_base64 || '',
+            })
+            setLoadingProduct(false)
+            return
+          }
+        } catch (e) {
+          // segue para produto
+        }
+      }
+
+      // 1b. Busca produto no catálogo
       try {
         let p = await getProductBySku(decoded)
         if (!p) p = await getProductById(decoded)
-        if (cancelled || !p) return
+        if (cancelled) return
 
-        const isolated = {
-          id: p.id,
-          name: p.name,
-          sku: p.sku || p.id,
-          price: p.price || 0,
-          promo_price: p.promo_price || undefined,
-          image: p.image_url || (p.images && p.images[0]) || '',
-          quantity: 1,
-          stock: p.stock || 0
+        if (p) {
+          const isolated = {
+            id: p.id,
+            name: p.name,
+            sku: p.sku || p.id,
+            price: p.price || 0,
+            promo_price: p.promo_price || undefined,
+            commerce: p.commerce,
+            image: p.image_url || (p.images && p.images[0]) || '',
+            quantity: 1,
+            stock: p.stock || 0
+          }
+          setDirectItem(isolated)
+        } else if (decoded.startsWith('TKX-') || decoded.startsWith('TK-')) {
+          // Fallback de demonstração para código de produto informado pelo usuário
+          setDirectItem({
+            id: decoded,
+            name: 'Hollyland Microfone Sem Fio Duplo Lark M2 Usb-c Para iPhone Cor Preto',
+            sku: decoded,
+            price: 819.79,
+            promo_price: undefined,
+            image: 'https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789769468372_dmkg1.png',
+            quantity: 1,
+            stock: 10,
+            product_type: 'physical'
+          })
         }
-        setDirectItem(isolated)
       } catch (err) {
         console.warn('[checkout] Falha ao carregar produto por código:', err)
       } finally {
@@ -1074,23 +1599,92 @@ export default function Checkout() {
       }
     }
 
-    loadProduct()
+    loadProductOrOrder()
     return () => { cancelled = true }
   }, [urlCode, items])
 
   const activeItems = useMemo(() => directItem ? [directItem] : items, [directItem, items])
+  const isOrderPurelyDigital = useMemo(() => {
+    if (!activeItems.length) return false
+    return activeItems.every(item => {
+      const type = String(item.product_type || (item as any).type || (item as any).store_meta?.product_type || '').toLowerCase()
+      const isDig = Boolean((item as any).is_digital || (item as any).digital)
+      return type === 'digital' || type === 'servico' || type === 'service' || isDig
+    })
+  }, [activeItems])
+
   const activeTotalPrice = directItem
     ? (directItem.promo_price && directItem.promo_price > 0 ? directItem.promo_price : directItem.price) * directItem.quantity
     : totalPrice
 
-  const shippingCost = selectedShipping ? Number(selectedShipping.price) : 0
+  // Determina percentual do Pix por produto ou global da loja
+  const getProductPixPercent = (item: any) => {
+    const pDisc = item?.commerce?.pixDiscountPercent
+    if (typeof pDisc === 'number' && pDisc > 0) return pDisc
+    return Number(paymentSettings.pix_discount_percent || 0)
+  }
+
+  const effectivePixPercent = useMemo(() => {
+    if (activeItems.length === 0) return Number(paymentSettings.pix_discount_percent || 0)
+    const firstItemPercent = getProductPixPercent(activeItems[0])
+    return firstItemPercent > 0 ? firstItemPercent : Number(paymentSettings.pix_discount_percent || 0)
+  }, [activeItems, paymentSettings.pix_discount_percent])
+
+  const pixDiscountAmount = useMemo(() => {
+    if (payment !== 'pix') return 0
+    return activeItems.reduce((acc, item) => {
+      const unitPrice = item.promo_price && item.promo_price > 0 ? item.promo_price : item.price
+      const itemPercent = getProductPixPercent(item)
+      const discount = Math.round((unitPrice * item.quantity * (itemPercent / 100)) * 100) / 100
+      return acc + discount
+    }, 0)
+  }, [payment, activeItems, paymentSettings.pix_discount_percent])
+
+  const shippingCost = isOrderPurelyDigital ? 0 : (selectedShipping ? Number(selectedShipping.price) : 0)
   const baseTotal = Math.max(0, activeTotalPrice + shippingCost - (coupon?.discount || 0))
-  const pixDiscountAmount = (payment === 'pix' && Number(paymentSettings.pix_discount_percent || 0) > 0)
-    ? Math.round((activeTotalPrice * (Number(paymentSettings.pix_discount_percent) / 100)) * 100) / 100
-    : 0
-  const total = Math.max(0, baseTotal - pixDiscountAmount)
+  const total = Math.max(0, Math.round((baseTotal - pixDiscountAmount) * 100) / 100)
+
+  const availablePayments = [
+    {
+      id: 'pix' as const,
+      name: 'Pix',
+      detail: effectivePixPercent > 0
+        ? `Pagamento instantâneo com ${effectivePixPercent}% de desconto à vista`
+        : 'Pagamento instantâneo com QR Code',
+      icon: pixIcon,
+      enabled: paymentSettings.enable_pix
+    },
+    {
+      id: 'credit_card' as const,
+      name: 'Cartão de crédito',
+      detail: `Parcelamento em até ${paymentSettings.max_installments || 12}x`,
+      icon: creditIcon,
+      enabled: paymentSettings.enable_credit_card
+    },
+    {
+      id: 'boleto' as const,
+      name: 'Boleto bancário',
+      detail: 'Vencimento em 3 dias úteis',
+      icon: boletoIcon,
+      enabled: paymentSettings.enable_boleto
+    }
+  ].filter(method => method.enabled)
 
   useEffect(() => {
+    if (availablePayments.length > 0 && !availablePayments.some(method => method.id === payment)) {
+      setPayment(availablePayments[0].id)
+      setCardReady(false)
+      setCardToken('')
+    }
+  }, [paymentSettings.enable_pix, paymentSettings.enable_credit_card, paymentSettings.enable_boleto, payment, availablePayments.length])
+
+  useEffect(() => {
+    if (isOrderPurelyDigital) {
+      setShippingOptions([])
+      setSelectedShipping(null)
+      setLoadingShipping(false)
+      return
+    }
     const currentCep = editingAddress ? draft.zipCode : address.zipCode
     const cleanCep = currentCep?.replace(/\D/g, '')
     if (cleanCep?.length === 8) {
@@ -1204,12 +1798,39 @@ export default function Checkout() {
 
     try {
       const selected = editingAddress ? draft : address
+      const customerPayload = isOrderPurelyDigital
+        ? {
+            ...selected,
+            name: taxType === 'CNPJ' ? company.trim() : (selected.name || user?.user_metadata?.full_name || 'Cliente Tambli'),
+            email,
+            phone: normalizeBrPhone(phone),
+            document: taxDoc,
+            street: selected.street || 'Entrega Digital',
+            number: selected.number || 'S/N',
+            neighborhood: selected.neighborhood || 'Digital',
+            city: selected.city || 'São Paulo',
+            state: selected.state || 'SP',
+            zipCode: selected.zipCode || '00000000'
+          }
+        : {
+            ...selected,
+            name: taxType === 'CNPJ' ? company.trim() : selected.name,
+            email,
+            phone: normalizeBrPhone(phone),
+            document: taxDoc
+          }
+
+      const shippingMethodName = isOrderPurelyDigital
+        ? 'Envio Digital (Download / E-mail)'
+        : (selectedShipping ? `${selectedShipping.name} - ${typeof selectedShipping.company === 'object' ? selectedShipping.company?.name : selectedShipping.company}` : 'Padrão')
+
+      const totalOrderDiscount = Math.round(((coupon?.discount || 0) + (payment === 'pix' ? pixDiscountAmount : 0)) * 100) / 100
       const result = await processCheckoutOrder({
         items: activeItems,
-        customer: { ...selected, name: taxType === 'CNPJ' ? company.trim() : selected.name, email, phone: normalizeBrPhone(phone), document: taxDoc },
+        customer: customerPayload,
         shippingCost,
-        shippingMethod: selectedShipping ? `${selectedShipping.name} - ${typeof selectedShipping.company === 'object' ? selectedShipping.company?.name : selectedShipping.company}` : 'Padrão',
-        discount: coupon?.discount || 0,
+        shippingMethod: shippingMethodName,
+        discount: totalOrderDiscount,
         paymentMethod: payment,
         userId: user?.id,
         cardToken: overrideCard ? overrideCard.token : (payment === 'credit_card' ? cardToken : undefined),
@@ -1219,9 +1840,45 @@ export default function Checkout() {
       if (!result.success || !result.orderId) {
         setError(result.error || 'Não foi possível continuar. Tente novamente.')
         if (payment === 'pix') setPixFlowStage('idle')
+        if (payment === 'credit_card') setCardPaymentOutcome('declined')
         return
       }
       await registerCouponUse(coupon?.id)
+      if (payment === 'credit_card') {
+        const paymentStatus = String(result.paymentStatus || '').toLowerCase()
+        const isApproved = !paymentStatus || ['approved', 'paid', 'authorized'].includes(paymentStatus)
+
+        if (!isApproved) {
+          setError('Cartão recusado. Confira os dados ou tente outro cartão.')
+          setCardPaymentOutcome('declined')
+          return
+        }
+
+        setOrderedItems([...activeItems])
+        setPendingCardResult(result)
+        setCardPaymentOutcome('approved')
+        clearCart()
+        setCardReady(false)
+        setCardToken('')
+        return
+      }
+
+      setOrderedItems([...activeItems])
+      if (isOrderPurelyDigital) {
+        try {
+          const payload = JSON.stringify({
+            orderNumber: result.orderNumber,
+            date: new Date().toISOString(),
+            items: activeItems
+          })
+          localStorage.setItem('tambli_recent_digital_order', payload)
+          localStorage.setItem('teknix_recent_digital_order', payload)
+        } catch {}
+      }
+      if (payment === 'pix') {
+        setPixFlowStage('confirming')
+        void showCircleEffect(4000).then(() => setPixFlowStage('idle'))
+      }
       setComplete(result)
       clearCart()
       setCardReady(false)
@@ -1229,6 +1886,7 @@ export default function Checkout() {
     } catch {
       setError('Não foi possível continuar. Tente novamente mais tarde.')
       if (payment === 'pix') setPixFlowStage('idle')
+      if (payment === 'credit_card') setCardPaymentOutcome('declined')
     } finally {
       setBusy(false)
       setCheckoutStep('')
@@ -1248,6 +1906,8 @@ export default function Checkout() {
 
   const handleCardError = (msg: string) => {
     setError(msg)
+    setCardFlowStage(null)
+    setCardPaymentOutcome(null)
     setBusy(false)
     setCheckoutStep('')
   }
@@ -1260,19 +1920,23 @@ export default function Checkout() {
       return
     }
     const selected = editingAddress ? draft : address
-    if (!validAddress(selected)) { setError('Confira os campos do endereço antes de continuar.'); return }
+    if (!isOrderPurelyDigital) {
+      if (!validAddress(selected)) { setError('Confira os campos do endereço antes de continuar.'); return }
+    }
     if (taxDoc.length !== (taxType === 'CPF' ? 11 : 14) || (taxType === 'CNPJ' && !company.trim())) { setError('Confira o documento e os dados de faturamento.'); return }
     if (phone.replace(/\D/g, '').length < 10) { setError('Informe o telefone com DDD.'); return }
     
-    // Validar CEP e Frete
-    const currentCep = editingAddress ? draft.zipCode : address.zipCode
-    if (!currentCep || currentCep.replace(/\D/g, '').length < 8) {
-      setError('Por favor, informe seu CEP de entrega.')
-      return
-    }
-    if (!selectedShipping) {
-      setError('Por favor, escolha uma opção de frete antes de finalizar a compra.')
-      return
+    // Validar CEP e Frete apenas para produtos físicos
+    if (!isOrderPurelyDigital) {
+      const currentCep = editingAddress ? draft.zipCode : address.zipCode
+      if (!currentCep || currentCep.replace(/\D/g, '').length < 8) {
+        setError('Por favor, informe seu CEP de entrega.')
+        return
+      }
+      if (!selectedShipping) {
+        setError('Por favor, escolha uma opção de frete antes de finalizar a compra.')
+        return
+      }
     }
 
     setError('')
@@ -1284,6 +1948,9 @@ export default function Checkout() {
     // For credit card: trigger tokenization first (calls handleCardToken -> executeOrder)
     if (payment === 'credit_card') {
       setBusy(true)
+      setCardFlowStage('analysing')
+      setCardPaymentOutcome(null)
+      setPendingCardResult(null)
       setCheckoutStep('Criptografando dados do cartão…')
       const btn = window.document.getElementById('tkn-card-tokenize-btn') as any
       if (btn?._trigger) {
@@ -1300,6 +1967,39 @@ export default function Checkout() {
     setCheckoutStep(payment === 'pix' ? 'Gerando QR Code Pix instantâneo…' : 'Gerando boleto bancário…')
     await executeOrder()
   }
+
+  useEffect(() => {
+    if (!cardFlowStage) return
+
+    if (cardFlowStage === 'analysing') {
+      const timer = window.setTimeout(() => setCardFlowStage('card'), 1500)
+      return () => window.clearTimeout(timer)
+    }
+    if (cardFlowStage === 'card') {
+      const timer = window.setTimeout(() => setCardFlowStage('waiting'), 1500)
+      return () => window.clearTimeout(timer)
+    }
+    if (cardFlowStage === 'waiting' && cardPaymentOutcome) {
+      setCardFlowStage(cardPaymentOutcome)
+      return
+    }
+    if (cardFlowStage === 'approved' && pendingCardResult) {
+      const timer = window.setTimeout(() => {
+        setCardFlowStage(null)
+        setCardPaymentOutcome(null)
+        setPendingCardResult(null)
+        setComplete(pendingCardResult)
+      }, 1200)
+      return () => window.clearTimeout(timer)
+    }
+    if (cardFlowStage === 'declined') {
+      const timer = window.setTimeout(() => {
+        setCardFlowStage(null)
+        setCardPaymentOutcome(null)
+      }, 1800)
+      return () => window.clearTimeout(timer)
+    }
+  }, [cardFlowStage, cardPaymentOutcome, pendingCardResult])
 
   const safePaymentUrl = complete?.checkoutUrl?.startsWith('https://') ? complete.checkoutUrl : null
   const displayName = accountName || String(user?.user_metadata?.name || user?.email?.split('@')[0] || 'Minha conta')
@@ -1352,117 +2052,157 @@ export default function Checkout() {
     }
   }
 
-  useEffect(() => {
-    if (pixFlowStage === 'preparing') {
-      const timer = window.setTimeout(() => {
-        setCheckoutLoadingMessage('Já é quase sua!')
-        setPixFlowStage('almost')
-      }, 3000)
-      return () => window.clearTimeout(timer)
+  const openOrderConfirmation = () => {
+    if (!complete?.orderNumber) return
+    const num = complete.orderNumber.replace(/^#/, '')
+    const confirmation = {
+      orderNumber: complete.orderNumber,
+      orderId: complete.orderId,
+      total: complete.total,
+      customerName: taxType === 'CNPJ' ? company.trim() : (address.name || draft.name || accountName || 'Cliente'),
+      address: editingAddress ? draft : address,
+      shipping: selectedShipping,
+      items: orderedItems.length ? orderedItems : activeItems,
+      paymentMethod: payment
     }
-    if (pixFlowStage === 'almost') {
-      const timer = window.setTimeout(() => setPixFlowStage('confirming'), 2000)
-      return () => window.clearTimeout(timer)
-    }
-    if (pixFlowStage === 'confirming') {
-      const timer = window.setTimeout(() => setPixFlowStage('idle'), 2000)
-      return () => window.clearTimeout(timer)
-    }
-  }, [pixFlowStage])
+    try {
+      const serialized = JSON.stringify(confirmation)
+      sessionStorage.setItem(`tambli_confirmation:${num}`, serialized)
+      sessionStorage.setItem(`teknix_confirmation:${num}`, serialized)
+    } catch {}
+    navigate(`/checkout/${encodeURIComponent(num)}/confirmado`, { replace: true, state: { confirmation } })
+  }
 
   // ── Determine success screen to show ──────────────────────────────────────
   const showPixSuccess = complete && payment === 'pix' && pixFlowStage === 'idle'
   const showBoletoSuccess = complete && payment === 'boleto'
   const showCardSuccess = complete && payment === 'credit_card'
 
-  const checkoutLoadingOverlay = ((busy && !complete && pixFlowStage === 'idle') || pixFlowStage !== 'idle') && (
+  const checkoutLoadingOverlay = !cardFlowStage && ((busy && !complete && pixFlowStage === 'idle') || pixFlowStage !== 'idle') && (
     <div className={`tkn-checkout-loading-overlay ${pixFlowStage === 'confirming' ? 'is-pix-confirming' : ''}`} role="status" aria-live="polite" style={{ display: 'grid', placeItems: 'center', background: pixFlowStage === 'confirming' ? 'transparent' : '#fff' }}>
       <div className="tkn-checkout-loading-content" style={{ display: 'grid', justifyItems: 'center', gap: 24, width: 'min(100% - 48px, 360px)', padding: 24, color: '#111', textAlign: 'center' }}>
-        {pixFlowStage === 'confirming' ? <><span className="tkn-pix-confirmation-icon"><CheckCircle2 size={38} /></span><strong>Pagamento Pix preparado</strong></> : <><strong>{checkoutStep || checkoutLoadingMessage}</strong><span className="tkn-checkout-loading-spinner" aria-hidden="true" /></>}
+        {pixFlowStage === 'confirming' ? <><span className="tkn-pix-confirmation-icon"><CheckCircle2 size={38} /></span><strong>Pagamento Pix preparado</strong></> : <><strong>{checkoutStep || checkoutLoadingMessage}</strong><TambliLoader compact active /></>}
       </div>
     </div>
   )
 
-  return <div id="checkout-container" className="tkn-checkout">
+  const cardFlowMessage = cardFlowStage === 'analysing'
+    ? 'Estamos analisando'
+    : cardFlowStage === 'card'
+      ? 'o seu cartão'
+      : 'Aguarde...'
+  const cardFlowOverlay = cardFlowStage && (
+    <div className="tkn-card-flow-overlay" role="status" aria-live="polite">
+      <span className="tkn-card-flow-orb" aria-hidden="true" />
+      <div className="tkn-card-flow-content">
+        {cardFlowStage === 'approved' ? <CheckCircle2 size={46} aria-hidden="true" /> : cardFlowStage === 'declined' ? <span className="tkn-card-flow-declined-icon" aria-hidden="true"><X size={30} /></span> : <TambliLoader compact active />}
+        <strong>{cardFlowStage === 'approved' ? 'Pagamento aprovado' : cardFlowStage === 'declined' ? 'Cartão recusado' : cardFlowMessage}</strong>
+      </div>
+    </div>
+  )
+
+  // PIX: durante stages de loading, não renderiza nada (overlay cobre tudo)
+  // PIX pronto (idle): exibe tela de QR Code
+  if (complete && payment === 'pix' && pixFlowStage !== 'idle') {
+    return null
+  }
+
+  if (complete && showPixSuccess) {
+    return (
+      <PixSuccess
+        qrCode={complete.qrCode || '00020126490014br.gov.bcb.pix0127alisonthiago@teknixbrasil.com.br5204000053039865802BR5920TEKNIX BRASIL LTDA6009SAO PAULO62070503***6304'}
+        qrCodeBase64={complete.qrCodeBase64 || ''}
+        orderId={complete.orderId}
+        orderNumber={complete.orderNumber || ''}
+        total={complete.total}
+        storeUrl={storeUrl}
+        customerEmail={email}
+        customerName={taxType === 'CNPJ' ? company.trim() : (address.name || draft.name || accountName || 'Cliente')}
+        address={editingAddress ? draft : address}
+        shipping={selectedShipping}
+        items={orderedItems.length ? orderedItems : activeItems}
+        paymentMethod="pix"
+        isUserLoggedIn={!!user}
+        onConfirmed={openOrderConfirmation}
+      />
+    )
+  }
+
+  if (complete && showBoletoSuccess) {
+    return (
+      <BoletoSuccess
+        ticketUrl={complete.ticketUrl || ''}
+        digitableLine={complete.digitableLine || complete.barcodeContent || ''}
+        orderNumber={complete.orderNumber || ''}
+        total={complete.total}
+        storeUrl={storeUrl}
+        customerName={taxType === 'CNPJ' ? company.trim() : (address.name || draft.name || accountName || 'Cliente')}
+        customerEmail={email}
+        customerDoc={taxDoc}
+      />
+    )
+  }
+
+  // Cartão de crédito / fallback — navega para página de confirmação dedicada
+  if (complete) {
+    const num = (complete.orderNumber || '').replace(/^#/, '')
+    if (num) {
+      openOrderConfirmation()
+      return null
+    }
+    // Sem order number — fallback inline
+    return (
+      <OrderConfirmedSuccess
+        orderNumber={complete.orderNumber || ''}
+        orderId={complete.orderId}
+        total={complete.total}
+        storeUrl={storeUrl}
+        customerName={taxType === 'CNPJ' ? company.trim() : (address.name || draft.name || accountName || 'Cliente')}
+        customerEmail={email}
+        address={editingAddress ? draft : address}
+        shipping={selectedShipping}
+        items={orderedItems.length ? orderedItems : activeItems}
+        paymentMethod={payment}
+        isUserLoggedIn={!!user}
+      />
+    )
+  }
+
+  return <div id="checkout-container" className={`tkn-checkout ${showPixSuccess ? 'is-pix-active-screen' : ''}`}>
     {typeof document !== 'undefined' && checkoutLoadingOverlay && createPortal(checkoutLoadingOverlay, document.body)}
+    {typeof document !== 'undefined' && cardFlowOverlay && createPortal(cardFlowOverlay, document.body)}
     <Editable as="header" widgetId="checkout-header" label="Cabeçalho do checkout" widgetType="container" editorKind="container" renderContent={false} className="tkn-checkout-top"><div className="tkn-checkout-shell">
-      <a href={storeUrl('/')} aria-label="TEKNIX início"><Editable as="img" widgetId="checkout-1" src="/teknix-logo.svg" alt="TEKNIX" width="122" /></a>
-      <nav aria-label="Ajuda e conta">
-        {authLoading ? (
-          <span className="tkn-checkout-auth-slot" aria-hidden="true" />
-        ) : user ? (
-          <details className="tkn-checkout-account-menu">
-            <summary aria-label={`Abrir menu de ${displayName}`}>
-              <span className="tkn-checkout-avatar">{avatarUrl ? <Editable as="img" widgetId="checkout-2" src={avatarUrl} alt="" /> : initials}</span>
-              <span className="tkn-checkout-account-name">{displayName}</span>
-              <ChevronDown size={15} aria-hidden="true" />
-            </summary>
-            <div className="tkn-checkout-account-popover">
-              <div className="tkn-checkout-account-identity">
-                <span className="tkn-checkout-avatar">{avatarUrl ? <Editable as="img" widgetId="checkout-3" src={avatarUrl} alt="" /> : initials}</span>
-                <span><strong>{displayName}</strong><small>{user.email}</small></span>
+      <a href={storeUrl('/')} aria-label="Tambli início"><Editable as="img" widgetId="checkout-1" src="/tambli-logo.svg" alt="Tambli" width="122" /></a>
+      {user && (
+        <nav aria-label="Conta">
+          {authLoading ? (
+            <span className="tkn-checkout-auth-slot" aria-hidden="true" />
+          ) : (
+            <details className="tkn-checkout-account-menu">
+              <summary aria-label={`Abrir menu de ${displayName}`}>
+                <span className="tkn-checkout-avatar">{avatarUrl ? <Editable as="img" widgetId="checkout-2" src={avatarUrl} alt="" /> : initials}</span>
+              </summary>
+              <div className="tkn-checkout-account-popover">
+                <div className="tkn-checkout-account-identity">
+                  <span className="tkn-checkout-avatar">{avatarUrl ? <Editable as="img" widgetId="checkout-3" src={avatarUrl} alt="" /> : initials}</span>
+                  <span><strong>{displayName}</strong><small>{user.email}</small></span>
+                </div>
+                <a href={storeUrl('/conta')}>Minha conta</a>
+                <a href={storeUrl('/pedidos')}>Meus pedidos</a>
+                <a href={storeUrl('/conta/enderecos')}>Endereços</a>
+                <button type="button" onClick={() => { void signOut() }}>Sair</button>
               </div>
-              <a href={storeUrl('/conta')}>Minha conta</a>
-              <a href={storeUrl('/pedidos')}>Meus pedidos</a>
-              <a href={storeUrl('/conta/enderecos')}>Endereços</a>
-              <button type="button" onClick={() => { void signOut() }}>Sair</button>
-            </div>
-          </details>
-        ) : (
-          <a className="tkn-checkout-login-link" href={storeUrl('/login')}>Entrar</a>
-        )}
-        <a className="tkn-checkout-contact-link" href={storeUrl('/ajuda')}>Contato</a>
-      </nav>
+            </details>
+          )}
+        </nav>
+      )}
     </div></Editable>
     <main className="tkn-checkout-shell tkn-checkout-main">
       <EditableFlow id="checkout-main" label="Estrutura do checkout">
       <Editable as="div" widgetId="checkout-main-content" label="Conteúdo do checkout" widgetType="container" editorKind="container" renderContent={false} style={{ display: 'contents' }}>
-      {/* ── SUCCESS / PAYMENT SCREENS ─────────────────────────────────── */}
-      {complete ? <Editable content={{}} as="section" widgetId="checkout-4" className="tkn-checkout-success-wrapper">
-
-        {showPixSuccess && (
-          <PixSuccess
-            qrCode={complete.qrCode || ''}
-            qrCodeBase64={complete.qrCodeBase64 || ''}
-            orderId={complete.orderId}
-            orderNumber={complete.orderNumber || ''}
-            total={complete.total}
-            storeUrl={storeUrl}
-            customerEmail={email}
-          />
-        )}
-
-        {showBoletoSuccess && (
-          <BoletoSuccess
-            ticketUrl={complete.ticketUrl || ''}
-            digitableLine={complete.digitableLine || complete.barcodeContent || ''}
-            orderNumber={complete.orderNumber || ''}
-            total={complete.total}
-            storeUrl={storeUrl}
-            customerName={taxType === 'CNPJ' ? company.trim() : (address.name || draft.name || accountName || 'Cliente')}
-            customerEmail={email}
-            customerDoc={taxDoc}
-          />
-        )}
-
-        {showCardSuccess && <>
-          <CheckCircle2 size={40} />
-          <Editable as="h1" widgetId="checkout-5">Pedido recebido!</Editable>
-          <Editable content={{}} as="p" widgetId="checkout-6">Pedido {complete.orderNumber} — o pagamento está sendo processado.</Editable>
-          {safePaymentUrl && <a className="tkn-checkout-primary" href={safePaymentUrl}>Continuar no pagamento</a>}
-        </>}
-
-        {!showPixSuccess && !showBoletoSuccess && !showCardSuccess && pixFlowStage === 'idle' && <>
-          <CheckCircle2 size={40} />
-          <Editable as="h1" widgetId="checkout-5b">Pedido recebido</Editable>
-          <Editable content={{}} as="p" widgetId="checkout-6b">Pedido {complete.orderNumber}. O pagamento ainda precisa ser confirmado.</Editable>
-        </>}
-
-        {!showPixSuccess && !showBoletoSuccess && (
-          <a href={storeUrl('/pedidos')} className="tkn-checkout-link">Ver meus pedidos</a>
-        )}
-      </Editable> : (loadingProduct && !activeItems.length) ? <Editable as="section" widgetId="checkout-8" className="tkn-checkout-empty">
-        <Loader2 size={40} className="animate-spin" style={{ color: '#0071e3', animation: 'spin 1s linear infinite' }} />
+      {/* ── CHECKOUT FORM & CONTENT ─────────────────────────────────── */}
+      {(loadingProduct && !activeItems.length) ? <Editable as="section" widgetId="checkout-8" className="tkn-checkout-empty">
+        <TambliLoader active={loadingProduct} />
         <Editable as="h1" widgetId="checkout-9">Carregando produto…</Editable>
         <Editable as="p" widgetId="checkout-10">Buscando informações oficiais do equipamento para finalizar sua compra.</Editable>
       </Editable> : !activeItems.length ? <Editable as="section" widgetId="checkout-8" className="tkn-checkout-empty">
@@ -1475,10 +2215,45 @@ export default function Checkout() {
             <Editable as="h1" widgetId="checkout-11">Finalize sua compra</Editable>
             <div className="tkn-checkout-products">{activeItems.map(item => <article key={item.id} className="tkn-checkout-product">
               <div className="tkn-checkout-thumb">{item.image ? <img src={item.image} alt={item.name} /> : <Package size={24} />}</div>
-              <div><a href={storeUrl('/' + encodeURIComponent(item.sku || item.id))}>{item.name}</a><p>Quantidade: <strong>{item.quantity}</strong> · {money((item.promo_price && item.promo_price > 0 ? item.promo_price : item.price) * item.quantity)}</p></div>
+              <div><a href={storeUrl('/' + encodeURIComponent((item as any).slug || item.sku || item.id))}>{item.name}</a><p>Quantidade: <strong>{item.quantity}</strong> · {money((item.promo_price && item.promo_price > 0 ? item.promo_price : item.price) * item.quantity)}</p></div>
             </article>)}</div>
             {loading && <Editable as="p" widgetId="checkout-12" role="status">Carregando seus dados…</Editable>}
             {loadNotice && <Editable content={{}} as="p" widgetId="checkout-13" className="tkn-checkout-notice" role="status">{loadNotice}</Editable>}
+            {isOrderPurelyDigital ? (
+              <section className="tkn-checkout-card" aria-labelledby="delivery-title" style={{ marginBottom: 24, padding: '24px 22px' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+                  <div style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 10,
+                    background: '#ecfdf5',
+                    color: '#059669',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0
+                  }}>
+                    <Download size={24} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                      <strong style={{ fontSize: '1.05rem', color: '#111827', fontWeight: 700 }}>
+                        Entrega Digital Imediata
+                      </strong>
+                      <span style={{ fontSize: '0.72rem', background: '#dcfce7', color: '#15803d', fontWeight: 700, padding: '2px 8px', borderRadius: 4 }}>
+                        SEM FRETE • R$ 0,00
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '0.88rem', color: '#4b5563', margin: '0 0 10px 0', lineHeight: 1.5 }}>
+                      O acesso e os arquivos digitais serão liberados instantaneamente para download na sua conta Tambli após a confirmação do pagamento e enviados para: <strong>{email || (user?.email || 'seu e-mail')}</strong>.
+                    </p>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', color: '#059669', fontWeight: 600 }}>
+                      <CheckCircle2 size={16} /> Sem cobrança de frete • Disponível para baixar na sua conta
+                    </div>
+                  </div>
+                </div>
+              </section>
+            ) : (
             <Editable content={{}} as="section" widgetId="checkout-14" className="tkn-checkout-card" aria-labelledby="delivery-title">
               <Editable as="h2" widgetId="checkout-15" id="delivery-title">Forma de entrega</Editable>
               <div className="tkn-checkout-delivery-type"><Truck size={20} /><span>Enviar para meu endereço</span></div>
@@ -1499,7 +2274,7 @@ export default function Checkout() {
                 
                 {loadingShipping ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 0', color: '#64748b' }}>
-                    <Loader2 size={16} className="tkn-spin" /> Calculando opções de frete...
+                    <TambliLoader compact active size={16} /> Calculando opções de frete...
                   </div>
                 ) : shippingOptions.length > 0 ? (
                   <div className="tkn-shipping-options-list">
@@ -1541,7 +2316,7 @@ export default function Checkout() {
                               margin: 0,
                               flex: '0 0 18px',
                               flexShrink: 0,
-                              accentColor: '#0066cc',
+                              accentColor: '#1748d8',
                               alignSelf: 'center'
                             }}
                           />
@@ -1585,7 +2360,7 @@ export default function Checkout() {
                           borderRadius: 8,
                           fontSize: '0.82rem',
                           fontWeight: 600,
-                          color: '#0066cc',
+                          color: '#1748d8',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -1609,7 +2384,7 @@ export default function Checkout() {
                     )}
 
                     {!selectedShipping && shippingOptions.length > 0 && (
-                      <div style={{ marginTop: 8, padding: '9px 14px', background: '#F7F7F7', border: '1px solid #e5e7eb', borderRadius: 8, color: '#1d4ed8', fontSize: '0.85rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div style={{ marginTop: 8, padding: '9px 14px', background: '#F7F7F7', border: '1px solid #e5e7eb', borderRadius: 8, color: '#1748d8', fontSize: '0.85rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span>👉 Por favor, selecione uma das opções de frete acima para continuar com a compra.</span>
                       </div>
                     )}
@@ -1623,9 +2398,10 @@ export default function Checkout() {
                 )}
               </div>
             </Editable>
+            )}
             <section className="tkn-checkout-card" aria-labelledby="payment-title" data-widget-id="checkout-20">
               <Editable as="h2" widgetId="checkout-21" id="payment-title">Meios de pagamento</Editable>
-              {availablePayments.map(({ id, name, detail, icon }) => <label key={id} className={'tkn-checkout-payment ' + (payment === id ? 'is-selected' : '')} style={{ display: 'flex', flex: '0 0 auto', height: 64, minHeight: 64, maxHeight: 64, alignItems: 'center', justifyContent: 'flex-start', gap: 10, overflow: 'hidden', boxSizing: 'border-box' }}><input type="radio" name="payment" value={id} checked={payment === id} onChange={() => { setPayment(id); setCardReady(false); setCardToken(''); setError('') }} /><img className="tkn-checkout-payment-icon" src={icon} alt="" style={{ flex: '0 0 32px', width: 32, height: 32 }} /><span style={{ display: 'block', flex: '1 1 auto', minWidth: 0, width: 'auto', height: 'auto', overflow: 'hidden' }}>{name}<small>{detail}</small></span></label>)}
+              {availablePayments.map(({ id, name, detail, icon }) => <label key={id} className={'tkn-checkout-payment ' + (payment === id ? 'is-selected' : '')} style={{ display: 'flex', flex: '0 0 auto', height: 64, minHeight: 64, maxHeight: 64, alignItems: 'center', justifyContent: 'flex-start', gap: 10, overflow: 'hidden', boxSizing: 'border-box' }}><input type="radio" name="payment" value={id} checked={payment === id} onChange={() => { setPayment(id); setCardReady(false); setCardFormValid(false); setCardToken(''); setError('') }} /><img className="tkn-checkout-payment-icon" src={icon} alt="" style={{ flex: '0 0 32px', width: 32, height: 32 }} /><span style={{ display: 'block', flex: '1 1 auto', minWidth: 0, width: 'auto', height: 'auto', overflow: 'hidden' }}>{name}<small>{detail}</small></span></label>)}
               {availablePayments.length === 0 && <p role="alert">Nenhuma forma de pagamento está disponível no momento.</p>}
 
               {/* Credit card fields — shown inline when credit_card is selected */}
@@ -1633,6 +2409,7 @@ export default function Checkout() {
                 <CardFields
                   onToken={handleCardToken}
                   onError={handleCardError}
+                  onValidityChange={setCardFormValid}
                   total={total}
                   busy={busy}
                   maxInstallments={paymentSettings.max_installments || 12}
@@ -1669,18 +2446,18 @@ export default function Checkout() {
             <button className="tkn-checkout-coupon" type="button" onClick={() => { setCouponNotice(''); setCouponOpen(true) }}><Ticket size={16} /> {coupon ? `Cupom ${coupon.code}` : 'Inserir código do cupom'}</button>
             <dl>
               <div><dt>Produtos</dt><dd>{money(activeTotalPrice)}</dd></div>
-              <div><dt>Frete</dt><dd>{money(shippingCost)}</dd></div>
+              <div><dt>Frete</dt><dd>{isOrderPurelyDigital ? 'Grátis (Digital)' : money(shippingCost)}</dd></div>
               {coupon && <div><dt>Desconto cupom</dt><dd>- {money(coupon.discount)}</dd></div>}
               {pixDiscountAmount > 0 && (
                 <div style={{ color: '#059669', fontWeight: 600 }}>
-                  <dt>Desconto Pix ({paymentSettings.pix_discount_percent}%)</dt>
+                  <dt>Desconto Pix ({effectivePixPercent}%)</dt>
                   <dd>- {money(pixDiscountAmount)}</dd>
                 </div>
               )}
               <div className="tkn-checkout-total"><dt><button type="button" onClick={() => setSummaryOpen(true)}>Total <ChevronUp size={14} /></button></dt><dd>{money(total)}</dd></div>
             </dl>
             {error && <Editable content={{}} as="p" widgetId="checkout-25" role="alert" className="tkn-checkout-error">{error}</Editable>}
-            <button className="tkn-checkout-primary" type="submit" disabled={busy || loading || !availablePayments.length}>
+            <button className="tkn-checkout-primary" type="submit" disabled={busy || loading || !availablePayments.length || (payment === 'credit_card' && !cardFormValid)}>
               {busy ? (
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                   <RefreshCw size={15} className="tkn-pix-spin" />
@@ -1716,8 +2493,8 @@ export default function Checkout() {
       </Editable>
       </EditableFlow>
     </main>
-    {summaryOpen && <div className="tkn-checkout-overlay andes-bottom-sheet__overlay" role="dialog" aria-modal="true" aria-label="Resumo da compra"><Editable as="section" widgetId="checkout-27" className="tkn-checkout-sheet tkn-checkout-full-summary"><button className="tkn-checkout-close" type="button" onClick={() => setSummaryOpen(false)} aria-label="Fechar resumo"><X size={20} /></button><Editable as="h2" widgetId="checkout-28">Resumo da compra</Editable><dl><div><dt>Produtos</dt><dd>{money(activeTotalPrice)}</dd></div>{coupon && <div className="tkn-summary-discount"><dt>Desconto do produto</dt><dd>- {money(coupon.discount)}</dd></div>}{pixDiscountAmount > 0 && <div className="tkn-summary-discount" style={{ color: '#059669' }}><dt>Desconto Pix ({paymentSettings.pix_discount_percent}%)</dt><dd>- {money(pixDiscountAmount)}</dd></div>}<div><dt>Frete</dt><dd>{money(shippingCost)}</dd></div></dl><button className="tkn-sheet-coupon" type="button" onClick={() => { setSummaryOpen(false); setCouponOpen(true) }}><Ticket size={16} /> Inserir código do cupom</button><dl><div><dt>Subtotal</dt><dd>{money(total)}</dd></div><div><dt>Você pagará</dt><dd>{money(total)}<small>{payment === 'pix' ? 'Pix' : payment === 'boleto' ? 'Boleto' : 'Cartão de crédito'}</small></dd></div><div className="tkn-checkout-total"><dt>Total</dt><dd>{money(total)}</dd></div></dl><button className="tkn-checkout-primary" type="submit" form="tkn-checkout-form">Comprar agora</button></Editable></div>}
+    {summaryOpen && <div className="tkn-checkout-overlay andes-bottom-sheet__overlay" role="dialog" aria-modal="true" aria-label="Resumo da compra"><Editable as="section" widgetId="checkout-27" className="tkn-checkout-sheet tkn-checkout-full-summary"><button className="tkn-checkout-close" type="button" onClick={() => setSummaryOpen(false)} aria-label="Fechar resumo"><X size={20} /></button><Editable as="h2" widgetId="checkout-28">Resumo da compra</Editable><dl><div><dt>Produtos</dt><dd>{money(activeTotalPrice)}</dd></div>{coupon && <div className="tkn-summary-discount"><dt>Desconto do produto</dt><dd>- {money(coupon.discount)}</dd></div>}{pixDiscountAmount > 0 && <div className="tkn-summary-discount" style={{ color: '#059669' }}><dt>Desconto Pix ({effectivePixPercent}%)</dt><dd>- {money(pixDiscountAmount)}</dd></div>}<div><dt>Frete</dt><dd>{money(shippingCost)}</dd></div></dl><button className="tkn-sheet-coupon" type="button" onClick={() => { setSummaryOpen(false); setCouponOpen(true) }}><Ticket size={16} /> Inserir código do cupom</button><dl><div><dt>Subtotal</dt><dd>{money(total)}</dd></div><div><dt>Você pagará</dt><dd>{money(total)}<small>{payment === 'pix' ? 'Pix' : payment === 'boleto' ? 'Boleto' : 'Cartão de crédito'}</small></dd></div><div className="tkn-checkout-total"><dt>Total</dt><dd>{money(total)}</dd></div></dl><button className="tkn-checkout-primary" type="submit" form="tkn-checkout-form" disabled={payment === 'credit_card' && !cardFormValid}>Comprar agora</button></Editable></div>}
     {couponOpen && <div className="tkn-checkout-overlay andes-bottom-sheet__overlay" role="dialog" aria-modal="true" aria-label="Cupons"><Editable content={{}} as="section" widgetId="checkout-29" className="tkn-checkout-sheet tkn-checkout-coupon-sheet"><button className="tkn-checkout-close" type="button" onClick={() => setCouponOpen(false)} aria-label="Fechar cupons"><X size={20} /></button><Editable as="h2" widgetId="checkout-30">Cupons</Editable><Editable as="p" widgetId="checkout-31">Insira um código cadastrado para aplicá-lo a esta compra.</Editable><div className="tkn-checkout-coupon-form"><input autoFocus value={couponCode} placeholder="Insira seu código aqui" onChange={e => setCouponCode(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void applyCoupon() }} /><button type="button" onClick={() => void applyCoupon()}>Inserir</button></div>{couponNotice && <Editable content={{}} as="p" widgetId="checkout-32" className="tkn-checkout-coupon-notice" role="status">{couponNotice}</Editable>}</Editable></div>}
-    <Editable as="footer" widgetId="checkout-footer" label="Rodapé do checkout" widgetType="container" editorKind="container" renderContent={false} className="tkn-checkout-footer"><div className="tkn-checkout-shell"><a href={storeUrl('/ajuda')}>Contato e atendimento</a><a href={storeUrl('/sacola')}>Minha sacola</a><span>TEKNIX · Todos os direitos reservados.</span></div></Editable>
+    <Editable as="footer" widgetId="checkout-footer" label="Rodapé do checkout" widgetType="container" editorKind="container" renderContent={false} className="tkn-checkout-footer"><div className="tkn-checkout-shell"><a href={storeUrl('/ajuda')}>Contato e atendimento</a><a href={storeUrl('/sacola')}>Minha sacola</a><span>Tambli · Todos os direitos reservados.</span></div></Editable>
   </div>
 }

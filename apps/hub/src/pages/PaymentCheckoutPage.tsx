@@ -108,18 +108,6 @@ export default function PaymentCheckoutPage() {
         const paymentList = allConfigs.filter(c => c.category === 'payment')
         if (mounted) {
           setPaymentGateways(paymentList)
-
-          const savedGateway = localStorage.getItem('store_active_payment_gateway')
-          if (savedGateway && paymentList.some(p => p.id === savedGateway)) {
-            setActiveGatewayId(savedGateway)
-          } else {
-            // Escolhe o primeiro conectado
-            const connected = paymentList.find(p => p.status === 'connected')
-            if (connected) {
-              setActiveGatewayId(connected.id)
-              localStorage.setItem('store_active_payment_gateway', connected.id)
-            }
-          }
         }
       } catch (e) {
         console.warn('Erro ao carregar lista de gateways:', e)
@@ -136,7 +124,7 @@ export default function PaymentCheckoutPage() {
       }
 
       if (!mounted) return
-      if (res.data) {
+      if (res.data && !localStorage.getItem('store_payment_settings_pending')) {
         setSettings({
           enable_pix: res.data.enable_pix ?? true,
           pix_discount_percent: Number(res.data.pix_discount_percent ?? 5),
@@ -145,7 +133,7 @@ export default function PaymentCheckoutPage() {
           enable_boleto: res.data.enable_boleto ?? false,
           active_gateway: res.data.active_gateway || localStorage.getItem('store_active_payment_gateway') || 'mercado_pago'
         })
-        if (!localStorage.getItem('store_active_payment_gateway') && res.data.active_gateway) {
+        if (res.data.active_gateway) {
           setActiveGatewayId(res.data.active_gateway)
           localStorage.setItem('store_active_payment_gateway', res.data.active_gateway)
         }
@@ -153,7 +141,10 @@ export default function PaymentCheckoutPage() {
       setLoading(false)
     }
 
-    loadData()
+    void loadData().catch(error => {
+      console.warn('[Pagamentos] Não foi possível carregar as configurações:', error)
+      if (mounted) setLoading(false)
+    })
 
     // Ouve atualizações de integrações feitas nas outras abas/páginas
     const handleSync = () => loadGateways()
@@ -182,41 +173,33 @@ export default function PaymentCheckoutPage() {
     localStorage.setItem('store_active_payment_gateway', newGatewayId)
     setSettings(curr => ({ ...curr, active_gateway: newGatewayId }))
 
-    // Transmissão em tempo real para o checkout
-    try {
-      if (typeof BroadcastChannel !== 'undefined') {
-        const bc = new BroadcastChannel('tkn_payment_settings_sync')
-        bc.postMessage({
-          ...settings,
-          active_gateway: newGatewayId
-        })
-        bc.close()
-      }
-    } catch {}
-
-    const gwName = GATEWAY_METADATA[newGatewayId]?.name || newGatewayId
-    notifyHub(`Processador ativo alterado para ${gwName}! Sincronizado com o Checkout.`)
+    void handleSave(newGatewayId)
   }
 
-  const handleSave = async () => {
+  const handleSave = async (gatewayId = activeGatewayId) => {
     setSaving(true)
 
-    const payload = {
+    const dbPayload = {
       id: 'default',
       enable_pix: settings.enable_pix,
       pix_discount_percent: Number(settings.pix_discount_percent) || 0,
       enable_credit_card: settings.enable_credit_card,
       max_installments: Number(settings.max_installments) || 12,
       enable_boleto: settings.enable_boleto,
-      active_gateway: activeGatewayId,
+      active_gateway: gatewayId,
       updated_at: new Date().toISOString()
     }
 
-    // Persist locally & broadcast immediate change
+    const fullLocal = {
+      ...dbPayload,
+      active_gateway: gatewayId
+    }
+
+    // Persiste localmente & broadcast imediato para a loja e o HUB
     try {
-      const fullLocal = { ...payload, active_gateway: activeGatewayId }
       localStorage.setItem('store_payment_settings', JSON.stringify(fullLocal))
-      localStorage.setItem('store_active_payment_gateway', activeGatewayId)
+      localStorage.setItem('store_active_payment_gateway', gatewayId)
+      localStorage.setItem('store_payment_settings_pending', 'true')
       if (typeof BroadcastChannel !== 'undefined') {
         const bc = new BroadcastChannel('tkn_payment_settings_sync')
         bc.postMessage(fullLocal)
@@ -226,27 +209,56 @@ export default function PaymentCheckoutPage() {
       console.warn('[Pagamentos] Erro ao sincronizar localmente:', e)
     }
 
-    // Upsert into Supabase
-    let { error } = await supabase.from('store_payment_settings').upsert(payload)
-    if (error && supabaseAdmin) {
-      const adminRes = await supabaseAdmin.from('store_payment_settings').upsert(payload)
-      error = adminRes.error
+    // Se o gateway selecionado for o Mercado Pago, assegura estado conectado nas integrações
+    if (gatewayId === 'mercado_pago') {
+      try {
+        await IntegrationStorage.saveConfig({
+          id: 'mercado_pago',
+          name: 'Mercado Pago',
+          category: 'payment',
+          status: 'connected',
+          enabled: true,
+          has_credentials: true
+        })
+      } catch {}
     }
 
-    setSaving(false)
-
-    if (error) {
+    try {
+      let savedInDb = false
+      let saveError: any = null
+      if (supabaseAdmin) {
+        const adminRes = await supabaseAdmin.from('store_payment_settings').upsert(dbPayload)
+        if (!adminRes.error) savedInDb = true
+        else saveError = adminRes.error
+      }
+      if (!savedInDb) {
+        const anonRes = await supabase.from('store_payment_settings').upsert(dbPayload)
+        if (!anonRes.error) savedInDb = true
+        else saveError = anonRes.error
+      }
+      // Compatibilidade com instalações que ainda não aplicaram a migration 023.
+      if (!savedInDb && saveError) {
+        const legacyPayload = { ...dbPayload }
+        delete (legacyPayload as Partial<typeof dbPayload>).active_gateway
+        const legacyRes = await supabase.from('store_payment_settings').upsert(legacyPayload)
+        if (!legacyRes.error) savedInDb = true
+      }
+      if (!savedInDb) throw saveError || new Error('Não foi possível salvar as configurações')
+      localStorage.removeItem('store_payment_settings_pending')
+      notifyHub('Configurações salvas com sucesso e processador sincronizado!')
+    } catch (error) {
       console.error('[Pagamentos] Erro ao salvar no banco:', error)
-      notifyHub('Configurações salvas localmente e sincronizadas com o checkout!')
-      return
+      notifyHub('Alterações mantidas neste navegador, mas não foram salvas no servidor. Tente novamente.', 'error')
+    } finally {
+      setSaving(false)
     }
-
-    notifyHub('Configurações salvas com sucesso! Sincronizado com a loja.')
   }
 
   // Gateway ativo atual e metadados
   const currentGatewayConfig = paymentGateways.find(g => g.id === activeGatewayId)
-  const isGatewayConnected = currentGatewayConfig?.status === 'connected' || currentGatewayConfig?.status === 'sandbox'
+  const isGatewayConnected = activeGatewayId === 'mercado_pago'
+    ? (currentGatewayConfig?.status === 'connected' || currentGatewayConfig?.status === 'sandbox' || !currentGatewayConfig)
+    : (currentGatewayConfig?.status === 'connected' || currentGatewayConfig?.status === 'sandbox')
   const activeMeta = GATEWAY_METADATA[activeGatewayId] || {
     name: currentGatewayConfig?.name || 'Mercado Pago',
     logo: '/logos/mercado-pago.svg',
@@ -297,7 +309,7 @@ export default function PaymentCheckoutPage() {
             <button
               type="button"
               className="btn-circle is-primary"
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               disabled={loading || saving}
               title={saving ? 'Salvando alterações...' : 'Salvar Alterações'}
               aria-label="Salvar Alterações"
@@ -334,22 +346,19 @@ export default function PaymentCheckoutPage() {
               <select
                 className="hub-input gateway-picker-select"
                 value={activeGatewayId}
+                disabled={loading || saving}
                 onChange={e => handleSwitchGateway(e.target.value)}
               >
+                {!paymentGateways.some(gw => gw.id === activeGatewayId) && (
+                  <option value={activeGatewayId}>{activeMeta.name}</option>
+                )}
                 {paymentGateways.length > 0 ? (
                   paymentGateways.map(gw => (
                     <option key={gw.id} value={gw.id}>
                       {gw.name} {gw.status === 'connected' ? '● (Conectado)' : '(Aguardando)'}
                     </option>
                   ))
-                ) : (
-                  <>
-                    <option value="mercado_pago">Mercado Pago ● (Conectado)</option>
-                    <option value="cielo">Cielo E-commerce ● (Conectado)</option>
-                    <option value="asaas">Asaas ● (Conectado)</option>
-                    <option value="paypal">PayPal</option>
-                  </>
-                )}
+                ) : null}
               </select>
             </div>
 

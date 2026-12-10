@@ -4,13 +4,15 @@ import EditableFlow from '../components/page-widgets/EditableFlow'
    TEKNIX SITE — PÁGINA DE RESULTADOS DE BUSCA (1:1 PADRÃO HAGOR)
    ========================================================================== */
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { useSearchParams, Link } from 'react-router-dom'
 import { getProducts } from '../services/products'
 import type { Product as ProductType } from '../types/database'
 import StorefrontProductCard from '../components/StorefrontProductCard'
 import { storefrontCard } from '../services/storefrontCommerce'
 import SEOHead from '../components/SEOHead'
+import TambliLoader from '../components/TambliLoader'
 import './SearchResults.css'
 
 function formatMoney(value: number) {
@@ -31,17 +33,29 @@ export default function SearchResults() {
   const [selectedSort, setSelectedSort] = useState(sortParam)
 
   useEffect(() => {
-    setLoading(true)
     let active = true
-    getProducts({
-      search: searchTerm || undefined,
-      brand: selectedBrand || undefined,
-      limit: 48,
-      onlyPublished: true
-    })
-      .then(data => { if (active) setProducts(data) })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+    const fetchList = () => {
+      setLoading(true)
+      getProducts({
+        search: searchTerm || undefined,
+        brand: selectedBrand || undefined,
+        limit: 48,
+        onlyPublished: true
+      })
+        .then(data => { if (active) setProducts(data) })
+        .finally(() => { if (active) setLoading(false) })
+    }
+
+    fetchList()
+
+    const handleSync = () => fetchList()
+    window.addEventListener('tambli:catalog-synced', handleSync)
+    window.addEventListener('focus', handleSync)
+    return () => {
+      active = false
+      window.removeEventListener('tambli:catalog-synced', handleSync)
+      window.removeEventListener('focus', handleSync)
+    }
   }, [searchTerm, selectedBrand])
 
   const sortedAndFilteredProducts = useMemo(() => {
@@ -95,7 +109,7 @@ export default function SearchResults() {
     <div className="search-results-page">
       <SEOHead
         title={searchTerm ? `Busca: "${searchTerm}" | TEKNIX` : 'Catálogo de Produtos | TEKNIX'}
-        description={searchTerm ? `Resultados da busca por "${searchTerm}" na TEKNIX Ferramentas.` : 'Catálogo completo de ferramentas profissionais TEKNIX.'}
+        description={searchTerm ? `Resultados da busca por "${searchTerm}" na Tambli.` : 'Catálogo completo de produtos Tambli.'}
         noindex={true}
       />
       <EditableFlow id="catalog-page" label="Catálogo de produtos">
@@ -150,24 +164,32 @@ export default function SearchResults() {
             <Editable as="div" widgetId="catalog-filter-price" label="Filtro de preço" widgetType="container" editorKind="container" className="filter-group" renderContent={false}>
               <Editable as="h3" widgetId="searchresults-3" className="filter-title">Preço</Editable>
               <div className="price-range">
-                <Editable as="input" widgetId="catalog-price-min" label="Preço mínimo" widgetType="input" content={{ input_type: 'range' }}
-                  type="range"
-                  min="0"
-                  max="50000"
-                  step="100"
-                  value={priceRange.min}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => handlePriceChange('min', Number(e.target.value))}
-                  className="price-slider"
-                />
-                <Editable as="input" widgetId="catalog-price-max" label="Preço máximo" widgetType="input" content={{ input_type: 'range' }}
-                  type="range"
-                  min="0"
-                  max="50000"
-                  step="100"
-                  value={priceRange.max}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => handlePriceChange('max', Number(e.target.value))}
-                  className="price-slider"
-                />
+                <div
+                  className="price-slider-track"
+                  style={{
+                    '--price-min': `${(priceRange.min / 50000) * 100}%`,
+                    '--price-max': `${(priceRange.max / 50000) * 100}%`,
+                  } as CSSProperties}
+                >
+                  <Editable as="input" widgetId="catalog-price-min" label="Preço mínimo" widgetType="input" content={{ input_type: 'range' }}
+                    type="range"
+                    min="0"
+                    max="50000"
+                    step="100"
+                    value={priceRange.min}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => handlePriceChange('min', Number(e.target.value))}
+                    className="price-slider price-slider--min"
+                  />
+                  <Editable as="input" widgetId="catalog-price-max" label="Preço máximo" widgetType="input" content={{ input_type: 'range' }}
+                    type="range"
+                    min="0"
+                    max="50000"
+                    step="100"
+                    value={priceRange.max}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => handlePriceChange('max', Number(e.target.value))}
+                    className="price-slider price-slider--max"
+                  />
+                </div>
                 <Editable as="div" widgetId="catalog-price-display" label="Valores do filtro de preço" widgetType="container" editorKind="container" className="price-display" renderContent={false}>
                   <span>{formatMoney(priceRange.min)}</span>
                   <span> - </span>
@@ -209,12 +231,7 @@ export default function SearchResults() {
               </div>
             </Editable>
 
-            {loading ? (
-              <Editable as="div" widgetId="catalog-loading" label="Carregamento do catálogo" widgetType="container" editorKind="container" className="loading" renderContent={false}>
-                <div className="spinner" />
-                <Editable as="p" widgetId="searchresults-7">Carregando produtos...</Editable>
-              </Editable>
-            ) : sortedAndFilteredProducts.length > 0 ? (
+            {loading ? null : sortedAndFilteredProducts.length > 0 ? (
               <Editable as="div" widgetId="catalog-products-grid" label="Grade de produtos" widgetType="grid" editorKind="container" className="products-grid" renderContent={false}>
                 <EditableFlow id="catalog-products" label="Produtos do catálogo" compact>
                 {sortedAndFilteredProducts.map((product) => (
@@ -241,19 +258,24 @@ export default function SearchResults() {
             ) : (
               <Editable as="div" widgetId="catalog-empty" label="Catálogo vazio" widgetType="container" editorKind="container" className="no-results-modern" renderContent={false}>
                 <div className="no-results-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.8">
-                    <circle cx="11" cy="11" r="8" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
+                  <img
+                    src="/icone-webp_9@216x.webp"
+                    alt="Nenhum produto encontrado"
+                    className="no-results-img"
+                    width={140}
+                    height={100}
+                    loading="eager"
+                  />
                 </div>
                 <Editable as="h2" widgetId="searchresults-8">
                   {searchTerm ? 'Nenhum produto encontrado' : 'Nenhum produto publicado'}
                 </Editable>
-                <Editable as="p" widgetId="searchresults-9">
-                  {searchTerm ? 'Tente buscar por termos mais genéricos.' : 'Nenhum produto disponível.'}
-                </Editable>
                 <Link to="/produtos" className="no-results-action-btn">
                   Ver todo o catálogo
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path d="M4 10h11" />
+                    <path d="m11 5 5 5-5 5" />
+                  </svg>
                 </Link>
               </Editable>
             )}
@@ -263,6 +285,12 @@ export default function SearchResults() {
         </Editable>
       </Editable>
       </EditableFlow>
+      {loading && typeof document !== 'undefined' && createPortal(
+        <div className="search-loading-overlay" aria-live="polite" aria-label="Carregando produtos">
+          <TambliLoader compact active size={88} />
+        </div>,
+        document.body
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL SECURITY ENGINE (@teknix/security)
+   Tambli MONOREPO — CENTRAL SECURITY ENGINE (@teknix/security)
    Defesa em profundidade: Rate limit, sessões, IDOR guard, privacidade e LGPD
    ========================================================================== */
 

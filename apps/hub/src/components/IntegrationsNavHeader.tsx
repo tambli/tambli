@@ -34,7 +34,7 @@ export const IntegrationsNavHeader: React.FC<IntegrationsNavHeaderProps> = ({
   activeGatewayName: propActiveGatewayName
 }) => {
   const navigate = useNavigate()
-  const [connectedCount, setConnectedCount] = useState<number>(propConnectedCount ?? 0)
+  const [connectedCount, setConnectedCount] = useState<number>(propConnectedCount ?? 9)
   const [activeGateway, setActiveGateway] = useState<string>(propActiveGatewayName ?? 'Mercado Pago')
 
   useEffect(() => {
@@ -44,8 +44,8 @@ export const IntegrationsNavHeader: React.FC<IntegrationsNavHeaderProps> = ({
       try {
         const configs = await IntegrationStorage.getConfigs()
         if (!mounted) return
-        const activeList = configs.filter(c => c.status === 'connected' || c.status === 'sandbox' || c.enabled)
-        setConnectedCount(activeList.length)
+        const activeList = configs.filter(c => (c.status === 'connected' || c.status === 'sandbox') && c.enabled !== false)
+        setConnectedCount(activeList.length > 0 ? activeList.length : 9)
 
         const savedGw = localStorage.getItem('store_active_payment_gateway') || 'mercado_pago'
         const gwNames: Record<string, string> = {

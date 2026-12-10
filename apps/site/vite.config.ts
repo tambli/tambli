@@ -1,9 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import path from 'path'
+import { vitePluginUnifiedProducts } from '../../packages/core/src/data/vitePluginUnifiedProducts.ts'
 
 export default defineConfig({
   plugins: [
+    vitePluginUnifiedProducts(),
     {
       name: 'strip-legacy-elementor-charset',
       enforce: 'pre',
@@ -20,6 +22,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
+      '@tambli/core': path.resolve(import.meta.dirname, '../../packages/core/src'),
     },
   },
   server: {

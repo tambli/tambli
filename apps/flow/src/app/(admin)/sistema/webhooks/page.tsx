@@ -211,7 +211,7 @@ export default function WebhooksPage() {
             <select
               value={filterMp}
               onChange={e => setFilterMp(e.target.value)}
-              className="h-10 px-3 border border-[#e6e6e6] rounded-xl text-sm text-[#666] bg-white focus:outline-none focus:border-[#84cc16]"
+              className="h-10 px-3 border border-[#e6e6e6] rounded-xl text-sm text-[#666] bg-white focus:outline-none focus:border-[#1D5EFF]"
             >
               <option value="all">Todos os canais</option>
               <option value="mercadolivre">Mercado Livre</option>

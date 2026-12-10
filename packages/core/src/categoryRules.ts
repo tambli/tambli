@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX CORE — SISTEMA CENTRAL INTELIGENTE DE CATEGORIAS
+   Tambli CORE — SISTEMA CENTRAL INTELIGENTE DE CATEGORIAS
    Compartilhado entre FLOW + HUB + SITE
    ========================================================================== */
 
@@ -243,7 +243,7 @@ export function resolveCategoryProducts(
         productId: pId,
         productName: product.name || product.title || 'Sem título',
         sku: product.sku || '',
-        brand: product.brand || 'TEKNIX',
+        brand: product.brand || 'Tambli',
         stock: Number(product.stock ?? product.stock_quantity ?? 0),
         price: Number(product.promo_price ?? product.sale_price ?? product.price ?? 0),
         source: isManual ? 'MANUAL' : 'REGRA AUTOMATICA',

@@ -46,8 +46,17 @@ export default function IntegrationsClient({ initialConnections, marketplaces }:
   const router = useRouter()
   const [connections, setConnections] = useState(initialConnections)
 
-  const getConnection = (code: string) => connections.find(c => c.marketplace_id === code.toLowerCase())
-  const isConnected = (code: string) => { const c = getConnection(code); return c && c.status === 'CONNECTED' }
+  const getConnection = (code: string) => {
+    const norm = code.toLowerCase().replace(/_/g, '')
+    return connections.find(c => {
+      const cNorm = (c.marketplace_id || '').toLowerCase().replace(/_/g, '')
+      return cNorm === norm || (c.marketplace_id || '').toLowerCase() === code.toLowerCase()
+    })
+  }
+  const isConnected = (code: string) => {
+    const c = getConnection(code)
+    return !!c && (c.status === 'CONNECTED' || (c as any).is_active === true)
+  }
 
   const handleConnect = (code: string) => {
     if (code === 'MERCADO_LIVRE') {

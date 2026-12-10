@@ -554,7 +554,7 @@
 .dn-live-chip-dot {
   width: 6px; height: 6px;
   border-radius: 50%;
-  background: #84cc16;
+  background: #1D5EFF;
   animation: dn-pulse 1.5s ease-in-out infinite;
 }
 
@@ -655,7 +655,7 @@
   height: 8px;
   border-radius: 50%;
   background: #fff;
-  border: 2px solid #84cc16;
+  border: 2px solid #1D5EFF;
   transform: translate(-50%, -50%);
   pointer-events: none;
   box-shadow: 0 1px 3px rgba(0,0,0,0.12);
@@ -757,7 +757,7 @@
   gap: 4px;
 }
 
-.dn-chart-x-today-dot { width: 6px; height: 6px; border-radius: 50%; background: #84cc16; }
+.dn-chart-x-today-dot { width: 6px; height: 6px; border-radius: 50%; background: #1D5EFF; }
 
 /* ── Card Entregas ── */
 .dn-delivery-card {
@@ -777,7 +777,7 @@
 }
 
 .dn-delivery-eyebrow-left { display: flex; align-items: center; gap: 8px; }
-.dn-delivery-eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: #84cc16; }
+.dn-delivery-eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: #1D5EFF; }
 
 .dn-delivery-eyebrow-label {
   font-size: 10px;
@@ -867,7 +867,7 @@
   gap: 10px;
 }
 
-.dn-delivery-item-row-dot { width: 8px; height: 8px; border-radius: 50%; background: #84cc16; }
+.dn-delivery-item-row-dot { width: 8px; height: 8px; border-radius: 50%; background: #1D5EFF; }
 .dn-delivery-item-row-lbl { font-size: 11px; color: #333333; }
 .dn-delivery-item-row-val { font-size: 11px; font-weight: 600; color: #111111; }
 .dn-delivery-item-row-sub { font-size: 10px; color: #888888; }

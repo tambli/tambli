@@ -51,9 +51,9 @@ export default function NewsHeader({ activePage, hideMenu = false, loggedUserNam
             className="news-header-logo"
             to="/news"
             onClick={() => setMenuOpen(false)}
-            aria-label="Teknix News - Home"
+            aria-label="Tambli News - Home"
           >
-            <img src="/teknix-logo.svg" alt="TEKNIX" width="114" height="27" />
+            <img src="/tambli-logo.svg" alt="Tambli" width="114" height="27" />
           </Link>
 
           {hideMenu && (

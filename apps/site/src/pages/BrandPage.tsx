@@ -6,6 +6,8 @@ import SEOHead from '../components/SEOHead'
 import { buildBrandSchema, buildBreadcrumbSchema, buildCategoryPageSchema } from '../components/SchemaOrg'
 import { ShoppingBag, ChevronRight, SlidersHorizontal, ArrowUpDown } from 'lucide-react'
 import './CategoryPage.css'
+import StorefrontProductCard from '../components/StorefrontProductCard'
+import { storefrontCard } from '../services/storefrontCommerce'
 
 function slugify(text: string) {
   return text
@@ -43,7 +45,7 @@ export default function BrandPage() {
       // Monta índice de todas as marcas com contagem
       const brandMap = new Map<string, number>()
       all.forEach(p => {
-        const b = (p.brand || 'TEKNIX').trim()
+        const b = (p.brand || 'Tambli').trim()
         if (b) brandMap.set(b, (brandMap.get(b) || 0) + 1)
       })
 
@@ -58,7 +60,7 @@ export default function BrandPage() {
         const actualBrandName = matched ? matched.name : brandSlug
 
         const brandProducts = all.filter(p => {
-          const pBrand = slugify(p.brand || 'TEKNIX')
+          const pBrand = slugify(p.brand || 'Tambli')
           return pBrand === slugify(brandSlug) || (matched && slugify(p.brand || '') === matched.slug)
         })
 
@@ -91,25 +93,25 @@ export default function BrandPage() {
 
   // SEO Schemas
   const brandCanonical = brandSlug
-    ? `https://teknixbrasil.com.br/marca/${brandSlug}`
-    : `https://teknixbrasil.com.br/marcas`
+    ? `https://tambli.com.br/marca/${brandSlug}`
+    : `https://tambli.com.br/marcas`
 
   const brandJsonLd = brandSlug ? [
     buildBrandSchema({
       name: brandDisplayName,
       slug: brandSlug,
-      description: `Produtos e ferramentas oficiais da marca ${brandDisplayName} na TEKNIX.`
+      description: `Produtos e ferramentas oficiais da marca ${brandDisplayName} na Tambli.`
     }),
     buildCategoryPageSchema(brandDisplayName, `/marca/${brandSlug}`, `Catálogo de produtos ${brandDisplayName}`),
     buildBreadcrumbSchema([
-      { name: 'TEKNIX', url: 'https://teknixbrasil.com.br' },
-      { name: 'Marcas', url: 'https://teknixbrasil.com.br/marcas' },
+      { name: 'Tambli', url: 'https://tambli.com.br' },
+      { name: 'Marcas', url: 'https://tambli.com.br/marcas' },
       { name: brandDisplayName, url: brandCanonical }
     ])
   ] : [
     buildBreadcrumbSchema([
-      { name: 'TEKNIX', url: 'https://teknixbrasil.com.br' },
-      { name: 'Marcas', url: 'https://teknixbrasil.com.br/marcas' }
+      { name: 'Tambli', url: 'https://tambli.com.br' },
+      { name: 'Marcas', url: 'https://tambli.com.br/marcas' }
     ])
   ]
 
@@ -118,9 +120,9 @@ export default function BrandPage() {
     return (
       <div className="category-page" style={{ minHeight: '60vh', padding: '40px 20px' }}>
         <SEOHead
-          title="Marcas Parceiras e Fabricantes | TEKNIX"
-          description="Explore todas as marcas oficiais e fabricantes disponíveis na TEKNIX. Ferramentas elétricas, manuais e industriais."
-          canonical="https://teknixbrasil.com.br/marcas"
+          title="Marcas Parceiras e Fabricantes | Tambli"
+          description="Explore todas as marcas oficiais e fabricantes disponíveis na Tambli. Ferramentas elétricas, manuais e industriais."
+          canonical="https://tambli.com.br/marcas"
           jsonLd={brandJsonLd}
         />
         <div className="ui container" style={{ maxWidth: 1200, margin: '0 auto' }}>
@@ -175,8 +177,8 @@ export default function BrandPage() {
   return (
     <div className="category-page">
       <SEOHead
-        title={`${brandDisplayName} — Produtos e Catálogo Oficial | TEKNIX`}
-        description={`Confira todos os produtos da marca ${brandDisplayName} na TEKNIX. Ferramentas com garantia, nota fiscal e entrega rápida para todo o Brasil.`}
+        title={`${brandDisplayName} — Produtos e Catálogo | Tambli`}
+        description={`Confira todos os produtos da marca ${brandDisplayName} na Tambli. Ferramentas com garantia, nota fiscal e entrega rápida para todo o Brasil.`}
         canonical={brandCanonical}
         ogType="website"
         jsonLd={brandJsonLd}
@@ -222,7 +224,7 @@ export default function BrandPage() {
       </div>
 
       <section className="category-products-section">
-        <div className="category-products-container" style={{ maxWidth: 1200, margin: '0 auto', padding: '0 20px 60px' }}>
+        <div className="category-products-container" style={{ display: 'block', maxWidth: 1200, margin: '0 auto', padding: '16px 20px 60px' }}>
           {/* Barra de Ordenação */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
             <span style={{ color: '#64748b', fontSize: '0.9rem' }}>
@@ -231,14 +233,16 @@ export default function BrandPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <ArrowUpDown size={16} color="#64748b" />
               <select
+                aria-label="Ordenar produtos"
                 value={sortBy}
                 onChange={e => setSortBy(e.target.value as any)}
                 style={{
-                  padding: '6px 12px',
+                  padding: '8px 14px',
                   borderRadius: 8,
                   border: '1px solid #cbd5e1',
                   background: '#ffffff',
-                  fontSize: '0.85rem'
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
                 }}
               >
                 <option value="relevance">Mais relevantes</option>
@@ -272,62 +276,24 @@ export default function BrandPage() {
               gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
               gap: 20
             }}>
-              {filteredProducts.map(prod => {
-                const prodSlug = prod.slug || prod.sku || prod.id
-                const prodPrice = prod.promo_price || prod.price || 0
-                const prodImage = prod.images?.[0] || prod.image_url || '/placeholder.png'
-
-                return (
-                  <article key={prod.id} className="category-product-card" style={{
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 12,
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    transition: 'box-shadow 0.2s ease, transform 0.2s ease'
-                  }}>
-                    <Link to={`/${prodSlug}`} style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                      <div style={{
-                        height: 220,
-                        background: '#f8fafc',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: 16
-                      }}>
-                        <img
-                          src={prodImage}
-                          alt={prod.name}
-                          style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
-                          loading="lazy"
-                        />
-                      </div>
-                      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: 4 }}>
-                          {prod.brand || brandDisplayName}
-                        </span>
-                        <h2 style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', lineHeight: 1.3, marginBottom: 8, flex: 1 }}>
-                          {prod.name}
-                        </h2>
-                        <div style={{ marginTop: 'auto', paddingTop: 12 }}>
-                          {prod.promo_price && prod.price && prod.promo_price < prod.price && (
-                            <span style={{ fontSize: '0.8rem', color: '#94a3b8', textDecoration: 'line-through', display: 'block' }}>
-                              {formatMoney(prod.price)}
-                            </span>
-                          )}
-                          <span style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
-                            {formatMoney(prodPrice)}
-                          </span>
-                          <span style={{ fontSize: '0.75rem', color: '#16a34a', display: 'block', marginTop: 2 }}>
-                            Em até 10x sem juros
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </article>
-                )
-              })}
+              {filteredProducts.map(prod => (
+                <StorefrontProductCard
+                  key={prod.id}
+                  instance="featured"
+                  to={`/${encodeURIComponent((prod as any).slug || prod.sku || prod.id)}`}
+                  product={{
+                    ...storefrontCard(prod),
+                    id: prod.id,
+                    title: prod.name,
+                    img: prod.images?.[0] || prod.image_url || '',
+                    images: prod.images,
+                    oldPrice: prod.promo_price && prod.promo_price < (prod.price || 0) ? formatMoney(prod.price || 0) : null,
+                    pricePix: storefrontCard(prod).pricePix,
+                    hasNoPixLabel: true,
+                    commerceProduct: prod,
+                  }}
+                />
+              ))}
             </div>
           )}
         </div>

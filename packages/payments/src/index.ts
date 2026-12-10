@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL PAYMENTS SERVICE (@teknix/payments)
+   Tambli MONOREPO — CENTRAL PAYMENTS SERVICE (@teknix/payments)
    Gateway de pagamento centralizado para Loja / Checkout (Mercado Pago, Pix, etc.)
    ========================================================================== */
 

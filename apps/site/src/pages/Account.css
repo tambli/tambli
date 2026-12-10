@@ -146,6 +146,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--tkn-space-16);
+  margin-bottom: 40px;
 }
 
 .cb-account-card {
@@ -467,11 +468,84 @@
 }
 
 @media (max-width: 560px) {
+  /* Grid: 2 colunas no mobile (cards menores lado a lado) */
   .cb-account-cards-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
   }
-  .cb-account-card { min-height: 92px; }
+
+  /* Card: ícone em cima, texto embaixo, centralizado */
+  .cb-account-card {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+    padding: 16px 14px 14px;
+    gap: 10px;
+    border-radius: 10px;
+  }
+
+  .cb-account-card-icon-box {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cb-account-card-icon-box svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .cb-account-card-title {
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+
+  .cb-account-card-desc {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  /* Card de largura total (Produtos Digitais) */
+  .cb-account-card[style*="span 2"] {
+    grid-column: span 2 !important;
+    flex-direction: row;
+    align-items: center;
+  }
+
   .cb-account-support-section { align-items: flex-start; flex-direction: column; gap: var(--tkn-space-16); }
   .cb-account-nav-item { padding: var(--tkn-space-12) var(--tkn-space-8); gap: var(--tkn-space-8); font-size: var(--tkn-text-12); }
   .cb-modal-container { padding: var(--tkn-space-24) var(--tkn-space-24); }
+  .cb-account-main-title { font-size: 22px; }
+  .cb-account-main-subtitle { margin-bottom: var(--tkn-space-24); }
+  .cb-account-logout-wrap { margin-top: var(--tkn-space-16); }
+}
+/* Carregamento compartilhado: mantém o conteúdo ao fundo e destaca a assinatura Tambli. */
+.account-loading-overlay {
+  position: relative;
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  background: #f7f9ff;
+}
+
+.account-loading-overlay__content {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.account-loading-overlay__content p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.account-section-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 80%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }

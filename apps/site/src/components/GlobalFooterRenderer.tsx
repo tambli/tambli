@@ -42,7 +42,7 @@ const DEFAULT_FOOTER_NOTES = [
   'Ofertas válidas por tempo limitado para compras qualificadas. Sujeito a aprovação de crédito e termos de serviço.',
   'Parcelamento em até 12x sem juros no cartão ou 5% de desconto à vista no Pix. Consulte condições na finalização da compra.',
   'A durabilidade da bateria e especificações de torque variam de acordo com o uso e a configuração. Para mais informações, consulte a página técnica do produto.',
-  'A tecnologia TEKNIX Brushless e os recursos avançados estão disponíveis em dispositivos compatíveis com o ecossistema oficial.'
+  'A tecnologia Tambli Brushless e os recursos avançados estão disponíveis em dispositivos compatíveis com o ecossistema Tambli.'
 ]
 
 const DEFAULT_FOOTER_COLUMNS = [
@@ -50,7 +50,7 @@ const DEFAULT_FOOTER_COLUMNS = [
     id: 'col1',
     sections: [
       { title: 'Compre e aprenda', links: [
-        { label: 'Loja Oficial', url: '/loja' },
+        { label: 'Loja', url: '/loja' },
         { label: 'Parafusadeiras', url: '/produtos/parafusadeiras' },
         { label: 'Furadeiras de Impacto', url: '/produtos/furadeiras' },
         { label: 'Esmerilhadeiras', url: '/produtos/esmerilhadeiras' },
@@ -58,9 +58,9 @@ const DEFAULT_FOOTER_COLUMNS = [
         { label: 'Refletores LED', url: '/produtos/refletores' },
         { label: 'Acessórios & Baterias', url: '/produtos/acessorios' },
       ]},
-      { title: 'Carteira TEKNIX', links: [
-        { label: 'Conta TEKNIX', url: '/minha-conta' },
-        { label: 'TEKNIX Pay', url: '/checkout' },
+      { title: 'Carteira Tambli', links: [
+        { label: 'Conta Tambli', url: '/minha-conta' },
+        { label: 'Tambli Pay', url: '/checkout' },
         { label: 'Cashback & Pontos', url: '/minha-conta' },
       ]}
     ]
@@ -70,11 +70,11 @@ const DEFAULT_FOOTER_COLUMNS = [
     sections: [
       { title: 'Conta', links: [
         { label: 'Gerencie sua conta', url: '/minha-conta' },
-        { label: 'Conta da TEKNIX Store', url: '/minha-conta' },
+        { label: 'Conta da Tambli Store', url: '/minha-conta' },
         { label: 'Garantia Técnica', url: '/minha-conta' },
       ]},
       { title: 'Entretenimento & Mídia', links: [
-        { label: 'TEKNIX Plus+', url: '/loja' },
+        { label: 'Tambli Plus+', url: '/loja' },
         { label: 'Catálogo Interativo', url: '/loja' },
         { label: 'Comunidade Pro', url: '/loja' },
       ]}
@@ -83,10 +83,10 @@ const DEFAULT_FOOTER_COLUMNS = [
   {
     id: 'col3',
     sections: [
-      { title: 'TEKNIX Store', links: [
+      { title: 'Tambli Store', links: [
         { label: 'Encontre uma loja / Distribuidor', url: '/contato' },
         { label: 'Assistência Autorizada', url: '/contato' },
-        { label: 'Hoje na TEKNIX (Workshops)', url: '/contato' },
+        { label: 'Hoje na Tambli (Workshops)', url: '/contato' },
         { label: 'Financiamento & Parcelamento', url: '/checkout' },
         { label: 'Status do Pedido', url: '/minha-conta' },
         { label: 'Ajuda para Compras', url: '/ajuda' },
@@ -97,7 +97,7 @@ const DEFAULT_FOOTER_COLUMNS = [
     id: 'col4',
     sections: [
       { title: 'Para empresas', links: [
-        { label: 'TEKNIX e Negócios (B2B)', url: '/contato' },
+        { label: 'Tambli e Negócios (B2B)', url: '/contato' },
         { label: 'Faturamento Direto', url: '/contato' },
         { label: 'Projetos Industriais', url: '/contato' },
       ]},
@@ -111,15 +111,15 @@ const DEFAULT_FOOTER_COLUMNS = [
   {
     id: 'col5',
     sections: [
-      { title: 'Valores da TEKNIX', links: [
+      { title: 'Valores da Tambli', links: [
         { label: 'Acessibilidade', url: '/contato' },
         { label: 'Meio Ambiente & Solar', url: '/contato' },
         { label: 'Privacidade e Dados', url: '/contato' },
         { label: 'Inovação e Qualidade', url: '/contato' },
       ]},
-      { title: 'Sobre a TEKNIX', links: [
+      { title: 'Sobre a Tambli', links: [
         { label: 'Sala de Imprensa', url: '/contato' },
-        { label: 'Liderança TEKNIX', url: '/contato' },
+        { label: 'Liderança Tambli', url: '/contato' },
         { label: 'Oportunidades de Carreira', url: '/contato' },
         { label: 'Investidores', url: '/contato' },
         { label: 'Ética e Conformidade', url: '/contato' },
@@ -196,7 +196,7 @@ export default function GlobalFooterRenderer({
               </section>
             )}
 
-            <nav className={`ac-gf-directory ${isMobile ? 'is-mobile-directory' : ''}`} aria-label="Diretório TEKNIX">
+            <nav className={`ac-gf-directory ${isMobile ? 'is-mobile-directory' : ''}`} aria-label="Diretório Tambli">
               {columns.map((col, cIdx) => (
                 <div key={col.id || cIdx} className="ac-gf-directory-column">
                   {col.sections.map((sec, sIdx) => (
@@ -204,7 +204,7 @@ export default function GlobalFooterRenderer({
                       <h3 className="ac-gf-directory-title">{sec.title}</h3>
                       <ul className="ac-gf-directory-list">
                         {sec.links.map((lk, lIdx) => (
-                          <li key={lIdx}><a href={lk.url} onClick={e => isEditor && e.preventDefault()}>{lk.label}</a></li>
+                          <li key={lk.url + lIdx}><a href={lk.url} onClick={e => isEditor && e.preventDefault()}>{lk.label}</a></li>
                         ))}
                       </ul>
                     </div>
@@ -221,7 +221,7 @@ export default function GlobalFooterRenderer({
               </div>
               <div className="ac-gf-footer-legal">
                 <div className="ac-gf-footer-legal-copyright">
-                  Copyright © {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'TEKNIX Inc.'} Todos os direitos reservados.
+                  Copyright © {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'Tambli Inc.'} Todos os direitos reservados.
                 </div>
                 <ul className="ac-gf-footer-legal-links">
                   {legalLinks.map((lk, i) => (
@@ -242,7 +242,7 @@ export default function GlobalFooterRenderer({
         <footer className="teknix-footer-minimal-clean" role="contentinfo">
           <div className="minimal-clean-inner">
             <div className="minimal-clean-logo-group">
-              <strong style={{ fontSize: 13, color: '#1d1d1f' }}>{config.companyName || 'TEKNIX'}</strong>
+              <strong style={{ fontSize: 13, color: '#1d1d1f' }}>{config.companyName || 'Tambli'}</strong>
               <span style={{ fontSize: 11, color: '#86868b' }}>• {config.countryText || 'Brasil'}</span>
             </div>
             <ul className="minimal-clean-links">
@@ -252,7 +252,7 @@ export default function GlobalFooterRenderer({
               <li><a href="/contato" onClick={e => isEditor && e.preventDefault()}>Contato</a></li>
             </ul>
             <div className="minimal-clean-copy">
-              © {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'TEKNIX Inc.'}
+              © {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'Tambli Inc.'}
             </div>
           </div>
         </footer>
@@ -281,7 +281,7 @@ export default function GlobalFooterRenderer({
               ))}
             </div>
             <div className="glass-bottom-bar">
-              <span>Copyright © {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'TEKNIX Inc.'}</span>
+              <span>Copyright © {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'Tambli Inc.'}</span>
               <span>{config.countryText || 'Brasil'}</span>
             </div>
           </div>
@@ -296,7 +296,7 @@ export default function GlobalFooterRenderer({
           <div className="studio-footer-inner">
             <div className="studio-footer-grid">
               <div className="studio-col studio-newsletter-box">
-                <div className="studio-brand-tag">TEKNIX INDUSTRIAL PRO</div>
+                <div className="studio-brand-tag">TAMBLI INDUSTRIAL PRO</div>
                 <h3 className="studio-title">{config.newsletterTitle || 'Receba lançamentos e especificações técnicas exclusivas'}</h3>
                 <p className="studio-desc">{config.newsletterSub || 'Cadastre seu e-mail institucional para ter acesso em primeira mão a novos catálogos e condições para faturamento.'}</p>
                 {newsletterSent ? (
@@ -319,7 +319,7 @@ export default function GlobalFooterRenderer({
               </div>
             </div>
             <div className="studio-bottom-bar">
-              <div className="studio-copy">© {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'TEKNIX Industrial Inc.'}</div>
+              <div className="studio-copy">© {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'Tambli Industrial Inc.'}</div>
               <div className="studio-locale"><Globe size={14} /> {config.countryText || 'Brasil / Português'}</div>
             </div>
           </div>
@@ -335,7 +335,7 @@ export default function GlobalFooterRenderer({
             <div className="enterprise-trust-bar">
               <div className="trust-item">
                 <ShieldCheck size={20} className="trust-icon" />
-                <div><strong>Garantia Oficial TEKNIX</strong><span>Suporte e assistência em todo o país</span></div>
+                <div><strong>Garantia Tambli</strong><span>Suporte e assistência em todo o país</span></div>
               </div>
               <div className="trust-item">
                 <Wrench size={20} className="trust-icon" />
@@ -354,7 +354,7 @@ export default function GlobalFooterRenderer({
                       <h4 className="enterprise-col-title">{sec.title}</h4>
                       <ul className="enterprise-col-list">
                         {sec.links.map((lk, lIdx) => (
-                          <li key={lIdx}><a href={lk.url} onClick={e => isEditor && e.preventDefault()}>{lk.label}</a></li>
+                          <li key={lk.url + lIdx}><a href={lk.url} onClick={e => isEditor && e.preventDefault()}>{lk.label}</a></li>
                         ))}
                       </ul>
                     </div>
@@ -363,7 +363,7 @@ export default function GlobalFooterRenderer({
               ))}
             </div>
             <div className="enterprise-copyright-row">
-              <span>© {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'TEKNIX Industrial Inc.'}</span>
+              <span>© {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'Tambli Industrial Inc.'}</span>
               <span>{config.countryText || 'Brasil'}</span>
             </div>
           </div>
@@ -377,7 +377,7 @@ export default function GlobalFooterRenderer({
         <footer className="teknix-footer-tech-grid" role="contentinfo">
           <div className="tech-grid-inner">
             <div className="tech-grid-top-bar">
-              <strong style={{ fontSize: 16, color: '#F7F7F7' }}>{config.companyName || 'TEKNIX Ecosystem'}</strong>
+              <strong style={{ fontSize: 16, color: '#F7F7F7' }}>{config.companyName || 'Tambli Ecosystem'}</strong>
               <span style={{ fontSize: 12, color: '#38bdf8' }}>Inovação & Alta Performance</span>
             </div>
             <div className="tech-grid-cols">
@@ -386,14 +386,14 @@ export default function GlobalFooterRenderer({
                   <h4 className="tech-col-title">{col.sections[0]?.title || 'Links'}</h4>
                   <ul className="tech-col-list">
                     {col.sections[0]?.links.map((lk, lIdx) => (
-                      <li key={lIdx}><a href={lk.url} onClick={e => isEditor && e.preventDefault()}>{lk.label}</a></li>
+                      <li key={lk.url + lIdx}><a href={lk.url} onClick={e => isEditor && e.preventDefault()}>{lk.label}</a></li>
                     ))}
                   </ul>
                 </div>
               ))}
             </div>
             <div className="tech-grid-bottom">
-              <span>© {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'TEKNIX Inc.'}</span>
+              <span>© {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'Tambli Inc.'}</span>
               <span>{config.countryText || 'Brasil'}</span>
             </div>
           </div>
@@ -422,7 +422,7 @@ export default function GlobalFooterRenderer({
               <li><a href="/contato" onClick={e => isEditor && e.preventDefault()}>Contato</a></li>
             </ul>
             <div className="compact-app-copy">
-              © {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'TEKNIX Inc.'} Todos os direitos reservados.
+              © {config.copyrightYear || new Date().getFullYear()} {config.companyName || 'Tambli Inc.'} Todos os direitos reservados.
             </div>
           </div>
         </footer>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX CORE — CENTRAL NOTIFICATION TYPES
+   Tambli CORE — CENTRAL NOTIFICATION TYPES
    Compartilhado por todos os módulos: FLOW, HUB, SITE
    ========================================================================== */
 

@@ -7,22 +7,11 @@ async function getAdminClient() {
   if (!_adminClientPromise) {
     _adminClientPromise = (async () => {
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co'
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
       if (!key) {
-        throw new Error('[PriceService] Chave de API do Supabase ausente nas variáveis de ambiente.')
+        throw new Error('[PriceService] Credencial segura do servidor ausente nas variáveis de ambiente.')
       }
-      const client = createClient(supabaseUrl, key)
-      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        try {
-          await client.auth.signInWithPassword({
-            email: 'teste@teste.com',
-            password: '123456'
-          })
-        } catch {
-          // ignore
-        }
-      }
-      return client
+      return createClient(supabaseUrl, key, { auth: { autoRefreshToken: false, persistSession: false } })
     })()
   }
   return _adminClientPromise

@@ -74,8 +74,8 @@ select {
   --radius-4xl: calc(var(--radius) * 2.6);
 
   /* Brand design tokens (Sincronizado 1:1 com o HUB) */
-  --brand-lime: #B5F500;
-  --brand-lime-light: #EEFFB3;
+  --brand-lime: #1D5EFF;
+  --brand-lime-light: #EFF6FF;
   --color-mp-blue: #1f2328;
   --color-mp-blue-hover: #000000;
   --color-mp-blue-light: #f7f7f7;
@@ -113,7 +113,7 @@ select {
   --ring: #0071e3;
   --chart-1: #242424;
   --chart-2: #00a650;
-  --chart-3: #B5F500;
+  --chart-3: #1D5EFF;
   --chart-4: #dc2626;
   --chart-5: #666666;
   --radius: 0.5rem;
@@ -791,8 +791,9 @@ table {
     display: flex;
     align-items: center;
     gap: 4px;
-    background: #B5F500;
-    border: 1px solid #a3dc00;
+    background: #1D5EFF;
+    border: 1px solid #1547D4;
+    color: #ffffff;
     padding: 4px 6px;
     border-radius: 980px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
@@ -808,7 +809,7 @@ table {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #111111;
+    color: #ffffff;
     cursor: pointer;
     position: relative;
     transition: background 0.15s ease;
@@ -961,7 +962,7 @@ table {
     border: 1px solid rgba(0, 0, 0, 0.08);
     border-radius: 999px;
     background: rgba(0, 0, 0, 0.06);
-    color: #111111;
+    color: #ffffff;
     cursor: pointer;
     transition: all 0.15s ease;
     box-shadow: none;
@@ -1040,7 +1041,7 @@ table {
     }
 
     .hub-mobile-pill {
-      background-color: #B5F500 !important;
+      background-color: #1D5EFF !important;
       border-radius: 9999px !important;
       display: flex !important;
       align-items: center !important;
@@ -1151,7 +1152,7 @@ table {
 
   .mp-card-tab-active::after {
     content: '';
-    @apply absolute bottom-0 left-0 right-0 h-[3px] bg-[#B5F500] rounded-full;
+    @apply absolute bottom-0 left-0 right-0 h-[3px] bg-[#1D5EFF] rounded-full;
   }
 
   .mp-amount {
@@ -1676,8 +1677,8 @@ select option {
 .flow-user-dropdown {
   position: absolute;
   right: 0 !important;
-  top: calc(100% + 8px) !important;
-  width: 275px !important;
+  top: calc(100% + 14px) !important;
+  width: 295px !important;
   max-width: calc(100vw - 28px) !important;
   background: #ffffff !important;
   border: 1px solid #f1f5f9 !important;
@@ -1697,7 +1698,7 @@ select option {
   background: #fbfbfd;
   border: 1px solid #f1f5f9;
   border-radius: 14px;
-  padding: 10px 12px;
+  padding: 11px 13px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1719,7 +1720,7 @@ select option {
 }
 
 .modern-user-name {
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 700;
   color: #111827;
   letter-spacing: -0.01em;
@@ -1730,7 +1731,7 @@ select option {
 }
 
 .modern-user-email {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 400;
   color: #64748b;
   margin-top: 2px;
@@ -1742,8 +1743,8 @@ select option {
 
 /* Anel Gradiente Colorido do Avatar (1:1 com print) */
 .modern-user-avatar-ring {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   padding: 2px;
   background: linear-gradient(135deg, #f43f5e 0%, #fb923c 45%, #facc15 100%);
@@ -1777,10 +1778,10 @@ select option {
 .modern-user-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 11px;
+  gap: 11px;
+  padding: 8.5px 12px;
   border-radius: 11px;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 500;
   color: #374151;
   text-decoration: none;
@@ -1800,8 +1801,8 @@ select option {
 }
 
 .modern-item-icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   color: #4b5563;
   flex-shrink: 0;
   transition: color 0.12s ease;
@@ -1818,9 +1819,9 @@ select option {
   align-items: center;
   gap: 3px;
   margin-left: auto;
-  padding: 2px 6.5px;
+  padding: 2.5px 7.5px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.3;
@@ -1841,7 +1842,7 @@ select option {
 .modern-menu-divider {
   height: 1px;
   background: #f1f5f9;
-  margin: 4px 4px;
+  margin: 5px 4px;
 }
 
 .modern-user-logout {
@@ -1851,7 +1852,7 @@ select option {
   text-align: left;
   font-family: inherit;
   justify-content: flex-start !important;
-  padding-left: 15px !important;
+  padding-left: 14px !important;
 }
 
 .modern-user-logout:hover {
@@ -1867,7 +1868,7 @@ select option {
 @media (max-width: 1024px) {
   .hub-mobile-header-bar.user-dropdown-open {
     background: transparent !important;
-    z-index: 10000 !important;
+    z-index: 100000 !important;
     overflow: visible !important;
   }
 
@@ -1877,9 +1878,10 @@ select option {
     visibility: hidden !important;
   }
 
-  .hub-mobile-pill {
+  .hub-mobile-pill,
+  .hub-mobile-header-bar.user-dropdown-open .hub-mobile-pill {
     position: relative !important;
-    z-index: 1005 !important;
+    z-index: 100001 !important;
   }
 
   .flow-user-drawer-backdrop {
@@ -1889,26 +1891,26 @@ select option {
     background: rgba(15, 23, 42, 0.45) !important;
     backdrop-filter: blur(6px) !important;
     -webkit-backdrop-filter: blur(6px) !important;
-    z-index: 99998 !important;
+    z-index: 99990 !important;
     animation: drawerFadeIn 0.2s ease-out forwards;
   }
 
   .flow-user-dropdown {
     position: fixed !important;
-    top: 76px !important;
+    top: 92px !important;
     left: 14px !important;
     right: 14px !important;
     width: auto !important;
     max-width: none !important;
     margin: 0 !important;
     bottom: auto !important;
-    max-height: calc(100dvh - 92px) !important;
+    max-height: calc(100dvh - 108px) !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
     border-radius: 20px !important;
     box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.08) !important;
-    z-index: 99999 !important;
-    padding: 10px 10px !important;
+    z-index: 99995 !important;
+    padding: 12px 12px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 3px !important;
@@ -1918,44 +1920,44 @@ select option {
   }
 
   .flow-user-dropdown .modern-user-header-card {
-    padding: 10px 12px !important;
-    margin-bottom: 4px !important;
+    padding: 12px 14px !important;
+    margin-bottom: 5px !important;
     border-radius: 14px !important;
   }
 
   .flow-user-dropdown .modern-user-name {
-    font-size: 14.5px !important;
+    font-size: 16px !important;
   }
 
   .flow-user-dropdown .modern-user-email {
-    font-size: 12px !important;
+    font-size: 13.5px !important;
   }
 
   .flow-user-dropdown .modern-user-avatar-ring {
-    width: 42px !important;
-    height: 42px !important;
+    width: 44px !important;
+    height: 44px !important;
   }
 
   .flow-user-dropdown .modern-user-item {
-    padding: 8px 12px !important;
-    font-size: 13.5px !important;
-    border-radius: 11px !important;
-    gap: 10px !important;
+    padding: 9.5px 13px !important;
+    font-size: 14.5px !important;
+    border-radius: 12px !important;
+    gap: 11px !important;
   }
 
   .flow-user-dropdown .modern-item-icon {
-    width: 17px !important;
-    height: 17px !important;
+    width: 18px !important;
+    height: 18px !important;
   }
 
   .flow-user-dropdown .modern-badge {
-    font-size: 10px !important;
-    padding: 2px 7px !important;
+    font-size: 11px !important;
+    padding: 2.5px 8px !important;
     border-radius: 7px !important;
   }
 
   .flow-user-dropdown .modern-menu-divider {
-    margin: 5px 4px !important;
+    margin: 6px 4px !important;
   }
 }
 
@@ -2148,7 +2150,7 @@ select option {
 
 .mp-widget-account-avatar.initials.flow {
   background: #1e293b;
-  color: #B5F500;
+  color: #1D5EFF;
 }
 
 .mp-widget-account-info {

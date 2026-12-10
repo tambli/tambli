@@ -14,7 +14,7 @@ export default function Contact() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const message = encodeURIComponent(
-      `Olá! Vim pelo site da Teknix.\n\n` +
+      `Olá! Vim pelo site da Tambli.\n\n` +
       `*Nome:* ${form.name}\n` +
       `*Email:* ${form.email}\n` +
       `*Telefone:* ${form.phone}\n` +
@@ -28,7 +28,7 @@ export default function Contact() {
       <EditableFlow id="contact-content" label="Conteúdo da página Contato">
         <EditableFlow id="contact-header" label="Cabeçalho do contato" as="div" className="contact-header" compact>
           <Editable as="h1" widgetId="contact-1">Contato</Editable>
-          <Editable as="p" widgetId="contact-2">Fale com a Teknix. Estamos prontos para ajudar.</Editable>
+          <Editable as="p" widgetId="contact-2">Fale com a Tambli. Estamos prontos para ajudar.</Editable>
         </EditableFlow>
 
         <Editable as="div" widgetId="contact-grid" label="Colunas de contato" widgetType="container" editorKind="container" className="contact-grid" renderContent={false}>
@@ -117,7 +117,7 @@ export default function Contact() {
 
                 <EditableFlow id="contact-email-card" label="Card Email" as="div" className="info-card" compact>
                   <Editable as="h3" widgetId="contact-5">Email</Editable>
-                  <Editable as="p" widgetId="contact-6">contato@teknix.com.br</Editable>
+                  <Editable as="p" widgetId="contact-6">contato@tambli.com.br</Editable>
                 </EditableFlow>
 
                 <EditableFlow id="contact-hours-card" label="Card Horário" as="div" className="info-card" compact>

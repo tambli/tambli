@@ -20,7 +20,16 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "erasableSyntaxOnly": false,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@tambli/types": ["../../packages/types"],
+      "@tambli/core": ["../../packages/core/src"],
+      "@tambli/config": ["../../packages/config"],
+      "@tambli/supabase": ["../../packages/supabase"],
+      "@tambli/design-system": ["../../packages/design-system"],
+      "@tambli/notifications": ["../../packages/notifications"],
+      "@teknix/types": ["../../packages/types"]
+    }
   },
   "include": ["src"]
 }

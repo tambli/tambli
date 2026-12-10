@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { createClient } from '@/utils/supabase/client'
 import { 
   ArrowLeft,
   Plus, 
@@ -19,7 +20,9 @@ import {
   Package, 
   Award,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react'
 import { MarketplaceLogo } from '@/components/MarketplaceLogos'
 import { useSupabaseQuery } from '@/hooks/useSupabaseQuery'
@@ -46,6 +49,8 @@ interface ListingItem {
   total_revenue?: number
   is_best_seller?: boolean
   account_name?: string
+  marketplace_account_id?: string | null
+  marketplace_accounts?: { id: string; account_name: string; seller_id: string } | null
   last_synced_at?: string
 }
 
@@ -71,6 +76,8 @@ export default function MulticanalPage() {
   const [selectedChannel, setSelectedChannel] = useState<string>('ALL')
   const [selectedStatus, setSelectedStatus] = useState<'ALL' | 'ACTIVE' | 'PAUSED'>('ALL')
   const [searchQuery, setSearchQuery] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   // Modal de edição de preço isolado
   const [priceModal, setPriceModal] = useState<{
@@ -94,14 +101,36 @@ export default function MulticanalPage() {
   const { data: rawProducts, loading, error, refetch } = useSupabaseQuery<ProductWithOffers[]>(async (supabase) => {
     const { data, error: err } = await supabase
       .from('products')
-      .select('id, name, sku, stock, price, site_price, site_published, image_url, brand, model, ean, marketplace_listings(*)')
+      .select('id, name, sku, stock, site_price, is_site_published, image_url, brand, model, ean, marketplace_listings(*, marketplace_accounts(id, account_name, seller_id))')
       .order('created_at', { ascending: false })
 
     if (err) throw err
-    return data || []
+    return (data || []).map((p: any) => ({
+      ...p,
+      price: p.site_price || 0,
+      site_published: Boolean(p.is_site_published)
+    }))
   })
 
-  const products = rawProducts || []
+  // Inscrição Realtime para atualização instantânea sem F5 quando chegarem vendas ou mudanças externas
+  useEffect(() => {
+    const supabase = createClient()
+    const channel = supabase
+      .channel('multicanal-realtime-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'marketplace_listings' }, () => {
+        refetch()
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+        refetch()
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [refetch])
+
+  const products = useMemo(() => rawProducts || [], [rawProducts])
 
   // Métricas do Topo
   const metrics = useMemo(() => {
@@ -172,6 +201,14 @@ export default function MulticanalPage() {
     })
   }, [products, searchQuery, selectedChannel, selectedStatus])
 
+  // Paginação dos produtos multicanal
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize))
+  const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages)
+  const paginatedProducts = useMemo(() => {
+    const start = (validCurrentPage - 1) * pageSize
+    return filteredProducts.slice(start, start + pageSize)
+  }, [filteredProducts, validCurrentPage, pageSize])
+
   // Salvar Preço Isolado
   const handleSavePrice = async () => {
     if (!priceModal) return
@@ -212,6 +249,30 @@ export default function MulticanalPage() {
       setModalFeedback({ type: 'error', text: err.message || 'Falha ao atualizar preço' })
     } finally {
       setSavingPrice(false)
+    }
+  }
+
+  // Pausar / Reativar oferta direto no Multicanal com confirmação do canal
+  const handleToggleListingStatus = async (listing: ListingItem) => {
+    const isCurrentlyActive = listing.status === 'active' || listing.status === 'ACTIVE'
+    const nextStatus = isCurrentlyActive ? 'PAUSED' : 'ACTIVE'
+    try {
+      const res = await fetch('/api/marketplaces/listing-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'toggle_status',
+          listingId: listing.id,
+          externalId: listing.external_id,
+          newStatus: nextStatus,
+          sellerId: listing.marketplace_accounts?.seller_id
+        })
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Erro ao alterar status no Mercado Livre')
+      refetch()
+    } catch (err: any) {
+      alert(err.message || 'Falha ao alterar status da oferta')
     }
   }
 
@@ -301,7 +362,10 @@ export default function MulticanalPage() {
             <button
               key={ch.id}
               type="button"
-              onClick={() => setSelectedChannel(ch.id)}
+              onClick={() => {
+                setSelectedChannel(ch.id)
+                setCurrentPage(1)
+              }}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
                 selectedChannel === ch.id
                   ? 'bg-[#111111] text-white shadow-xs'
@@ -321,7 +385,10 @@ export default function MulticanalPage() {
             <input
               type="text"
               value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
+              onChange={e => {
+                setSearchQuery(e.target.value)
+                setCurrentPage(1)
+              }}
               placeholder="Buscar por nome do produto, modelo ou SKU..."
               style={{ paddingLeft: '40px', paddingRight: '36px' }}
               className="raw-input w-full py-2 text-xs bg-[#fafafa] border border-[#e2e8f0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#111111] transition-all"
@@ -329,7 +396,10 @@ export default function MulticanalPage() {
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('')
+                  setCurrentPage(1)
+                }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[#999999] hover:text-[#111111] text-xs font-bold p-1 cursor-pointer z-10"
                 title="Limpar busca"
               >
@@ -341,7 +411,10 @@ export default function MulticanalPage() {
           <div className="flex w-full sm:w-auto items-center gap-2 self-end sm:self-auto">
             <button
               type="button"
-              onClick={() => setSelectedStatus('ALL')}
+              onClick={() => {
+                setSelectedStatus('ALL')
+                setCurrentPage(1)
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                 selectedStatus === 'ALL' ? 'bg-[#111111] text-white' : 'bg-[#fafafa] text-[#666] hover:bg-[#f0f0f0]'
               }`}
@@ -350,7 +423,10 @@ export default function MulticanalPage() {
             </button>
             <button
               type="button"
-              onClick={() => setSelectedStatus('ACTIVE')}
+              onClick={() => {
+                setSelectedStatus('ACTIVE')
+                setCurrentPage(1)
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                 selectedStatus === 'ACTIVE' ? 'bg-[#16a34a] text-white' : 'bg-[#fafafa] text-[#666] hover:bg-[#f0f0f0]'
               }`}
@@ -359,7 +435,10 @@ export default function MulticanalPage() {
             </button>
             <button
               type="button"
-              onClick={() => setSelectedStatus('PAUSED')}
+              onClick={() => {
+                setSelectedStatus('PAUSED')
+                setCurrentPage(1)
+              }}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                 selectedStatus === 'PAUSED' ? 'bg-[#d97706] text-white' : 'bg-[#fafafa] text-[#666] hover:bg-[#f0f0f0]'
               }`}
@@ -391,7 +470,7 @@ export default function MulticanalPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          {filteredProducts.map(prod => {
+          {paginatedProducts.map(prod => {
             const listings = prod.marketplace_listings || []
             const totalOffersCount = listings.length + (prod.site_published ? 1 : 0)
 
@@ -538,8 +617,13 @@ export default function MulticanalPage() {
                               <div className="text-xs font-bold text-[#111111] truncate" title={channelLabel}>
                                 {channelLabel}
                               </div>
-                              <div className="text-[10px] text-[#666666] font-mono truncate">
-                                ID: {l.external_id}
+                              <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-[#666666] font-mono mt-0.5">
+                                <span>ID: {l.external_id}</span>
+                                {l.marketplace_accounts?.account_name && (
+                                  <span className="font-sans font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                    Conta: {l.marketplace_accounts.account_name}
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -562,6 +646,20 @@ export default function MulticanalPage() {
                           </div>
 
                           <div className="flex items-center gap-1.5">
+                            {/* Botão Pausar / Reativar Rápido no Multicanal */}
+                            <button
+                              type="button"
+                              onClick={() => handleToggleListingStatus(l)}
+                              className={`px-2 py-1 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                                l.status === 'active' || l.status === 'ACTIVE'
+                                  ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              }`}
+                              title={l.status === 'active' || l.status === 'ACTIVE' ? 'Pausar no Mercado Livre' : 'Reativar no Mercado Livre'}
+                            >
+                              {l.status === 'active' || l.status === 'ACTIVE' ? 'Pausar' : 'Reativar'}
+                            </button>
+
                             {l.permalink && (
                               <a
                                 href={l.permalink}
@@ -604,6 +702,75 @@ export default function MulticanalPage() {
               </div>
             )
           })}
+
+          {/* Rodapé: Limitador de Páginas e Navegação */}
+          <div className="bg-white border border-[#e6e6e6] rounded-2xl px-5 py-3.5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#555]">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span>
+                Mostrando <strong className="text-[#111]">{filteredProducts.length === 0 ? 0 : (validCurrentPage - 1) * pageSize + 1}</strong>–<strong className="text-[#111]">{Math.min(validCurrentPage * pageSize, filteredProducts.length)}</strong> de <strong className="text-[#111]">{filteredProducts.length}</strong> produtos
+              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[#ccc]">•</span>
+                <span className="text-[#666] font-medium">Exibir:</span>
+                <select
+                  value={pageSize}
+                  onChange={e => {
+                    setPageSize(Number(e.target.value))
+                    setCurrentPage(1)
+                  }}
+                  className="px-2.5 py-1 bg-white border border-[#e2e8f0] rounded-lg text-xs font-bold text-[#111] hover:border-[#cbd5e1] focus:outline-none focus:ring-2 focus:ring-[#111]/10 cursor-pointer transition-all shadow-2xs"
+                >
+                  <option value={5}>5 por página</option>
+                  <option value={10}>10 por página</option>
+                  <option value={20}>20 por página</option>
+                  <option value={50}>50 por página</option>
+                </select>
+              </div>
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={validCurrentPage === 1}
+                  className="px-3 py-1.5 bg-white border border-[#e2e8f0] rounded-lg text-xs font-semibold text-[#333] hover:bg-[#f5f5f5] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                  title="Página anterior"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Anterior</span>
+                </button>
+
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        validCurrentPage === page
+                          ? 'bg-[#111111] text-white shadow-2xs'
+                          : 'text-[#555] hover:bg-[#f5f5f5] bg-white border border-[#e2e8f0]'
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={validCurrentPage === totalPages}
+                  className="px-3 py-1.5 bg-white border border-[#e2e8f0] rounded-lg text-xs font-semibold text-[#333] hover:bg-[#f5f5f5] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1 shadow-2xs"
+                  title="Próxima página"
+                >
+                  <span>Próxima</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

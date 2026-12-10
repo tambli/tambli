@@ -231,10 +231,10 @@ export const DEFAULT_FOOTER_SEARCHED_ITEMS: FooterSearchedItem[] = [
 ]
 
 /**
- * Resolução oficial de domínios e origens do ecossistema TEKNIX.
+ * Resolução oficial de domínios e origens do ecossistema Tambli.
  * Regra Permanente 44:
- * - SITE SEMPRE roda na porta 5173 / https://www.teknixbrasil.com.br
- * - HUB SEMPRE roda na porta 5174 / https://hub.teknixbrasil.com.br
+ * - SITE SEMPRE roda na porta 5173 / https://www.tambli.com.br
+ * - HUB SEMPRE roda na porta 5174 / https://hub.tambli.com.br
  */
 export function getSiteOrigin(envOverride?: string): string {
   if (envOverride) return envOverride
@@ -242,6 +242,12 @@ export function getSiteOrigin(envOverride?: string): string {
     const hostname = window.location.hostname
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
       return 'http://localhost:5173'
+    }
+    if (hostname.endsWith('tambli.com.br')) {
+      return 'https://www.tambli.com.br'
+    }
+    if (hostname.endsWith('tamblibrasil.com.br')) {
+      return 'https://www.tamblibrasil.com.br'
     }
     if (hostname.endsWith('teknixbrasil.com.br')) {
       return 'https://www.teknixbrasil.com.br'
@@ -251,7 +257,7 @@ export function getSiteOrigin(envOverride?: string): string {
     }
     return window.location.origin
   }
-  return 'https://www.teknixbrasil.com.br'
+  return 'https://www.tambli.com.br'
 }
 
 export function getHubOrigin(envOverride?: string): string {
@@ -261,12 +267,18 @@ export function getHubOrigin(envOverride?: string): string {
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
       return 'http://localhost:5174'
     }
+    if (hostname.endsWith('tambli.com.br')) {
+      return 'https://hub.tambli.com.br'
+    }
+    if (hostname.endsWith('tamblibrasil.com.br')) {
+      return 'https://hub.tamblibrasil.com.br'
+    }
     if (hostname.endsWith('teknixbrasil.com.br')) {
       return 'https://hub.teknixbrasil.com.br'
     }
     return window.location.origin
   }
-  return 'https://hub.teknixbrasil.com.br'
+  return 'https://hub.tambli.com.br'
 }
 
 export function isAllowedHubOrigin(origin?: string | null, envOverride?: string): boolean {
@@ -276,7 +288,7 @@ export function isAllowedHubOrigin(origin?: string | null, envOverride?: string)
   try {
     const u = new URL(origin)
     if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return true
-    if (u.hostname.endsWith('teknixbrasil.com.br')) return true
+    if (u.hostname.endsWith('tambli.com.br') || u.hostname.endsWith('tamblibrasil.com.br') || u.hostname.endsWith('teknixbrasil.com.br')) return true
     if (u.hostname.endsWith('.vercel.app')) return true
   } catch {}
   return false
@@ -289,7 +301,7 @@ export function isAllowedSiteOrigin(origin?: string | null, envOverride?: string
   try {
     const u = new URL(origin)
     if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return true
-    if (u.hostname.endsWith('teknixbrasil.com.br')) return true
+    if (u.hostname.endsWith('tambli.com.br') || u.hostname.endsWith('tamblibrasil.com.br') || u.hostname.endsWith('teknixbrasil.com.br')) return true
     if (u.hostname.endsWith('.vercel.app')) return true
   } catch {}
   return false

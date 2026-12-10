@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { Eye, EyeOff } from 'lucide-react'
+import TambliLogo from '../components/TambliLogo'
 import './Login.css'
 
 const TeknixLogo = () => (
@@ -27,10 +29,33 @@ const TeknixLogo = () => (
 export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [welcomeStage, setWelcomeStage] = useState<number | null>(null)
   const { signIn } = useAuth()
   const navigate = useNavigate()
+
+  const firstName = email.split('@')[0]
+    .split(/[._-]/)
+    .filter(Boolean)[0]
+  const displayName = firstName
+    ? firstName.charAt(0).toUpperCase() + firstName.slice(1)
+    : 'bem-vindo'
+
+  useEffect(() => {
+    if (welcomeStage === null) return
+
+    const timer = window.setTimeout(() => {
+      if (welcomeStage < 4) {
+        setWelcomeStage(stage => (stage === null ? null : stage + 1))
+      } else {
+        navigate('/hub', { replace: true })
+      }
+    }, welcomeStage === 4 ? 1100 : 3000)
+
+    return () => window.clearTimeout(timer)
+  }, [navigate, welcomeStage])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -43,8 +68,34 @@ export default function Login() {
       setError('Acesso não autorizado ou credenciais incorretas. O acesso é restrito a colaboradores cadastrados pelo administrador.')
       setLoading(false)
     } else {
-      navigate('/hub')
+      setWelcomeStage(0)
     }
+  }
+
+  if (welcomeStage !== null) {
+    const messages = [
+      `Olá, ${displayName}.`,
+      'Aguarde...',
+      'Estamos conectando você',
+      'com sua conta.',
+    ]
+    const isFinishing = welcomeStage === 4
+
+    return (
+      <main className={`flow-login-welcome${isFinishing ? ' flow-login-welcome--finishing' : ''}`} aria-live="polite">
+        <span className="flow-login-welcome-orb" aria-hidden="true" />
+        <div className="flow-login-welcome-content">
+          {isFinishing ? (
+            <>
+              <p>Carregando seu Hub...</p>
+              <span className="flow-login-welcome-spinner" aria-hidden="true" />
+            </>
+          ) : (
+            <p>{messages[welcomeStage]}</p>
+          )}
+        </div>
+      </main>
+    )
   }
 
   return (
@@ -55,7 +106,7 @@ export default function Login() {
         <div className="flow-login-form-box">
           {/* Logo Header integrado */}
           <div className="flow-login-header-logo">
-            <TeknixLogo />
+            <TambliLogo className="flow-login-logo" height={34} style={{ color: '#000000' }} />
             <span className="flow-login-system-badge hub">HUB</span>
           </div>
 
@@ -88,18 +139,23 @@ export default function Login() {
               <div className="flow-form-group">
                 <div className="flow-label-row">
                   <label htmlFor="password" className="flow-form-label">Senha</label>
-                  <a href="#" className="flow-forgot-link">Esqueceu a senha?</a>
+                  <Link to="/esqueci-senha" className="flow-forgot-link">Esqueceu a senha?</Link>
                 </div>
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="flow-input-field"
-                  autoComplete="current-password"
-                />
+                <div className="flow-password-input-wrap">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    className="flow-input-field flow-password-input"
+                    autoComplete="current-password"
+                  />
+                  <button className="flow-password-toggle" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
             </div>
 

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { requireStaffAuth } from '../_auth'
 
 type VercelRequest = {
   method?: string
@@ -60,18 +61,27 @@ function parseAddress(addrStr: string | null | undefined): {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const correlationId = (req.headers['x-correlation-id'] || req.headers['x-request-id'] || `fisc_${Date.now()}`) as string
+
   if (req.method === 'OPTIONS') {
     return res.status(200).json({})
   }
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método não permitido' })
+    return res.status(405).json({ error: 'Método não permitido', correlationId })
   }
+  const auth = await requireStaffAuth(req, res)
+  if (!auth) return
 
   const supabase = admin()
   const { orderId, environment: envParam, token: customToken } = req.body || {}
 
   if (!orderId) {
-    return res.status(400).json({ error: 'ID do pedido obrigatório' })
+    return res.status(422).json({
+      success: false,
+      error: 'ID do pedido obrigatório',
+      code: 'VALIDATION_ERROR',
+      correlationId
+    })
   }
 
   try {
@@ -102,12 +112,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const targetEnv = envParam || fiscalSettings?.ambiente_padrao || config?.environment || 'homologacao'
     const credentials = config?.credentials || {}
     
-    // Tokens: prioritiza tokens específicos ou os cadastrados
+    // Tokens: configurados no ambiente ou no cofre de integrações; nunca no bundle.
     const token =
       customToken ||
       (targetEnv === 'producao'
-        ? credentials.token_producao || credentials.token || process.env.FOCUS_NFE_PRODUCTION_TOKEN || 'mrEmmvhqXGLIDRxISKyxuFXZcy8vVMIn'
-        : credentials.token_homologacao || credentials.token || process.env.FOCUS_NFE_HOMOLOGATION_TOKEN || '6epgnSvzZAoYAPPPKGXvJQk5sVd3gw5Z')
+        ? credentials.token_producao || credentials.token || process.env.FOCUS_NFE_PRODUCTION_TOKEN
+        : credentials.token_homologacao || credentials.token || process.env.FOCUS_NFE_HOMOLOGATION_TOKEN)
+
+    if (!token) {
+      return res.status(503).json({
+        success: false,
+        error: 'Token fiscal não configurado para o ambiente selecionado.',
+        code: 'FISCAL_CONFIGURATION_ERROR',
+        correlationId,
+      })
+    }
 
     const reference = `TK-${order.order_number?.replace(/\D/g, '') || order.id.slice(0, 8)}`
 
@@ -216,12 +235,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         details: { missingFields, reference, targetEnv },
       })
 
-      return res.status(400).json({
+      return res.status(422).json({
         success: false,
         status: 'dados_incompletos',
+        code: 'FISCAL_VALIDATION_ERROR',
         message: 'Dados fiscais incompletos. A NF-e não pode ser emitida sem essas informações.',
         missingFields,
         reference,
+        correlationId,
       })
     }
 
@@ -275,8 +296,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: authHeader,
+        'Authorization': authHeader,
+        'x-correlation-id': correlationId,
       },
+      signal: AbortSignal.timeout(12000),
       body: JSON.stringify(focusPayload),
     })
 
@@ -305,7 +328,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       : null
 
     // 6. Atualiza store_invoices no banco
-    const { data: savedInvoice, error: invErr } = await supabase
+    const { data: savedInvoice } = await supabase
       .from('store_invoices')
       .upsert(
         {
@@ -355,6 +378,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         targetEnv,
         focusStatus: focusData.status,
         focusMessage: focusData.mensagem_sefaz || focusData.mensagem,
+        correlationId,
       },
     })
 
@@ -368,10 +392,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       protocolo,
       danfeUrl,
       xmlUrl,
+      correlationId,
       details: focusData,
     })
   } catch (err: any) {
-    console.error('[fiscal/emit] Erro fatal:', err)
-    return res.status(500).json({ success: false, error: err.message })
+    console.error(`[fiscal/emit] [${correlationId}] Erro fatal:`, err)
+    return res.status(500).json({
+      success: false,
+      code: 'FISCAL_EMISSION_ERROR',
+      error: 'Não foi possível concluir a emissão da NF-e no momento. Tente novamente em instantes.',
+      correlationId,
+    })
   }
 }
+

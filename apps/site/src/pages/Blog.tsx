@@ -48,12 +48,12 @@ export default function Blog() {
   if (!slug) return (
     <>
       <SEOHead
-        title="Blog TEKNIX | Conteúdo para quem faz acontecer"
-        description="Artigos, dicas e novidades sobre ferramentas, tecnologia e inovação. Conteúdo da TEKNIX para profissionais que fazem acontecer."
+        title="Blog Tambli | Conteúdo para quem faz acontecer"
+        description="Artigos, dicas e novidades sobre ferramentas, tecnologia e inovação. Conteúdo da Tambli para profissionais que fazem acontecer."
         ogType="website"
       />
       <div className="public-blog-index">
-        <header><span>TEKNIX BLOG</span><h1>Conteúdo para quem faz acontecer.</h1></header>
+        <header><span>TAMBLI BLOG</span><h1>Conteúdo para quem faz acontecer.</h1></header>
         <div className="public-blog-grid">{posts.map(item => <article key={item.id}><Link to={`/blog/${item.slug}`}>{item.cover_image && <img src={item.cover_image} alt="" />}<div><small>{item.published_at ? new Date(item.published_at).toLocaleDateString('pt-BR') : ''}</small><h2>{item.title}</h2><p>{item.summary}</p><strong>Ler artigo →</strong></div></Link></article>)}</div>
       </div>
     </>
@@ -73,13 +73,13 @@ export default function Blog() {
   return (
     <article className="public-blog-post">
       <SEOHead
-        title={post!.seo_title || `${post!.title} | TEKNIX Blog`}
+        title={post!.seo_title || `${post!.title} | Tambli Blog`}
         description={post!.seo_description || post!.summary}
         image={post!.cover_image}
         ogType="article"
         jsonLd={articleJsonLd}
       />
-      <header><Link to="/blog">← Blog</Link><h1>{post!.title}</h1>{post!.summary && <p>{post!.summary}</p>}<small>{post!.author_name || 'TEKNIX'} · {post!.published_at ? new Date(post!.published_at).toLocaleDateString('pt-BR') : ''}</small></header>
+      <header><Link to="/blog">← Blog</Link><h1>{post!.title}</h1>{post!.summary && <p>{post!.summary}</p>}<small>{post!.author_name || 'Tambli'} · {post!.published_at ? new Date(post!.published_at).toLocaleDateString('pt-BR') : ''}</small></header>
       {post!.cover_image && <img className="public-blog-cover" src={post!.cover_image} alt={post!.title} />}
       <div className="public-blog-content">{(post!.blocks || []).map(block => <RenderBlock key={block.id} block={block} />)}</div>
     </article>

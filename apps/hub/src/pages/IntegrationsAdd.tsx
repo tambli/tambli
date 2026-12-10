@@ -141,10 +141,10 @@ const AVAILABLE_INTEGRATIONS: AvailableIntegration[] = [
     id: 'site_teknix',
     name: 'Loja Própria (SITE)',
     category: 'channel',
-    description: 'Experiência pública oficial da loja virtual TEKNIX (catálogo, checkout e pagamentos).',
+    description: 'Experiência pública oficial da loja virtual Tambli (catálogo, checkout e pagamentos).',
     defaultEnv: 'production',
     docUrl: 'https://teknixbrasil.com.br',
-    docLabel: 'Loja Oficial TEKNIX'
+    docLabel: 'Loja Oficial Tambli'
   },
   {
     id: 'mercadolivre',

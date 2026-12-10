@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { Megaphone, CheckCircle2, LayoutTemplate, Images, Ban } from 'lucide-react'
+import MediaLibraryModal from '../components/MediaLibraryModal'
 import './AdsList.css'
 import '../components/ui/HubDataTable/HubKpi.css'
 
@@ -91,6 +92,8 @@ export default function AdsList() {
   const [formUploading, setFormUploading] = useState(false)
   const [formSaving, setFormSaving] = useState(false)
   const [uploadingItemIndex, setUploadingItemIndex] = useState<number | null>(null)
+  const [adsMediaLibOpen, setAdsMediaLibOpen] = useState(false)
+  const [adsCarouselItemIndex, setAdsCarouselItemIndex] = useState<number | null>(null)
 
   const imgInputRef = useRef<HTMLInputElement>(null)
   const itemImgInputRef = useRef<HTMLInputElement>(null)
@@ -707,16 +710,25 @@ export default function AdsList() {
                           )}
                         </div>
                       )}
-                      <input
-                        ref={imgInputRef}
-                        type="file"
-                        accept="image/*"
-                        style={{ display: 'none' }}
-                        onChange={e => {
-                          const f = e.target.files?.[0]
-                          if (f) handleImageUpload(f, false)
-                        }}
-                      />
+                      {/* Botão da biblioteca (substitui input[type=file] oculto) */}
+                      <div
+                        style={{ marginTop: 8, cursor: 'pointer' }}
+                        onClick={() => { setAdsCarouselItemIndex(null); setAdsMediaLibOpen(true) }}
+                      >
+                        {formUploading ? (
+                          <span style={{ fontSize: 12, color: '#64748b' }}>Enviando...</span>
+                        ) : (
+                          <>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" width="28" height="28" style={{ color: '#94a3b8' }}>
+                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                              <circle cx="9" cy="9" r="2"/>
+                              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                            </svg>
+                            <span style={{ fontSize: 12, color: '#64748b', display: 'block', marginTop: 4 }}>Clique ou arraste uma imagem (PNG, JPG, WebP)</span>
+                            <small style={{ fontSize: 11, color: '#94a3b8' }}>Dica: use PNG transparente para integração perfeita sem bordas</small>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -781,18 +793,13 @@ export default function AdsList() {
                           ) : (
                             <div className="ads-item-thumb-empty">Sem foto</div>
                           )}
-                          <label className="ads-item-upload-btn">
+                          <button
+                            type="button"
+                            className="ads-item-upload-btn"
+                            onClick={() => { setAdsCarouselItemIndex(idx); setAdsMediaLibOpen(true) }}
+                          >
                             {uploadingItemIndex === idx ? 'Enviando...' : 'Foto'}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              style={{ display: 'none' }}
-                              onChange={e => {
-                                const f = e.target.files?.[0]
-                                if (f) handleImageUpload(f, true, idx)
-                              }}
-                            />
-                          </label>
+                          </button>
                         </div>
 
                         {/* Campos */}
@@ -949,6 +956,23 @@ export default function AdsList() {
           </div>
         </div>
       )}
+      {/* ── Biblioteca de Mídia — usada para todos os uploads de imagem dos anúncios ── */}
+      <MediaLibraryModal
+        isOpen={adsMediaLibOpen}
+        onClose={() => { setAdsMediaLibOpen(false); setAdsCarouselItemIndex(null) }}
+        onSelectMedia={(url) => {
+          if (adsCarouselItemIndex !== null) {
+            // Imagem de item do carrossel
+            setFormItems(prev => prev.map((item, i) => i === adsCarouselItemIndex ? { ...item, image_url: url } : item))
+          } else {
+            // Imagem principal do anúncio
+            setFormImageUrl(url)
+          }
+          setAdsMediaLibOpen(false)
+          setAdsCarouselItemIndex(null)
+        }}
+        title="Biblioteca de Mídia — Anúncios"
+      />
     </div>
   )
 }

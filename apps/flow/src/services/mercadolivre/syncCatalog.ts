@@ -1,8 +1,7 @@
- 
 import { createClient } from '@supabase/supabase-js'
 import { getValidTokenBySellerId } from './client'
 import { matchAndLinkExternalListing } from '../catalog/matcher'
-import { processSaleDeduction } from '../inventory/stockService'
+import { processSaleDeduction, processSaleCancellation } from '../inventory/stockService'
 
 function getSupabase() {
   return createClient(
@@ -63,14 +62,28 @@ export async function syncMercadoLivreAccount(
   if (!syncCatalog) {
     // Catálogo fica a cargo do productSync (ml_listings) para evitar corrida de dados
   } else try {
-    const itemsSearchRes = await fetch(`https://api.mercadolibre.com/users/${sellerId}/items/search?status=active&limit=50`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    const statuses = ['active', 'paused', 'closed']
+    const itemIdsSet = new Set<string>()
 
-    if (itemsSearchRes.ok) {
-      const searchData = await itemsSearchRes.json()
-      const itemIds: string[] = searchData.results || []
+    for (const st of statuses) {
+      try {
+        const searchRes = await fetch(`https://api.mercadolibre.com/users/${sellerId}/items/search?status=${st}&limit=50`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        if (searchRes.ok) {
+          const searchData = await searchRes.json()
+          for (const id of (searchData.results || [])) {
+            itemIdsSet.add(id)
+          }
+        }
+      } catch (err) {
+        console.warn(`[Sync ML] Erro ao buscar anúncios com status=${st}:`, err)
+      }
+    }
 
+    const itemIds: string[] = Array.from(itemIdsSet)
+
+    if (itemIds.length > 0) {
       for (let i = 0; i < itemIds.length; i += 20) {
         const batchIds = itemIds.slice(i, i + 20).join(',')
         const multiGetRes = await fetch(`https://api.mercadolibre.com/items?ids=${batchIds}`, {
@@ -88,6 +101,7 @@ export async function syncMercadoLivreAccount(
             const title = item.title
             const price = Number(item.price) || 0
             const stock = Number(item.available_quantity) || 0
+            const itemStatus = item.status ? String(item.status).toUpperCase() : 'ACTIVE'
 
             const brandAttr = item.attributes?.find((a: any) => a.id === 'BRAND')?.value_name || null
             const modelAttr = item.attributes?.find((a: any) => a.id === 'MODEL')?.value_name || null
@@ -101,6 +115,7 @@ export async function syncMercadoLivreAccount(
               title,
               price,
               stock,
+              status: itemStatus,
               sellerSku,
               gtin: gtinAttr,
               brand: brandAttr,
@@ -108,7 +123,7 @@ export async function syncMercadoLivreAccount(
               catalogProductId: item.catalog_product_id || null,
               thumbnailUrl: primaryPic,
               permalink: item.permalink,
-              marketplaceAccountId: sellerId
+              marketplaceAccountId: marketplaceAccountId || sellerId
             })
 
             // Se o produto central foi vinculado e não tem imagens, cadastra
@@ -366,6 +381,19 @@ export async function syncMercadoLivreAccount(
                 })
               } catch (stockErr: any) {
                 console.warn('[Sync ML] Stock deduction warning:', stockErr.message)
+              }
+            } else if (resolvedProductId && (ord.status === 'cancelled' || ord.status === 'invalid')) {
+              try {
+                await processSaleCancellation({
+                  productId: resolvedProductId,
+                  channel: 'mercadolivre',
+                  orderId: orderNumber,
+                  quantity: itemQty,
+                  listingExternalId: itemId || null,
+                  reason: 'Cancelamento via Reconciliação Periódica ML'
+                })
+              } catch (stockErr: any) {
+                console.warn('[Sync ML] Stock cancellation restore warning:', stockErr.message)
               }
             }
 

@@ -1,0 +1,269 @@
+/* ==========================================================================
+   TEKNIX HUB — DELETE CONFIRMATION MODAL (GLOBAL)
+   Popup centralizado na tela, padronizado com o Design System do HUB.
+   ========================================================================== */
+
+.tk-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: tkModalFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tk-modal-card {
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  animation: tkModalZoomIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Header com Ícone e Fechar */
+.tk-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.tk-modal-icon-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tk-modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+
+.tk-modal-close-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+/* Corpo e Textos */
+.tk-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.tk-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.tk-modal-text {
+  margin: 0;
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.tk-modal-highlight {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.tk-modal-description {
+  margin: 4px 0 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.5;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+/* Campo de Confirmação */
+.tk-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.tk-modal-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tk-modal-keyword {
+  font-family: var(--tk-font-mono, monospace);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  padding: 2px 7px;
+  border-radius: 5px;
+  letter-spacing: 0.05em;
+}
+
+.tk-modal-input {
+  width: 100%;
+  height: 44px;
+  background-color: #f4f4f4 !important;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--tk-font-mono, monospace);
+  color: #111111;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-sizing: border-box;
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+.tk-modal-input::placeholder {
+  font-family: var(--tk-font-family, -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 500;
+  color: #94a3b8;
+  letter-spacing: normal;
+  text-transform: uppercase;
+}
+
+.tk-modal-input:focus {
+  border-color: #dc2626;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+/* Botões de Ação */
+.tk-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.tk-modal-btn {
+  flex: 1;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.tk-modal-btn-cancel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.tk-modal-btn-cancel:hover {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.tk-modal-btn-confirm {
+  background: #dc2626;
+  border: 1px solid transparent;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.2);
+}
+
+.tk-modal-btn-confirm:hover {
+  background: #b91c1c;
+}
+
+.tk-modal-btn-confirm:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Animações */
+@keyframes tkModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tkModalZoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Responsividade Mobile */
+@media (max-width: 480px) {
+  .tk-modal-overlay {
+    padding: 12px;
+  }
+  .tk-modal-card {
+    padding: 20px;
+    border-radius: 16px;
+  }
+  .tk-modal-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tk-modal-btn {
+    width: 100%;
+    height: 44px;
+  }
+}

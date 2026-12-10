@@ -197,8 +197,8 @@ export default function StorefrontProductCard({ product: p, to, instance="catalo
   const TitleTag = (cardSchema.title_tag && /^(h[1-6]|p|span|div)$/.test(cardSchema.title_tag) ? cardSchema.title_tag : 'h3') as any
   const starSymbol = cardSchema.star_style === 'outline' ? '☆' : '★'
 
-  // Selo Full no topo esquerdo (1:1 com referência visual)
-  const showFullTop = p.topBadge === 'Full' || (!p.topBadge && ((p.id || '').charCodeAt(0) % 2 === 0))
+  // Selo oficial Tambli Full no topo esquerdo do card.
+  const showFullBadge = p.topBadge === 'Full' || (!p.topBadge && ((p.id || '').charCodeAt(0) % 2 === 0))
 
   // Condição de parcelamento realista 1:1 Mercado Livre
   const numInstallments = pricing?.commerce?.installments || (pixPrice > 500 ? 10 : pixPrice > 150 ? 7 : 1)
@@ -207,16 +207,9 @@ export default function StorefrontProductCard({ product: p, to, instance="catalo
 
   const cardInner = (
     <>
-      {/* Selo Full azul no canto superior esquerdo (1:1 referência do usuário) */}
-      {showFullTop && (
-        <div className="ml-card-top-badge" aria-label="Entrega Full">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-            <path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h10A1.5 1.5 0 0 1 15 5.5V8h3.2a2 2 0 0 1 1.6.8l2.2 3A2 2 0 0 1 22.4 13v4.5A1.5 1.5 0 0 1 20.9 19H20a3 3 0 0 1-5.8 0H9.8a3 3 0 0 1-5.8 0H3.5A1.5 1.5 0 0 1 2 17.5v-12Z"/>
-            <path d="M15 10h3.1l1.8 2.4H15V10Z" fill="#fff"/>
-            <circle cx="6.9" cy="18" r="1.25" fill="#fff"/><circle cx="17.1" cy="18" r="1.25" fill="#fff"/>
-          </svg>
-          <span>Full</span>
-        </div>
+      {/* Selo oficial Tambli Full no canto superior esquerdo. */}
+      {showFullBadge && (
+        <img className="tambli-free-shipping-badge" src="/selo-full-tambli.svg" alt="Entrega Full" />
       )}
 
       {/* Botão de Coração (Favoritos no canto superior direito do card) */}
@@ -235,9 +228,7 @@ export default function StorefrontProductCard({ product: p, to, instance="catalo
           title={fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
           aria-label={fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
         >
-          <svg viewBox="0 0 24 24" fill={fav ? 'var(--site-favorite-active, #3483fa)' : 'rgba(255, 255, 255, 0.85)'} stroke={fav ? 'var(--site-favorite-active, #3483fa)' : '#6b7280'} strokeWidth="1.8" width="18" height="18">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
+          <img className="cb-card-fav-icon" src={fav ? '/icone-coracao-cardsf-ativo-tambli.svg' : '/icone-coracao-cardsf-tambli.svg'} alt="" aria-hidden="true" />
         </Editable>
       )}
 

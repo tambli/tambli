@@ -1,1 +1,1 @@
-export { restoreMobileViewport, setupMobileViewportGuard } from '@teknix/core'
+export { restoreMobileViewport, setupMobileViewportGuard } from '@tambli/core'

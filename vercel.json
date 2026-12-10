@@ -9,7 +9,7 @@
       "src": "package.json",
       "use": "@vercel/static-build",
       "config": {
-        "buildCommand": "pnpm --filter @teknix/site build",
+        "buildCommand": "pnpm --filter @tambli/site build",
         "outputDirectory": "apps/site/dist"
       }
     }

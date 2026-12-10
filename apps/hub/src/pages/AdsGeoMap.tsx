@@ -207,10 +207,10 @@ export default function AdsGeoMap({ events, totalAdClicks, totalAdViews, onFilte
     if (isHovered) {
       return '#65a30d' // tom mais vibrante no hover
     }
-    if (ratio > 0.75) return '#4d7c0f'
+    if (ratio > 0.75) return '#1E40AF'
     if (ratio > 0.45) return '#83b700'
-    if (ratio > 0.2) return '#a3e635'
-    return '#d9f99d'
+    if (ratio > 0.2) return '#3B82F6'
+    return '#BFDBFE'
   }
 
   function getCountryColor(country: WorldCountryPath, isHovered: boolean) {
@@ -301,7 +301,7 @@ export default function AdsGeoMap({ events, totalAdClicks, totalAdViews, onFilte
         <div className="ads-geomap-notice">
           <BarChart3 size={15} />
           <span>
-            <strong>Projeção de Tráfego Nacional TEKNIX ativa:</strong> O volume total ({totalAdClicks} cliques e {totalAdViews} impressões) está projetado com base na densidade de vendas por estado.
+            <strong>Projeção de Tráfego Nacional Tambli ativa:</strong> O volume total ({totalAdClicks} cliques e {totalAdViews} impressões) está projetado com base na densidade de vendas por estado.
           </span>
         </div>
       )}

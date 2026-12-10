@@ -28,7 +28,7 @@ function getWhatsAppUrl(phone: string, productName: string) {
   const cleanNumber = phone.replace(/\D/g, '')
   const fullNumber = cleanNumber.startsWith('55') ? cleanNumber : `55${cleanNumber}`
   const text = encodeURIComponent(
-    `Olá! Boas notícias: o produto "${productName}" que você solicitou aviso já está disponível em nosso site Teknix! Confira em https://teknixbrasil.com.br`
+    `Olá! Boas notícias: o produto "${productName}" que você solicitou aviso já está disponível em nosso site Tambli! Confira em https://tambli.com.br`
   )
   return `https://wa.me/${fullNumber}?text=${text}`
 }
@@ -62,7 +62,7 @@ export default function StockNotificationsList() {
       if (error) {
         if (error.code === 'PGRST205' || error.message?.includes('not find the table')) {
           setTableMissing(true)
-          const localStored = localStorage.getItem('teknix_stock_notifications')
+          const localStored = localStorage.getItem('tambli_stock_notifications') || localStorage.getItem('teknix_stock_notifications')
           if (localStored) {
             try { setNotifications(JSON.parse(localStored)) } catch { setNotifications([]) }
           }
@@ -81,10 +81,12 @@ export default function StockNotificationsList() {
       if (!tableMissing) {
         await supabase.from('stock_notifications').update({ notified: nextStatus }).eq('id', item.id)
       } else {
-        const localStored = localStorage.getItem('teknix_stock_notifications')
+        const localStored = localStorage.getItem('tambli_stock_notifications') || localStorage.getItem('teknix_stock_notifications')
         if (localStored) {
           const list: StockNotificationItem[] = JSON.parse(localStored)
-          localStorage.setItem('teknix_stock_notifications', JSON.stringify(list.map(n => n.id === item.id ? { ...n, notified: nextStatus } : n)))
+          const payload = JSON.stringify(list.map(n => n.id === item.id ? { ...n, notified: nextStatus } : n))
+          localStorage.setItem('tambli_stock_notifications', payload)
+          localStorage.setItem('teknix_stock_notifications', payload)
         }
       }
     } catch { console.error('Erro ao atualizar notificação') }
@@ -96,10 +98,12 @@ export default function StockNotificationsList() {
       if (!tableMissing) {
         await supabase.from('stock_notifications').delete().in('id', ids)
       } else {
-        const localStored = localStorage.getItem('teknix_stock_notifications')
+        const localStored = localStorage.getItem('tambli_stock_notifications') || localStorage.getItem('teknix_stock_notifications')
         if (localStored) {
           const list: StockNotificationItem[] = JSON.parse(localStored)
-          localStorage.setItem('teknix_stock_notifications', JSON.stringify(list.filter(n => !ids.includes(n.id))))
+          const payload = JSON.stringify(list.filter(n => !ids.includes(n.id)))
+          localStorage.setItem('tambli_stock_notifications', payload)
+          localStorage.setItem('teknix_stock_notifications', payload)
         }
       }
     } catch { console.error('Erro ao excluir notificações') }

@@ -200,9 +200,15 @@ export default function DashboardPage() {
 
       {/* CARD DESTAQUE VENDAS DE HOJE (MONITOR AO VIVO) */}
       {/* CARD DESTAQUE VENDAS DE HOJE (MONITOR AO VIVO) */}
-      <div className="bg-[#B5F500] rounded-2xl py-5 sm:py-6 px-6 sm:px-8 lg:px-10 shadow-sm border border-[#a2e000] text-[#111] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div
+        className="rounded-[14px] py-5 px-6 md:py-6 md:px-7 text-white flex flex-col md:flex-row md:items-center justify-between gap-4"
+        style={{
+          background: 'linear-gradient(118deg, #1d5eff 0%, #0d47c9 58%, #083aaf 100%)',
+          border: '1px solid rgba(29, 94, 255, 0.72)',
+        }}
+      >
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-black/10 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-white/16 flex items-center justify-center shrink-0">
             <span className="relative flex h-3.5 w-3.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#e74c3c] opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#e74c3c]"></span>
@@ -210,25 +216,25 @@ export default function DashboardPage() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#333]">Vendas de Hoje</span>
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-black/10 text-[#222] tracking-wider uppercase">
+              <span className="text-xs font-semibold uppercase tracking-wider text-white">Vendas de Hoje</span>
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-white/15 text-white tracking-wider uppercase">
                 Ao Vivo
               </span>
             </div>
-            <div className="text-[24px] sm:text-[30px] font-semibold tracking-tight text-[#111] mt-0.5 font-sans flex items-baseline gap-1">
+            <div className="text-[24px] sm:text-[30px] font-semibold tracking-tight text-white mt-0.5 font-sans flex items-baseline gap-1">
               <span className="text-[18px] font-medium">R$</span>
               {(stats?.todayRevenue ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <p className="text-[11px] font-normal text-[#444]">
+            <p className="text-[11px] font-normal text-white/80">
               Hoje, {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} • Atualizado
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:block text-right pr-3 border-r border-black/10">
-              <span className="text-[10px] font-medium uppercase text-[#444] block">Vendas Brutas</span>
-            <span className="text-[15px] font-semibold text-[#111] font-mono">
+          <div className="hidden sm:block text-right pr-3 border-r border-white/25">
+              <span className="text-[10px] font-medium uppercase text-white/80 block">Vendas Brutas</span>
+            <span className="text-[15px] font-semibold text-white font-mono">
               R$ {(stats?.totalRevenue ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
@@ -275,7 +281,7 @@ export default function DashboardPage() {
                 )}
                 <p className="text-sm text-[#999] mt-3">{current.subtitle}</p>
               </div>
-              <button onClick={() => setHidden(!hidden)} className="w-10 h-10 rounded-full flex items-center justify-center text-[#111] hover:bg-[#EEFFB3]/60 transition-colors shrink-0">
+              <button onClick={() => setHidden(!hidden)} className="w-10 h-10 rounded-full flex items-center justify-center text-[#111] hover:bg-[#EFF6FF]/60 transition-colors shrink-0">
                 {hidden ? <EyeOff className="w-5 h-5" strokeWidth={1.5} /> : <Eye className="w-5 h-5" strokeWidth={1.5} />}
               </button>
             </div>

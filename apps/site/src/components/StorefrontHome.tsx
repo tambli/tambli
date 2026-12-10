@@ -10,7 +10,6 @@ import CartTray from './CartTray'
 import CompareTray from './CompareTray'
 import { Ads } from './Ads'
 import StorefrontProductCard, { type CbProductItem } from './StorefrontProductCard'
-import { OfferCountdown } from './ProductSignals'
 import { getProducts } from '../services/products'
 import { fetchPublishedCategories } from '../services/categories'
 import type { CentralCategory } from '../../../../packages/core/src/categoryRules'
@@ -31,65 +30,65 @@ interface MosaicoCategory {
 }
 
 const DEFAULT_MOSAIC_CONTENT = {
-  title: 'Categorias em Destaque',
-  subtitle: 'Navegue pelas principais linhas e encontre a ferramenta certa para sua necessidade.',
+  title: 'Explore do seu jeito',
+  subtitle: 'Categorias para começar uma nova descoberta.',
   show_section_title: false,
   show_arrows: true,
   card_shape: 'rounded',
   card_size: 90,
   items: [
     {
-      name: 'Macaco',
-      link: '/produtos?q=macaco+hidraulico',
+      name: 'Tecnologia',
+      link: '/produtos?q=tecnologia',
       bgType: 'normal',
       iconUrl: '/images/referencias/macaco-hidraulico.webp',
       is_cutout: true
     },
     {
-      name: 'Morsa',
-      link: '/produtos?q=morsa',
+      name: 'Casa',
+      link: '/produtos?q=casa',
       bgType: 'normal',
       iconUrl: '/images/referencias/morsa-de-bancada.webp',
       is_cutout: true
     },
     {
-      name: 'Pintura',
-      link: '/produtos?q=pistola+de+pintura',
+      name: 'Ferramentas',
+      link: '/produtos?q=ferramentas',
       bgType: 'normal',
       iconUrl: '/images/referencias/pistola-de-pintura.webp',
       is_cutout: true
     },
     {
-      name: 'Lavagem',
-      link: '/produtos?q=pistola+de+lavagem',
+      name: 'Beleza',
+      link: '/produtos?q=beleza',
       bgType: 'normal',
       iconUrl: '/images/referencias/pistola-de-lavagem.webp',
       is_cutout: true
     },
     {
-      name: 'Parafusadeira',
-      link: '/produtos?q=parafusadeira',
+      name: 'Moda',
+      link: '/produtos?q=moda',
       bgType: 'normal',
       iconUrl: '/images/referencias/parafusadeira.webp',
       is_cutout: true
     },
     {
-      name: 'Lixadeira',
-      link: '/produtos?q=lixadeira',
+      name: 'Automotivo',
+      link: '/produtos?q=automotivo',
       bgType: 'normal',
       iconUrl: '/images/referencias/lixadeira.webp',
       is_cutout: true
     },
     {
-      name: 'Macaco',
-      link: '/produtos?q=macaco+hidraulico',
+      name: 'Esporte',
+      link: '/produtos?q=esporte',
       bgType: 'normal',
       iconUrl: '/images/referencias/macaco-hidraulico.webp',
       is_cutout: true
     },
     {
-      name: 'Parafusadeira',
-      link: '/produtos?q=parafusadeira',
+      name: 'Ver mais',
+      link: '/produtos',
       bgType: 'normal',
       iconUrl: '/images/referencias/parafusadeira.webp',
       is_cutout: true
@@ -97,75 +96,63 @@ const DEFAULT_MOSAIC_CONTENT = {
   ]
 }
 
-const DEFAULT_FLASH_SALE_CONTENT = {
-  title: 'Ofertas Relâmpago',
-  subtitle: '',
-  show_bolt: true,
-  bolt_color: '#dc2626',
-  bolt_size: 22,
-  show_timer: true,
-  timer_label: 'As ofertas se encerram em:',
-  countdown_title: 'OFERTA RELÂMPAGO',
-  end_date: '',
-  product_source: 'auto',
-  manual_skus: '',
-  limit: 8,
-  show_stars: true,
-  show_old_price: true,
-  show_discount_badge: true,
-  show_pix: true,
-  pix_text: 'à vista no Pix com desconto',
-  show_arrow: true
-}
-
 export default function StorefrontHome() {
   // State das vitrines oficiais
   const [toastMessage] = useState<string | null>(null)
   const [whatsappSettings, setWhatsappSettings] = useState<WhatsappSettings | null>(null)
   const [rawProducts, setRawProducts] = useState<Product[]>([])
-  const [catalogProducts, setCatalogProducts] = useState<CbProductItem[]>([])
-
   const [featuredProductsList, setFeaturedProductsList] = useState<CbProductItem[]>([])
   const [recommendedProductsList, setRecommendedProductsList] = useState<CbProductItem[]>([])
 
   useEffect(() => {
     let cancelled = false
-    getProducts({ limit: 60 }).then(products => {
-      if (cancelled) return
-      const published = products.filter(p => p.store_meta?.published !== false)
-      setRawProducts(published)
-      
-      const allMapped = published.map(storefrontCard)
-      setCatalogProducts(allMapped)
 
-      // Produtos em Destaque (is_featured)
-      const featured = published.filter(p => p.featured)
-      if (featured.length > 0) {
-        setFeaturedProductsList(featured.map(storefrontCard))
-      } else {
-        setFeaturedProductsList(allMapped.slice(0, 6)) // Fallback
-      }
+    const load = () => {
+      getProducts({ limit: 60 }).then(products => {
+        if (cancelled) return
+        const published = products.filter(p => p.store_meta?.published !== false && (p as any).is_site_published !== false)
+        setRawProducts(published)
+        
+        const allMapped = published.map(storefrontCard)
+        // Produtos oficiais para "Descobertas para você": exibe produtos reais publicados (destaques primeiro, seguidos de todos os cadastrados)
+        const featured = published.filter(p => p.featured)
+        const nonFeatured = published.filter(p => !p.featured)
+        const combined = [...featured, ...nonFeatured]
+        setFeaturedProductsList(combined.length > 0 ? combined.map(storefrontCard) : allMapped.slice(0, 8))
 
-      // Produtos Recomendados
-      const lastCategory = typeof window !== 'undefined' ? localStorage.getItem('teknix_last_category') : null
-      let recommended: any[] = []
-      if (lastCategory) {
-        recommended = published.filter(p => {
-          const cat = String(p.category || p.category_id || '').toLowerCase()
-          return cat.includes(lastCategory.toLowerCase())
-        })
-      }
-      
-      // Fallback para recomendados se não houver da categoria ou não tiver histórico
-      if (recommended.length === 0) {
-        // Pega produtos que não estão em destaque nem flash sale
-        const others = published.filter(p => !p.featured && !p.flash_sale)
-        recommended = others.length > 0 ? others : published
-      }
-      
-      setRecommendedProductsList(recommended.slice(0, 6).map(storefrontCard))
-    })
-    return () => { cancelled = true }
+        // Produtos Recomendados
+        const lastCategory = typeof window !== 'undefined' ? localStorage.getItem('teknix_last_category') : null
+        let recommended: any[] = []
+        if (lastCategory) {
+          recommended = published.filter(p => {
+            const cat = String(p.category || p.category_id || '').toLowerCase()
+            return cat.includes(lastCategory.toLowerCase())
+          })
+        }
+        
+        // Fallback para recomendados se não houver da categoria ou não tiver histórico
+        if (recommended.length === 0) {
+          const others = published.filter(p => !p.featured && !p.flash_sale)
+          recommended = others.length > 0 ? others : published
+        }
+        
+        setRecommendedProductsList(recommended.slice(0, 6).map(storefrontCard))
+      })
+    }
+
+    load()
+
+    // Ouve notificações de sincronização de catálogo e foco da janela
+    window.addEventListener('focus', load)
+    window.addEventListener('tambli:catalog-synced', load)
+    const interval = setInterval(load, 3000)
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('focus', load)
+      window.removeEventListener('tambli:catalog-synced', load)
+      clearInterval(interval)
+    }
   }, [])
 
   useEffect(() => {
@@ -177,38 +164,7 @@ export default function StorefrontHome() {
     })
     return () => { cancelled = true }
   }, [])
-  const flashSaleTrackRef = useRef<HTMLDivElement>(null)
   const mosaicoTrackRef = useRef<HTMLDivElement>(null)
-
-  // Cronômetro dinâmico para Ofertas Relâmpago ⚡ (1:1 com referência Casas Bahia)
-  const [timeLeft, setTimeLeft] = useState({ hours: 22, minutes: 2, seconds: 50 })
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 }
-        if (prev.minutes > 0) return { ...prev, minutes: prev.minutes - 1, seconds: 59 }
-        if (prev.hours > 0) return { hours: prev.hours - 1, minutes: 59, seconds: 59 }
-        return prev
-      })
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  // Configurações administráveis das Ofertas Relâmpago ⚡ (HUB Page Builder)
-  const flashSaleEdit = useWidgetEdit('home-flash-sale')
-  const fsc = flashSaleEdit?.content || {}
-  const fss = (flashSaleEdit?.style || {}) as Record<string, any>
-
-  const countdownSeconds = useMemo(() => {
-    if (fsc.end_date) {
-      const endMs = new Date(fsc.end_date as string).getTime()
-      const nowMs = Date.now()
-      const diffSec = Math.floor((endMs - nowMs) / 1000)
-      if (diffSec > 0) return diffSec
-    }
-    return timeLeft.hours * 3600 + timeLeft.minutes * 60 + timeLeft.seconds
-  }, [fsc.end_date, timeLeft])
 
   const scrollMosaico = (dir: 1 | -1) => {
     if (mosaicoTrackRef.current) {
@@ -278,11 +234,10 @@ export default function StorefrontHome() {
         cardBg: item.cardBg
       }))
 
-    // Injeta as categorias cadastradas no banco no início do mosaico, evitando duplicação por nome
-    const dbNames = new Set(dbMosaicItems.map(d => d.name.toLowerCase()))
+    // Mantém a porta de entrada ampla do marketplace; categorias publicadas complementam o trilho.
     const mergedList = [
-      ...dbMosaicItems,
-      ...cleaned.filter(item => !dbNames.has(item.name.toLowerCase()))
+      ...cleaned,
+      ...dbMosaicItems.filter(item => !cleaned.some(defaultItem => defaultItem.name.toLowerCase() === item.name.toLowerCase()))
     ]
 
     let list = mergedList.length > 0 ? mergedList : (DEFAULT_MOSAIC_CONTENT.items as unknown as MosaicoCategory[])
@@ -296,63 +251,6 @@ export default function StorefrontHome() {
 
     return list
   }, [rawMosaicItems, dbCategories])
-
-  const money = (val: number) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-
-  // ── 1. PRODUTOS DAS OFERTAS RELÂMPAGO (SOMENTE DADOS REAIS DO SUPABASE — ZERO MOCK) ──
-  const flashSaleItems = useMemo(() => {
-    let targetList: any[] = []
-    const source = (fsc.product_source as string) || 'auto'
-
-    if (source === 'manual' && fsc.manual_skus) {
-      const skus = String(fsc.manual_skus).split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
-      targetList = rawProducts.filter(p => skus.includes(String(p.sku || '').toLowerCase()) || skus.includes(String(p.id || '').toLowerCase()))
-    } else if (source === 'catalog') {
-      targetList = rawProducts
-    } else {
-      // 'auto' (produtos reais marcados no Hub, ou fallback)
-      const flashSaleMarked = rawProducts.filter(p => p.flash_sale)
-      if (flashSaleMarked.length > 0) {
-        targetList = flashSaleMarked
-      } else {
-        const offerProducts = rawProducts.filter(p => {
-          const hasOfferFlag = Boolean(p.commerce?.offerEnabled)
-          const hasPromo = Boolean(p.promo_price && Number(p.promo_price) < Number(p.price))
-          const hasBadgeOffer = p.commerce?.badge === 'daily' || p.commerce?.badge === 'special'
-          return hasOfferFlag || hasPromo || hasBadgeOffer
-        })
-        targetList = offerProducts.length > 0 ? offerProducts : rawProducts
-      }
-    }
-
-    if (targetList.length === 0) {
-      return []
-    }
-
-    const maxItems = Number(fsc.limit) || 8
-
-    return targetList.slice(0, maxItems).map(p => {
-      const base = Number(p.price) || 0
-      const rawPromo = Number(p.promo_price) || 0
-      const promo = rawPromo > 0 && rawPromo < base ? rawPromo : base
-      const hasDiscount = promo < base && base > 0
-      const discountPct = hasDiscount ? Math.round(((base - promo) / base) * 100) : null
-
-      return {
-        id: p.id,
-        sku: p.sku,
-        to: `/${encodeURIComponent(p.slug || p.store_meta?.slug || p.sku || p.id)}`,
-        title: p.name,
-        img: p.image_url || p.images?.[0] || '',
-        oldPrice: hasDiscount ? money(base) : null,
-        discount: discountPct ? `Baixou ${discountPct}%` : 'Destaque',
-        price: money(promo || base),
-        ratingCount: p.store_meta?.reviews_count ? `(${p.store_meta.reviews_count})` : null,
-        pixInfo: (fsc.pix_text as string) || 'à vista no Pix com desconto'
-      }
-    })
-  }, [rawProducts, fsc.product_source, fsc.manual_skus, fsc.limit, fsc.pix_text])
-
 
   // Vitrines usam apenas produtos reais do catálogo — sem fallback hardcoded
 
@@ -372,7 +270,7 @@ export default function StorefrontHome() {
         widgetType="storefrontShelf"
         editorKind="container"
         globalKey="component:product-shelf"
-        className="ui container fluid cb-shelf-section"
+        className={`ui container fluid cb-shelf-section${widgetKey === 'recommended' ? ' cb-shelf-section--recommended' : ''}`}
         content={{ title, limit: products.length, columns: 4 }}
       >
         <div className="ui container">
@@ -417,7 +315,7 @@ export default function StorefrontHome() {
       <TeknixHeader />
       <Ads position="global-header" />
 
-      {/* ── 2. BANNER PRINCIPAL ── */}
+      {/* ── 2. BANNER PRINCIPAL: usa o encaixe nativo da campanha ── */}
       <Ads position="home-hero" />
 
       {/* ── 3. CARROSSEL DE MOSAICOS / CATEGORIAS ── */}
@@ -547,147 +445,11 @@ export default function StorefrontHome() {
         </div>
       </Editable>
 
-      {/* Faixa compacta administrável: imagem única ou carrossel. */}
-      <Ads position="home-promo-strip" />
+      {/* ── 4. VITRINE OFICIAL: DESCOBERTAS PARA VOCÊ (LAYOUT OFICIAL DO SITE) ── */}
+      {featuredProductsList.length > 0 && renderCbVerticalShelf('featured', 'Descobertas para você', featuredProductsList)}
 
-      {/* ── 5. OFERTAS RELÂMPAGO ⚡ (SOMENTE SE HOUVER PRODUTOS REAIS CADASTRADOS) ── */}
-      {flashSaleItems.length > 0 && (
-        <Editable
-          as="div"
-          widgetId="home-flash-sale"
-          label="Ofertas Relâmpago (com Cronômetro)"
-          widgetType="flashSaleSection"
-          className="ui container fluid flash-sale-section"
-          id="ofertas-relampago"
-          content={DEFAULT_FLASH_SALE_CONTENT}
-          style={fss.background_color ? { backgroundColor: fss.background_color } : undefined}
-        >
-          <div className="ui container">
-            <div className="flash-sale-header">
-              <div className="flash-sale-title-group">
-                <h2 className="flash-sale-title" style={fss.title_color ? { color: fss.title_color } : undefined}>
-                  {String(fsc.title || 'Ofertas Relâmpago')}
-                </h2>
-                {fsc.show_bolt !== false && (
-                  <svg
-                    viewBox="0 0 24 24"
-                    width={Number(fsc.bolt_size || 22)}
-                    height={Number(fsc.bolt_size || 22)}
-                    fill={fss.bolt_color || fsc.bolt_color || '#dc2626'}
-                    className="flash-sale-bolt"
-                  >
-                    <path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z" />
-                  </svg>
-                )}
-              </div>
-
-              {fsc.show_timer !== false && (
-                <div className="flash-sale-timer-wrap">
-                  <span className="flash-sale-timer-label" style={fss.timer_label_color ? { color: fss.timer_label_color } : undefined}>
-                    {String(fsc.timer_label || 'As ofertas se encerram em:')}
-                  </span>
-                  <OfferCountdown
-                    seconds={countdownSeconds}
-                    badgeTitle={String(fsc.countdown_title || 'OFERTA RELÂMPAGO')}
-                    badgeBg={fss.countdown_badge_bg}
-                    badgeColor={fss.countdown_badge_color}
-                    boxBg={fss.countdown_box_bg}
-                    boxColor={fss.countdown_box_color}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Carrossel Horizontal Compacto de Produtos em Oferta */}
-            <div className="flash-sale-cards-track-wrap">
-              <div className="flash-sale-cards-track" ref={flashSaleTrackRef}>
-                {flashSaleItems.map((p) => (
-                  <Link
-                    key={p.id}
-                    to={p.to || `/${encodeURIComponent((p as any).sku || (p as any).slug || p.id)}`}
-                    className="flash-sale-card-item"
-                    style={{
-                      textDecoration: 'none',
-                      color: 'inherit',
-                      ...(fss.card_bg ? { background: fss.card_bg } : {}),
-                      ...(fss.card_border ? { borderColor: fss.card_border } : {})
-                    }}
-                  >
-                    <div className="flash-sale-card-img-box">
-                      <img src={p.img} alt={p.title} loading="lazy" />
-                    </div>
-                    <div className="flash-sale-card-info">
-                      <h3 className="flash-sale-card-title" style={fss.card_title_color ? { color: fss.card_title_color } : undefined}>
-                        {p.title}
-                      </h3>
-                      {fsc.show_stars !== false && p.ratingCount && (
-                        <div className="cb-stars-row">
-                          <span className="cb-star" style={fss.stars_color ? { color: fss.stars_color } : undefined}>★</span>
-                          <span className="cb-star" style={fss.stars_color ? { color: fss.stars_color } : undefined}>★</span>
-                          <span className="cb-star" style={fss.stars_color ? { color: fss.stars_color } : undefined}>★</span>
-                          <span className="cb-star" style={fss.stars_color ? { color: fss.stars_color } : undefined}>★</span>
-                          <span className="cb-star" style={fss.stars_color ? { color: fss.stars_color } : undefined}>★</span>
-                          <span className="cb-reviews-count">{p.ratingCount}</span>
-                        </div>
-                      )}
-                      <div className="flash-sale-card-price-row">
-                        {fsc.show_old_price !== false && p.oldPrice && (
-                          <span className="flash-sale-old-price" style={fss.old_price_color ? { color: fss.old_price_color } : undefined}>
-                            {p.oldPrice}
-                          </span>
-                        )}
-                        {fsc.show_discount_badge !== false && p.discount && (
-                          <span
-                            className="flash-sale-discount-badge"
-                            style={{
-                              ...(fss.discount_badge_bg ? { background: fss.discount_badge_bg } : {}),
-                              ...(fss.discount_badge_color ? { color: fss.discount_badge_color } : {})
-                            }}
-                          >
-                            {p.discount}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flash-sale-main-price" style={fss.price_color ? { color: fss.price_color } : undefined}>
-                        {p.price}
-                      </div>
-                      {fsc.show_pix !== false && Boolean(p.pixInfo || fsc.pix_text) && (
-                        <div className="flash-sale-pix-info" style={fss.pix_color ? { color: fss.pix_color } : undefined}>
-                          {String(fsc.pix_text || p.pixInfo)}
-                        </div>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-              {fsc.show_arrow !== false && (
-                <button
-                  className="flash-sale-next-arrow"
-                  aria-label="Próximas ofertas"
-                  style={{
-                    ...(fss.arrow_bg ? { background: fss.arrow_bg } : {}),
-                    ...(fss.arrow_border ? { borderColor: fss.arrow_border } : {})
-                  }}
-                  onClick={() => {
-                    const track = flashSaleTrackRef.current
-                    if (track) track.scrollTo({ left: track.scrollLeft + track.clientWidth >= track.scrollWidth - 2 ? 0 : track.scrollLeft + track.clientWidth, behavior: 'smooth' })
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke={fss.arrow_color || '#0033c6'} strokeWidth="2.5">
-                    <path d="M9 18l6-6-6-6" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          </div>
-        </Editable>
-      )}
-
-      {/* ── 6. VITRINE 1: PRODUTOS EM DESTAQUE ── */}
-      {featuredProductsList.length > 0 && renderCbVerticalShelf('featured', 'Produtos em Destaque', featuredProductsList)}
-
-      {/* ── 7. VITRINE 2: PRODUTOS RECOMENDADOS ── */}
-      {recommendedProductsList.length > 0 && renderCbVerticalShelf('recommended', 'Recomendados para Você', recommendedProductsList)}
+      {/* ── 5. CONTINUIDADE DA DESCOBERTA ── */}
+      {recommendedProductsList.length > 0 && renderCbVerticalShelf('recommended', 'Achamos que você vai gostar', recommendedProductsList)}
 
       {/* ── 14. RODAPÉ OFICIAL CASAS BAHIA COMPLETO ── */}
       <Ads position="global-footer" />

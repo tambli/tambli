@@ -1,4 +1,4 @@
-# TEKNIX — Robots.txt
+# Tambli — Robots.txt
 # https://www.teknixbrasil.com.br
 
 # Permite todos os rastreadores para o conteúdo público oficial

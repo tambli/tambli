@@ -56,6 +56,135 @@
   overflow-x: hidden;
 }
 
+/* ==========================================================================
+   TAMBLI MARKETPLACE HOME — descoberta antes da campanha
+   ========================================================================== */
+.hagor-home-root {
+  --tambli-blue: #1848d8;
+  --tambli-blue-deep: #1034b5;
+  --tambli-ink: #101828;
+  --tambli-muted: #667085;
+  --tambli-wash: #f5f8ff;
+  --tambli-lime: #b5f500;
+  background: linear-gradient(180deg, #1748d8 0, #1748d8 40px, #4e83ec 120px, #c8dcff 260px, #e9f1ff 420px, #f7faff 540px, #fcfdff 640px) no-repeat, #fcfdff !important;
+  background-size: 100% 640px, auto;
+}
+
+.tambli-discovery-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: calc(100% - 48px);
+  max-width: 1352px;
+  margin: 24px auto 0;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 84% 18%, rgba(78, 146, 255, .22), transparent 39%), linear-gradient(118deg, #fff 0%, #f6f9ff 57%, #e2edff 100%);
+  border: 1px solid #dce7fa;
+}
+
+.tambli-discovery-hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 32rem;
+  height: 32rem;
+  right: -13rem;
+  bottom: -21rem;
+  border-radius: 50%;
+  background: rgba(181, 245, 0, .38);
+  filter: blur(2px);
+}
+
+.tambli-discovery-hero-inner {
+  min-height: 17.5rem;
+  display: block;
+  padding: 0 !important;
+}
+
+.tambli-discovery-hero-art {
+  width: 100%;
+  height: 17.5rem;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.tambli-discovery-eyebrow,
+.tambli-section-heading p {
+  margin: 0 0 .55rem;
+  color: var(--tambli-blue);
+  font-size: .75rem;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.tambli-discovery-hero h1 {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--tambli-ink);
+  font-size: clamp(2.25rem, 4.5vw, 4.4rem);
+  line-height: .98;
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+
+.tambli-discovery-hero p:not(.tambli-discovery-eyebrow) {
+  max-width: 34rem;
+  margin: 1.05rem 0 1.55rem;
+  color: #475467;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.tambli-discovery-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  border-radius: .7rem;
+  padding: .85rem 1.15rem;
+  background: var(--tambli-blue);
+  box-shadow: 0 8px 20px rgba(24, 72, 216, .18);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+
+.tambli-discovery-cta:hover { background: var(--tambli-blue-deep); box-shadow: 0 12px 28px rgba(24, 72, 216, .24); transform: translateY(-2px); }
+.tambli-discovery-cta:focus-visible, .tambli-store-card:focus-visible, .tambli-offer-card:focus-visible { outline: 3px solid var(--tambli-lime); outline-offset: 3px; }
+
+.dsvia-mosaic-section { padding-top: 2rem; padding-bottom: 1.25rem; }
+.dsvia-mosaic-card { background: #f0f4ff !important; border: 1px solid #dce6fb; }
+.dsvia-mosaic-item:hover .dsvia-mosaic-card { border-color: #9fb7ef; box-shadow: 0 9px 20px rgba(24,72,216,.12); }
+.dsvia-mosaic-label { color: #344054; font-weight: 650; }
+
+.tambli-store-discovery,
+.tambli-offer-preview { padding-top: 2.25rem !important; padding-bottom: 2.25rem !important; }
+
+.tambli-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+.tambli-section-heading h2 { margin: 0; color: var(--tambli-ink); font-size: clamp(1.5rem, 2.5vw, 2rem); line-height: 1.1; letter-spacing: -.04em; }
+.tambli-section-heading > a { flex: 0 0 auto; color: var(--tambli-blue); font-weight: 700; font-size: .92rem; text-decoration: none; }
+.tambli-section-heading > a:hover { text-decoration: underline; }
+
+.tambli-store-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.tambli-store-card { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 6.5rem; padding: .85rem; color: var(--tambli-ink); text-decoration: none; background: #fff; border: 1px solid #e6ebf5; border-radius: .9rem; box-shadow: 0 3px 12px rgba(16, 24, 40, .035); transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.tambli-store-card:hover { transform: translateY(-3px); border-color: #b9caf2; box-shadow: 0 12px 24px rgba(24,72,216,.1); }
+.tambli-store-mark { width: 3rem; height: 3rem; display: grid; place-items: center; overflow: hidden; border-radius: .75rem; background: var(--tambli-wash); color: var(--tambli-blue); font-weight: 800; font-size: 1.15rem; }
+.tambli-store-mark img { width: 100%; height: 100%; object-fit: cover; }
+.tambli-store-card strong, .tambli-store-card span, .tambli-store-card small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tambli-store-card strong { margin-bottom: .23rem; font-size: .92rem; }.tambli-store-card span { color: var(--tambli-muted); font-size: .75rem; }.tambli-store-card span b { color: #87ac00; }.tambli-store-card small { margin-top: .15rem; color: #98a2b3; font-size: .7rem; }.tambli-store-arrow { color: var(--tambli-blue) !important; font-size: 1.15rem !important; }
+
+.tambli-offer-preview { margin-top: .5rem; }
+.tambli-offer-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(10.5rem, 1fr); gap: .85rem; overflow-x: auto; padding: .15rem .05rem .75rem; scrollbar-width: thin; }
+.tambli-offer-card { min-height: 14rem; display: flex; flex-direction: column; color: var(--tambli-ink); text-decoration: none; background: #fff; border-radius: .85rem; overflow: hidden; border: 1px solid #e6ebf5; transition: transform .2s ease, box-shadow .2s ease; }.tambli-offer-card:hover { transform: translateY(-3px); box-shadow: 0 12px 22px rgba(16,24,40,.1); }.tambli-offer-card img { width: 100%; height: 7.5rem; object-fit: contain; background: #f8faff; }.tambli-offer-card > span { align-self: flex-start; margin: .6rem .65rem .2rem; padding: .18rem .38rem; background: #ecffd2; border-radius: .3rem; color: #426300; font-size: .67rem; font-weight: 750; }.tambli-offer-card strong { display: -webkit-box; overflow: hidden; margin: .05rem .65rem .2rem; font-size: .8rem; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }.tambli-offer-card b { margin: auto .65rem .65rem; color: var(--tambli-blue-deep); font-size: .95rem; }
+
+.cb-shelf-section { padding-top: 2.15rem; padding-bottom: 1.5rem; }.cb-shelf-header::before { background: var(--tambli-blue); }.cb-shelf-title { color: var(--tambli-ink); }
+
+@media (max-width: 900px) { .tambli-store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.tambli-discovery-hero-inner, .tambli-discovery-hero-art { min-height: 15rem; height: 15rem; }.tambli-offer-track { grid-auto-columns: minmax(11rem, 40%); } }
+@media (max-width: 560px) { .tambli-discovery-hero { width: calc(100% - 24px); margin-top: 12px; border-radius: 14px; }.tambli-discovery-hero-inner, .tambli-discovery-hero-art { min-height: 11rem; height: 11rem; }.tambli-store-grid { grid-template-columns: 1fr; }.tambli-section-heading h2 { font-size: 1.45rem; }.tambli-section-heading > a { font-size: .8rem; }.tambli-offer-track { grid-auto-columns: 68%; } }
+
 @media (max-width: 1024px) {
   .hagor-home-root {
     background: linear-gradient(180deg, #b5f500 0, #b5f500 30px, #c8f866 100px, #e7fac8 220px, #f3fce0 360px, #f8fdf2 460px, #fcfcfc 540px) no-repeat,
@@ -1039,6 +1168,7 @@
     max-width: none;
   }
 }
+
 
 /* ── 3. HERO BANNER PRINCIPAL ── */
 .main-banner {
@@ -3611,7 +3741,7 @@
 
 .apple-bag-shop-link {
   font-size: var(--tkn-text-14);
-  color: #0071e3;
+  color: #1748d8;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -3762,7 +3892,7 @@
   display: flex;
   align-items: center;
   gap: var(--tkn-space-12);
-  color: #0071e3;
+  color: #1748d8;
   text-decoration: none;
   font-size: var(--tkn-text-14);
   font-weight: var(--tkn-weight-medium);
@@ -4245,8 +4375,8 @@
 }
 
 .flash-sale-discount-badge {
-  background: #e6f7f4;
-  color: #008775;
+  background: #ffc400;
+  color: #111111;
   font-family: var(--cb-font);
   font-size: var(--tkn-text-12);
   font-weight: var(--tkn-weight-semibold);
@@ -4426,35 +4556,25 @@
   display: none;
 }
 
-/* Selo Full no topo esquerdo do card (1:1 Mercado Livre azul) */
-.ml-card-top-badge {
+/* Selo oficial Tambli de frete grátis no topo esquerdo do card. */
+.tambli-free-shipping-badge {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 10px;
+  left: 10px;
   z-index: 5;
-  background: #3483fa;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2.5px 7px;
-  border-radius: 4px;
-  display: inline-flex;
-  align-items: center;
-  gap: 3.5px;
-  letter-spacing: -0.01em;
-  box-shadow: 0 1px 3px rgba(52, 131, 250, 0.25);
-}
-.ml-card-top-badge svg {
-  fill: currentColor;
+  display: block;
+  width: 68px;
+  height: 22px;
+  object-fit: contain;
 }
 
 .cb-card-img-wrap {
   width: 100%;
-  height: 195px;
-  margin: 16px 0 20px 0;
+  height: 215px;
+  margin: 22px 0 26px 0;
   margin-left: 0 !important;
   margin-right: 0 !important;
-  padding: 10px 0 !important;
+  padding: 20px 0 !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4687,12 +4807,12 @@
 
 .cb-card-img-wrap {
   width: 100%;
-  height: 165px;
+  height: 215px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--tkn-space-8) 0 !important;
-  margin: var(--tkn-space-4) 0 var(--tkn-space-16);
+  padding: 20px 0 !important;
+  margin: 22px 0 26px;
   margin-left: 0 !important;
   margin-right: 0 !important;
   box-sizing: border-box;
@@ -4762,7 +4882,7 @@
 .ml-card-rating-score {
   font-size: var(--tkn-text-12);
   font-weight: var(--tkn-weight-medium);
-  color: #2563eb;
+  color: #1748d8;
   line-height: 1;
 }
 
@@ -4770,7 +4890,7 @@
   display: flex;
   align-items: center;
   gap: 1px;
-  color: #2563eb;
+  color: #1748d8;
   font-size: 11px;
   line-height: 1;
 }
@@ -4902,12 +5022,12 @@
   position: absolute;
   top: 10px;
   right: 10px;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(4px);
-  border: 1px solid #e2e8f0;
+  width: 28px;
+  height: 22px;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  border: 0;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
   display: flex;
   align-items: center;
@@ -4922,23 +5042,32 @@
 .cb-product-vertical-card:hover .cb-card-fav-btn,
 .cb-card-fav-btn.is-fav {
   opacity: 1;
-  transform: scale(1.08);
+  transform: none;
 }
 
 .cb-card-fav-btn:hover {
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-  transform: scale(1.15);
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none;
+  transform: none;
 }
 
-.cb-card-fav-btn:hover svg {
-  stroke: var(--tkn-green, #B5F500) !important;
+.cb-card-fav-icon {
+  display: block;
+  width: 28px;
+  height: 22px;
+  object-fit: contain;
+  opacity: 1;
+  transition: transform .15s ease;
 }
 
-.cb-card-fav-btn.is-fav:hover svg {
-  fill: var(--tkn-green, #B5F500) !important;
-  stroke: var(--tkn-green, #B5F500) !important;
+.cb-card-fav-btn:hover .cb-card-fav-icon,
+.cb-card-fav-btn.is-fav .cb-card-fav-icon {
+  opacity: 1;
+}
+
+.cb-card-fav-btn:hover .cb-card-fav-icon {
+  transform: none;
 }
 
 .cb-card-fav-btn:active {
@@ -5058,7 +5187,7 @@
 }
 
 .ml-full-badge {
-  color: #2563eb;
+  color: #1748d8;
   background: #F7F7F7;
   border: 1px solid #e5e7eb;
   font-size: var(--tkn-text-12);
@@ -5073,7 +5202,7 @@
 }
 
 .ml-full-badge svg {
-  fill: #2563eb;
+  fill: #1748d8;
 }
 
 .ml-shipping-sub {
@@ -5570,5 +5699,25 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--tkn-space-12);
+  }
+}
+
+/* Mantém o degradê azul também depois das regras responsivas legadas. */
+.hagor-home-root {
+  background: linear-gradient(180deg, #1748d8 0, #1748d8 55px, #4e83ec 170px, #c8dcff 360px, #e9f1ff 560px, #f7faff 680px, #fcfdff 780px) no-repeat, #fcfdff !important;
+  background-size: 100% 780px, auto !important;
+}
+
+@media (max-width: 1024px) {
+  .hagor-home-root {
+    background: linear-gradient(180deg, #1748d8 0, #1748d8 45px, #4e83ec 145px, #c8dcff 300px, #e9f1ff 470px, #f7faff 570px, #fcfdff 660px) no-repeat, #fcfdff !important;
+    background-size: 100% 660px, auto !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .hagor-home-root {
+    background: linear-gradient(180deg, #1748d8 0, #1748d8 30px, #4e83ec 105px, #c8dcff 205px, #e9f1ff 370px, #f7faff 465px, #fcfdff 550px) no-repeat, #fcfdff !important;
+    background-size: 100% 550px, auto !important;
   }
 }

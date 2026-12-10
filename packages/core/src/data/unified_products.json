@@ -1,0 +1,320 @@
+[
+  {
+    "id": "prod-esmerilhadeira-tk-ea850",
+    "sku": "TK-EA850-PRO",
+    "title": "Esmerilhadeira Angular Teknix Pro 850W 115mm TK-EA850",
+    "name": "Esmerilhadeira Angular Teknix Pro 850W 115mm TK-EA850",
+    "brand": "Teknix Pro",
+    "model": "TK-EA850",
+    "category": "Ferramentas Elétricas",
+    "price": 229.9,
+    "promotional_price": 199.9,
+    "stock": 30,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80"
+    ],
+    "description": "Esmerilhadeira profissional de alta potência para desbaste, corte e acabamento em metais e alvenaria.",
+    "created_at": "2026-10-05T23:54:31.789Z"
+  },
+  {
+    "id": "prod-002",
+    "sku": "TK-SERRA-CIRC",
+    "title": "Serra Circular Profissional 1400W 7-1/4\" com Guia Laser e Disco",
+    "name": "Serra Circular Profissional 1400W 7-1/4\" com Guia Laser e Disco",
+    "brand": "Teknix Pro",
+    "model": "TK-SC1400",
+    "category": "Ferramentas Elétricas > Serras",
+    "price": 499,
+    "promotional_price": null,
+    "stock": 8,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80"
+    ],
+    "image_url": "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80",
+    "description": "Serra de alto rendimento para corte em madeira dura, compensados e MDF. Guia a laser integrado para cortes milimétricos com trava de segurança.",
+    "attributes": {
+      "Potência": "1400W",
+      "Diâmetro do Disco": "7-1/4 polegadas (185mm)"
+    },
+    "created_at": "2026-09-10T11:00:00Z"
+  },
+  {
+    "id": "prod-furadeira-bosch-gsb13",
+    "sku": "BOS-GSB13RE-220",
+    "title": "Furadeira de Impacto Bosch GSB 13 RE 220V 750W",
+    "name": "Furadeira de Impacto Bosch GSB 13 RE 220V 750W",
+    "brand": "Bosch",
+    "model": "GSB 13 RE",
+    "category": "Ferramentas Elétricas > Furadeiras",
+    "price": 299.9,
+    "promotional_price": 269.9,
+    "stock": 18,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80"
+    ],
+    "image_url": "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80",
+    "description": "Furadeira de impacto robusta e ergonômica com empunhadura soft grip e motor de alto torque para perfurações em concreto, alvenaria e metal.",
+    "attributes": {
+      "Marca": "Bosch",
+      "Modelo": "GSB 13 RE",
+      "Potência": "750W",
+      "Voltagem": "220V",
+      "Mandril": "1/2 pol (13 mm)",
+      "Rotação": "0 a 2.800 RPM",
+      "Garantia": "12 meses (Fabricante)"
+    },
+    "created_at": "2026-10-05T18:00:00.000Z"
+  },
+  {
+    "id": "bcd7d5a5-a1f8-4630-be40-ff1863e708ba",
+    "sku": "NMI-54",
+    "title": "Microfone De Lapela Sem Fio J6 Lavalier Tipo-c Ios Android Preto",
+    "name": "Microfone De Lapela Sem Fio J6 Lavalier Tipo-c Ios Android Preto",
+    "brand": "Newion",
+    "model": "",
+    "category": "9279b240-fd9c-4167-99c4-ade975b9021a",
+    "price": 149.9,
+    "promotional_price": 139.99,
+    "stock": 10,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789185595398_79hmo.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789185597264_06y4y.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789185598695_klh19.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789185600096_l4cya.png"
+    ],
+    "image_url": "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789185595398_79hmo.png",
+    "description": "",
+    "attributes": {},
+    "created_at": "2026-09-12T04:28:27.778+00:00"
+  },
+  {
+    "id": "1fc4ed47-d919-4571-8308-4f164f1d7b35",
+    "sku": "MCF-38D",
+    "title": "Microfone Lapela A'Gold MCF-38D Sem Fio para iPhone e Android com 2 Microfones",
+    "name": "Microfone Lapela A'Gold MCF-38D Sem Fio para iPhone e Android com 2 Microfones",
+    "brand": "TEKNIX",
+    "model": "",
+    "category": "Geral",
+    "price": 89.9,
+    "promotional_price": 69.9,
+    "stock": 1,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789190857939_8dccf.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789190856608_lo1fc.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789190859205_cq4lh.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789190860459_pbem0.png"
+    ],
+    "image_url": "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789190857939_8dccf.png",
+    "description": "Microfone de Lapela Sem Fio A’gold para Celular Android e iPhone\n\nTenha mais praticidade para gravar vídeos, entrevistas, aulas, vlogs, conteúdos para redes sociais, lives e outros tipos de gravação diretamente pelo celular.\n\nO Microfone A’gold sem fio possui design compacto e leve, permitindo prender o microfone na gola ou lapela e manter as mãos livres durante a gravação. É uma opção prática para quem busca melhorar a captação de voz usando o smartphone.\n\nPRINCIPAIS BENEFÍCIOS\n\n• Microfone de lapela sem fio: mais liberdade para gravar sem ficar preso ao celular por cabos.\n\n• Captação de voz mais próxima: o posicionamento na gola ou lapela ajuda a manter o microfone próximo à boca.\n\n• Cancelamento de ruído inteligente: recurso que pode ser ativado pelo botão lateral para auxiliar na captação do áudio.\n\n• Compacto e leve: fácil de transportar e utilizar em diferentes situações.\n\n• Prático para criação de conteúdo: indicado para vídeos, entrevistas, vlogs, aulas, apresentações, lives e gravações.\n\n• Compatível com Android e iOS: pode ser utilizado em smartphones compatíveis com receptor Tipo-C ou Lightning.\n\nCOMO USAR\nConecte o receptor compatível, Tipo-C ou Lightning, ao celular.\nPressione o botão do microfone até que a luz indicadora permaneça acesa, indicando o pareamento.\nPrenda o microfone na gola ou lapela, preferencialmente próximo à boca.\nPara ativar ou desativar o cancelamento de ruído, pressione uma vez o botão lateral.\nPara utilizar a função Mute, pressione duas vezes o botão.\nCOMPATIBILIDADE\n\nCompatível com dispositivos Android e iOS, utilizando o receptor correspondente à entrada do aparelho.\n\n• Receptor Tipo-C\n• Receptor Lightning\n• Smartphones Android compatíveis\n• iPhone e dispositivos iOS compatíveis\n\nImportante: a compatibilidade pode variar de acordo com o modelo do celular e a entrada disponível no aparelho.\n\nSOLUÇÃO DE PROBLEMAS\n\nO microfone não está captando o áudio. O que fazer?\n\nVerifique se o receptor está conectado corretamente ao smartphone e se o aparelho reconheceu o microfone como dispositivo de entrada.\n\nEm alguns smartphones Android, pode ser necessário ativar a função OTG nas configurações do aparelho.\n\nO microfone não conectou?\n\nConfira se o receptor está totalmente conectado, se o microfone está ligado e se a luz indicadora está acesa.\n\nPosso usar no Android e no iPhone?\n\nSim. O produto possui opções de receptor Tipo-C e Lightning, de acordo com a versão escolhida/compatível com seu aparelho.\n\nIDEAL PARA\n\n• Gravação de vídeos\n• Vlogs\n• Entrevistas\n• Lives e transmissões\n• Conteúdo para redes sociais\n• Aulas e apresentações\n• Gravações musicais\n• Jornalismo e produção de conteúdo\n\nCONTEÚDO E RECURSOS\n\nMicrofone de lapela sem fio A’gold para utilização com smartphone, com receptor compatível, conexão sem fio, função de cancelamento de ruído e função Mute.\n\nAntes da compra, confira a entrada do seu celular e selecione a versão de receptor compatível.",
+    "attributes": {},
+    "created_at": "2026-09-12T05:31:22.476+00:00"
+  },
+  {
+    "id": "ed900cdd-23e5-4f9f-8f27-5bc7406459af",
+    "sku": "TKX-Q2QXN8",
+    "title": "Carregador Portatil Power Bank Magsafe 10000mah C/ Cabos Preto",
+    "name": "Carregador Portatil Power Bank Magsafe 10000mah C/ Cabos Preto",
+    "brand": "TEKNIX",
+    "model": "",
+    "category": "Geral",
+    "price": 97,
+    "promotional_price": null,
+    "stock": 10,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789192069202_8gx9r.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789192196969_qocgv.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789220838274_hp2iw.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789220839762_1ti38.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789221041164_ytodb.png"
+    ],
+    "image_url": "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789192069202_8gx9r.png",
+    "description": "Energia para acompanhar sua rotina.\nO Power Bank H’Maston YD75 oferece capacidade de 10.000mAh em um design compacto e prático. Conta com carregamento magnético MagSafe e cabos integrados, facilitando a recarga do smartphone onde você estiver.\n\nIdeal para viagens, trabalho e uso diário, permitindo carregar diferentes aparelhos sem precisar levar vários acessórios.\n\nPrincipais características: 10.000mAh de capacidade, potência indicada de até 37,5W, carregamento magnético MagSafe, cabos integrados e acabamento preto compacto. Compatível com diversos smartphones Apple, Samsung, Motorola, Xiaomi e outras marcas, conforme o padrão de conexão do aparelho.",
+    "attributes": {},
+    "created_at": "2026-09-12T05:50:12.199+00:00"
+  },
+  {
+    "id": "8597dcd7-25cf-4309-9963-ceb30353ff0d",
+    "sku": "BOM-9960",
+    "title": "Furadeira Parafusadeira Recarregável Sem Fio 12v Com 2 Bits",
+    "name": "Furadeira Parafusadeira Recarregável Sem Fio 12v Com 2 Bits",
+    "brand": "TEKNIX",
+    "model": "",
+    "category": "Geral",
+    "price": 158.9,
+    "promotional_price": null,
+    "stock": 10,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789222337425_ow5n9.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789222942053_bvwzc.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789222943269_it6sk.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789223076610_h4mas.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789223252657_w9n00.png"
+    ],
+    "image_url": "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789222337425_ow5n9.png",
+    "description": "Características do produto\n\nÉ sem fio: Sim\n\n\nCom função percutor: Não\n\n\nTamanho do mandril: 96.52 mm\n\n\nVelocidade máxima de rotação: 1350 rpm\n\n\nCom função parafusadeira: Sim\n\nCaracterísticas gerais\nMarca\nBomvink\nLinha\nProfissional\nModelo\nBOM-9960\nApresentação\nParafusadeira + Maleta + Bits + Carregador\nCor\nAmarelo\nVoltagem\n127/220V\nVelocidade\nVelocidade mínima de rotação\n350 rpm\nVelocidade máxima de rotação\n1.350 rpm\nFunções\nCom função parafusadeira\nSim\nCom função percutor\nNão\nEspecificações\nTamanho do mandril\n96,52 mm\nÉ sem fio\nSim\nÉ de empunhadura tipo espada\nNão\nÉ angular\nNão\nCom luz LED\nSim\nBateria\nQuantidade de baterias\n1\nAmperagem da bateria\n1,3 mAh\nInclui carregador\nSim\nOutros\nOutros acessórios incluídos\nBits\nOutros\nTipos de alimentação\nBateria\nCom empunhadura soft grip\nNão\nCom indicador de carga de bateria\nNão",
+    "attributes": {},
+    "created_at": "2026-09-12T14:14:10.163+00:00"
+  },
+  {
+    "id": "98ccd8ab-37b0-4674-8855-5f17de8a0bfe",
+    "sku": "TKX-KHNLUW",
+    "title": "Pistola Da Água Lavadora Alta Pressão Recarregável Portátil Pretod",
+    "name": "Pistola Da Água Lavadora Alta Pressão Recarregável Portátil Pretod",
+    "brand": "TEKNIX",
+    "model": "",
+    "category": "Geral",
+    "price": 349,
+    "promotional_price": null,
+    "stock": 10,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789226749679_9xxl8.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789226751074_3c6q4.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789230324691_hilkv.png"
+    ],
+    "image_url": "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789226749679_9xxl8.png",
+    "description": "Lavadora de Alta Pressão Portátil Sem Fio 21V - Super Potente e Multiuso!\n\nEquipamento compacto e sem fio para higienização de carros, motos, bicicletas, quintais, calçadas, fachadas, telhados e piscinas.\n\nPotência e Eficiência:\n- Pressão de até 10 BAR para remoção de sujeiras.\n- Motor de 140W(2.4Ah) com desempenho superior.\n- Duas Baterias 21V recarregáveis para maior autonomia.\n- Reservatório de Sabão de 200mL para aplicação de detergente.\n- Jatos Ajustáveis: jato reto para sujeiras pesadas ou jato leque para áreas maiores.\n- Mangueira com adaptador universal para diversas fontes de água.\n- Nível de ruído de 20 dBA.\n- Suporta água até 36°C.\n- Design ergonômico, leve e fácil de transportar.\n\nTecnologia para limpeza prática:\nAté 50x mais potente do que mangueiras tradicionais, eliminando poeira, lama, musgo e resíduos.\n\nRegulagem Inteligente de Jato:\n- Jato Concentrado (linha reta): ideal para sujeira incrustada e superfícies resistentes.\n- Jato Leque: cobre áreas maiores, ideal para vidros, veículos e pisos delicados.\n\nAplicação versátil:\nIdeal para detalhamento automotivo, limpeza de áreas externas, móveis de jardim, churrasqueiras, paredes e irrigação de plantas.\n\nConteúdo do Kit:\n2x Baterias Recarregáveis 21V.\n1x Motor de Pistola de Alta Pressão.\n1x Mangueira.\n1x Adaptador de Mangueira Universal.\n1x Reservatório de Sabão 200mL.\n1x Bico Direcionador Ajustável.\n1x Maleta de Transporte.\n1x Cabo de carregamento USB.",
+    "attributes": {
+      "Jatos Ajustáveis": "jato reto para sujeiras pesadas ou jato leque para áreas maiores.",
+      "Jato Concentrado (linha reta)": "ideal para sujeira incrustada e superfícies resistentes.",
+      "Jato Leque": "cobre áreas maiores, ideal para vidros, veículos e pisos delicados."
+    },
+    "created_at": "2026-09-12T15:26:30.408+00:00"
+  },
+  {
+    "id": "bd4857f9-2e2b-4793-bdb8-4e9782134e45",
+    "sku": "TKX-MPHEED",
+    "title": "Kit Multifuncional Brocas Bits Soquetes 111 Peças - Bomvink Remover dos favoritos",
+    "name": "Kit Multifuncional Brocas Bits Soquetes 111 Peças - Bomvink Remover dos favoritos",
+    "brand": "TEKNIX",
+    "model": "",
+    "category": "20000000-0000-4000-8000-000000000004",
+    "price": 139.9,
+    "promotional_price": null,
+    "stock": 10,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789223802398_e8ms6.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789224228250_tn50v.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789224229921_i5ogj.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789224231260_q776i.png"
+    ],
+    "image_url": "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789223802398_e8ms6.png",
+    "description": "Descubra a versatilidade e a eficiência do conjunto de brocas e bits da marca Bomvink. Com 111 componentes, este produto é ideal para profissionais e entusiastas do faça você mesmo, oferecendo uma ampla gama de opções para atender a diversas necessidades de perfuração e fixação.\n\nAs dimensões da embalagem são 26 cm de altura, 21 cm de largura e 6 cm de comprimento, com um peso total de 1180 g, facilitando o armazenamento e o transporte. Cada item foi projetado para garantir durabilidade e desempenho, permitindo que você execute suas tarefas com precisão e facilidade.\n\nO modelo BOM-3922 é uma escolha inteligente para quem busca qualidade e funcionalidade em um único produto. Com este conjunto, você estará preparado para enfrentar qualquer projeto, seja em casa ou no trabalho, tornando suas atividades mais práticas e eficientes.\n\nGarantia do vendedor: 30 dias\n\n",
+    "attributes": {},
+    "created_at": "2026-09-12T14:37:44.643+00:00"
+  },
+  {
+    "id": "63ce14ed-9153-490f-b4a4-128c1a2158f9",
+    "sku": "TKX-5057327773",
+    "title": "Hollyland Microfone Sem Fio Duplo Lark M2 Usb-c Para iPhone Cor Preto",
+    "name": "Hollyland Microfone Sem Fio Duplo Lark M2 Usb-c Para iPhone Cor Preto",
+    "brand": "Hollyland",
+    "model": "Microfone sem fio / Microfone de lapela",
+    "category": "9279b240-fd9c-4167-99c4-ade975b9021a",
+    "price": 1,
+    "promotional_price": null,
+    "stock": 5,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789769468372_dmkg1.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/ads/1789769620165-hollyland-teknix-mc2.png",
+      "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/ads/1789769721878-hollyland-teknix-mc2-2.png"
+    ],
+    "image_url": "https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789769468372_dmkg1.png",
+    "description": "HOLLYLAND LARK M2 USB-C — MICROFONE SEM FIO DUPLO\n\nGrave vídeos, entrevistas, podcasts, aulas, lives e conteúdos para redes sociais com áudio nítido, limpo e profissional.\n\nO Hollyland LARK M2 USB-C é um sistema de microfone sem fio compacto desenvolvido para gravações com até 2 pessoas simultaneamente. Com transmissão sem fio de longo alcance, captação omnidirecional e áudio em alta resolução, é uma excelente opção para criadores de conteúdo que precisam de praticidade e qualidade de áudio.\n\nO receptor possui conexão USB-C, permitindo conexão direta com smartphones, tablets, notebooks e outros dispositivos compatíveis.\n\nCOMPATIBILIDADE\n\nSmartphones Android com USB-C\niPhones com conector USB-C\niPad Pro com USB-C\nTablets com USB-C\nNotebooks e computadores com USB-C\n\nPRINCIPAIS DESTAQUES\n\nKit para gravação de até 2 pessoas\nAlcance sem fio de até 300 metros em condições ideais\nÁudio em 48 kHz / 24 bits\nMicrofones omnidirecionais integrados\nConexão através de receptor USB-C\nBateria com autonomia de até 10 horas\nDesign compacto, leve e discreto\nClipes magnéticos para diferentes formas de uso\n\nESPECIFICAÇÕES TÉCNICAS\n\nSISTEMA SEM FIO\n\nTecnologia sem fio: Híbrida analógica/digital\nTransmissores incluídos: 2 microfones Clip-On\nAlcance operacional máximo: até 300 metros\nMétodo de transmissão: QPSK 2,4 GHz\nResposta de frequência: 20 Hz a 20 kHz\n\nRECEPTOR\n\nConexão: USB-C\nNúmero de canais de áudio: 2\nResposta de frequência: 20 Hz a 20 kHz\nTipo de bateria: Recarregável integrada\nCapacidade da bateria: 145 mAh\nTempo de carregamento: aproximadamente 1,5 hora\nAutonomia: até 10 horas\n\nTRANSMISSORES\n\nMicrofone: Integrado\nPadrão polar: Omnidirecional\nControle de nível automático: Sim\nFunção silenciar: Sim\nTaxa de amostragem: 48 kHz\nProfundidade de bits: 24 bits\nResposta de frequência: 20 Hz a 20 kHz\nAntena: Interna\n\nBATERIA DOS TRANSMISSORES\n\nTipo: Recarregável integrada\nCapacidade: 90 mAh\nTempo de carregamento: aproximadamente 1,5 hora\nAutonomia: até 10 horas\n\nMICROFONE\n\nTipo: Integrado\nPadrão polar: Omnidirecional\nResposta de frequência: 20 Hz\n",
+    "attributes": {
+      "Tecnologia sem fio": "Híbrida analógica/digital",
+      "Transmissores incluídos": "2 microfones Clip-On",
+      "Alcance operacional máximo": "até 300 metros",
+      "Método de transmissão": "QPSK 2,4 GHz",
+      "Resposta de frequência": "20 Hz",
+      "Conexão": "USB-C",
+      "Número de canais de áudio": "2",
+      "Tipo de bateria": "Recarregável integrada",
+      "Capacidade da bateria": "145 mAh",
+      "Tempo de carregamento": "aproximadamente 1,5 hora",
+      "Autonomia": "até 10 horas",
+      "Microfone": "Integrado",
+      "Padrão polar": "Omnidirecional",
+      "Controle de nível automático": "Sim",
+      "Função silenciar": "Sim",
+      "Taxa de amostragem": "48 kHz",
+      "Profundidade de bits": "24 bits",
+      "Antena": "Interna",
+      "Tipo": "Integrado",
+      "Capacidade": "90 mAh",
+      "Relação sinal-ruído (SNR)": "70 dB",
+      "Nível máximo de pressão sonora (SPL)": "115 dB",
+      "Sensibilidade": "-37 dBV/Pa a 1 kHz",
+      "Cor": "Preto"
+    },
+    "created_at": "2026-09-18T22:26:55.122+00:00"
+  },
+  {
+    "id": "prod-001",
+    "sku": "TK-PARAF-20V",
+    "title": "Parafusadeira e Furadeira de Impacto Brushless 20V com 2 Baterias",
+    "name": "Parafusadeira e Furadeira de Impacto Brushless 20V com 2 Baterias",
+    "brand": "Teknix Pro",
+    "model": "TK-20V-MAX",
+    "category": "Ferramentas Elétricas > Parafusadeiras",
+    "price": 689.9,
+    "promotional_price": 649.9,
+    "stock": 18,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80"
+    ],
+    "image_url": "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80",
+    "description": "Motor Brushless de alta durabilidade e torque de 65Nm. Acompanha maleta rígida e 2 baterias de íon de lítio 2.0Ah com carregador inteligente bi-volt.",
+    "attributes": {
+      "Voltagem": "Bivolt (110V/220V)",
+      "Torque": "65 Nm",
+      "Mandril": "1/2 polegada (13mm) metálico com aperto rápido"
+    },
+    "created_at": "2026-09-01T10:00:00Z"
+  },
+  {
+    "id": "prod-003",
+    "sku": "TK-KIT-BROC-100",
+    "title": "Jogo de Brocas e Pontas de Titânio com Maleta Organizadora 100 Peças",
+    "name": "Jogo de Brocas e Pontas de Titânio com Maleta Organizadora 100 Peças",
+    "brand": "Teknix Pro",
+    "model": "TK-KB100",
+    "category": "Acessórios > Brocas e Bits",
+    "price": 129,
+    "promotional_price": null,
+    "stock": 45,
+    "status": "active",
+    "is_site_published": true,
+    "images": [
+      "https://images.unsplash.com/photo-1581783342308-f792dbdd27c5?auto=format&fit=crop&w=600&q=80"
+    ],
+    "image_url": "https://images.unsplash.com/photo-1581783342308-f792dbdd27c5?auto=format&fit=crop&w=600&q=80",
+    "description": "Kit profissional completo para perfuração em metal, madeira e concreto com maleta organizadora resistente.",
+    "attributes": {
+      "Quantidade de Peças": "100 peças organizadas",
+      "Revestimento": "Nitreto de Titânio"
+    },
+    "created_at": "2026-09-15T09:00:00Z"
+  }
+]

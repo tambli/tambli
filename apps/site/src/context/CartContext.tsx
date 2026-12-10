@@ -14,8 +14,12 @@ export interface CartItem {
   price: number
   promo_price?: number | null
   image: string
+  image_url?: string
   quantity: number
   stock: number
+  commerce?: any
+  product_type?: 'physical' | 'digital' | string
+  digital_download_url?: string
 }
 
 interface CartContextType {

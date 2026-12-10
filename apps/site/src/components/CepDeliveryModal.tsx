@@ -571,7 +571,7 @@ export default function CepDeliveryModal({
         {/* Rodapé informativo para quem não está logado */}
         {!user && (
           <div className="dsvia-cep-login-prompt">
-            <span>Já tem uma conta TEKNIX?</span>
+            <span>Já tem uma conta Tambli?</span>
             <Link to="/login" onClick={onClose} className="dsvia-cep-login-link">
               Fazer login para ver seus endereços
             </Link>

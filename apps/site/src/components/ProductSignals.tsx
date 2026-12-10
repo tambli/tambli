@@ -69,20 +69,13 @@ export default function ProductSignals({ data, overlay = false }: { data?: Produ
   if (seconds > 0) {
     singleBadge = <OfferCountdown seconds={seconds} label="Oferta termina em" />
   } else if (data.bestSeller || data.badge === 'bestseller') {
-    singleBadge = <span className="product-signal bestseller">MAIS VENDIDO</span>
+    singleBadge = <img className="product-signal-best-seller" src="/selo-mais-vendidos-oficial-tambli.svg" alt="Mais vendidos" />
   } else if (data.badge === 'special') {
-    singleBadge = (
-      <span className="product-signal special">
-        <svg className="product-signal-icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-          <path d="M12 2l2.4 2.4 3.4-.6 1.4 3.1 3.2 1.3-.4 3.4 2.4 2.4-2.4 2.4.4 3.4-3.2 1.3-1.4 3.1-3.4-.6L12 22l-2.4-2.4-3.4.6-1.4-3.1-3.2-1.3.4-3.4-2.4-2.4 2.4-2.4-.4-3.4 3.2-1.3 1.4-3.1 3.4.6L12 2zm-1.5 6a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm3 5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm-4.3 2.7l5.6-5.6-.7-.7-5.6 5.6.7.7z" />
-        </svg>
-        OFERTA IMPERDÍVEL
-      </span>
-    )
+    singleBadge = <img className="product-signal-icon-badge" src="/tambli-small-launch.svg" alt="Oferta imperdível" />
   } else if (data.badge === 'daily') {
-    singleBadge = <span className="product-signal offer">OFERTA DO DIA</span>
+    singleBadge = <img className="product-signal-offer-day" src="/selo-oferta-do-dia-tambli.svg" alt="Oferta do dia" />
   } else if (data.stock === 1) {
-    singleBadge = <span className="product-signal last-unit">ÚLTIMA UNIDADE</span>
+    singleBadge = <img className="product-signal-icon-badge" src="/tambli-small-units.svg" alt="Última unidade" />
   }
 
   if (!singleBadge) return null

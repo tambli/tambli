@@ -120,7 +120,7 @@ export const ICON_LIBRARY: IconDefinition[] = [
 export function renderDynamicIcon(name: string, size: number = 24, color?: string, strokeWidth: number = 1.6) {
   const found = ICON_LIBRARY.find(i => i.id === name)
   const IconComp = found?.icon || Star
-  return <IconComp size={size} strokeWidth={strokeWidth} style={{ color }} />
+  return <IconComp size={size} strokeWidth={strokeWidth} style={{ color }} className="lucide" />
 }
 
 export const ICON_CATEGORIES = [

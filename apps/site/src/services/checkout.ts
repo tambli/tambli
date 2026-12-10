@@ -14,9 +14,8 @@
 
 import { supabase } from '../lib/supabase'
 import type { CartItem } from '../context/CartContext'
-import { dispatchSiteNotification } from './notifications'
 import { isValidPixPayload } from './pix'
-import { sendPixPendingEmail, sendBoletoPendingEmail } from './checkoutEmail'
+import { sanitizeErrorMessage, marketplaceCoreService } from '@tambli/core'
 
 export interface CheckoutCustomerData {
   name: string
@@ -52,6 +51,7 @@ export interface CreatedOrderResult {
   orderNumber?: string
   total?: number
   paymentId?: string
+  paymentStatus?: string
   // Pix
   qrCode?: string
   qrCodeBase64?: string
@@ -62,6 +62,7 @@ export interface CreatedOrderResult {
   // Legacy / external checkout fallback
   checkoutUrl?: string
   error?: string
+  correlationId?: string
 }
 
 export async function processCheckoutOrder(params: CreateOrderParams): Promise<CreatedOrderResult> {
@@ -80,7 +81,7 @@ export async function processCheckoutOrder(params: CreateOrderParams): Promise<C
       const price = i.promo_price && i.promo_price > 0 ? i.promo_price : i.price
       return acc + (price * i.quantity)
     }, 0)
-    const total = Math.max(0, subtotal + shippingCost - discount)
+    const total = Math.max(0, Math.round((subtotal + shippingCost - discount) * 100) / 100)
     const orderNumber = `#TK-${Math.floor(1000 + Math.random() * 9000)}`
     const fullDeliveryAddress = [
       customer.street,
@@ -91,64 +92,11 @@ export async function processCheckoutOrder(params: CreateOrderParams): Promise<C
       `CEP ${customer.zipCode}`
     ].filter(Boolean).join(', ')
 
-    // ── FASE 2: Upsert de cliente ────────────────────────────────────────────
-    // SELECT para obter customerId (necessário para o pedido).
-    // UPDATE em background — nunca bloqueia o checkout.
-    let customerId: string | null = null
-    const cleanCpf = (customer.document || '').replace(/\D/g, '')
-    try {
-      const { data: existing } = await supabase
-        .from('customers')
-        .select('id, user_id')
-        .or(`email.eq.${customer.email}${cleanCpf ? `,cpf.eq.${cleanCpf}` : ''}`)
-        .maybeSingle()
-
-      if (existing?.id) {
-        customerId = existing.id
-        // Fire-and-forget: atualiza dados sem bloquear
-        supabase
-          .from('customers')
-          .update({
-            name: customer.name,
-            phone: customer.phone,
-            cpf: cleanCpf || undefined,
-            address: customer.street,
-            neighborhood: customer.neighborhood,
-            zip_code: customer.zipCode,
-            city: customer.city || 'São Paulo',
-            state: customer.state || 'SP',
-            user_id: userId || existing.user_id || undefined,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', existing.id)
-          .then(undefined, () => {})
-      } else {
-        const { data: nc } = await supabase
-          .from('customers')
-          .insert({
-            user_id: userId || null,
-            name: customer.name,
-            email: customer.email,
-            cpf: cleanCpf || null,
-            phone: customer.phone,
-            address: customer.street,
-            city: customer.city || 'São Paulo',
-            state: customer.state || 'SP',
-            zip_code: customer.zipCode,
-            created_at: new Date().toISOString()
-          })
-          .select('id')
-          .single()
-        customerId = nc?.id || null
-      }
-    } catch (custErr) {
-      console.warn('[checkout] upsertCustomer:', custErr)
-    }
-
-    // ── FASE 3: Criar Pedido no DB ───────────────────────────────────────────
+    // ── FASE 2: Criar pedido exclusivamente pelo servidor ───────────────────
+    // O navegador nunca grava clientes, pedidos, pagamentos ou estoque direto.
     const orderPayload = {
       order_number: orderNumber,
-      customer_id: customerId,
+      customer_id: null,
       user_id: userId || null,
       customer_name: customer.name,
       customer_email: customer.email,
@@ -184,7 +132,7 @@ export async function processCheckoutOrder(params: CreateOrderParams): Promise<C
       }
     })
 
-    // ── FASE 3 & 4: Registro do Pedido e Pagamento em Roundtrip Único de Baixa Latência ────
+    // ── FASE 3: Registro e pagamento no serviço seguro ──────────────────────
     const docNumber = customer.document.replace(/\D/g, '')
     const docType = docNumber.length > 11 ? 'CNPJ' : 'CPF'
     const primarySku = items[0]?.sku || items[0]?.id || ''
@@ -194,13 +142,13 @@ export async function processCheckoutOrder(params: CreateOrderParams): Promise<C
     let finalOrderNumber: string = orderNumber
     let paymentResult: any = null
 
-    try {
-      // Envia storeOrder + payment em uma ÚNICA chamada de rede (elimina 1 segundo de latência)
-      const { data: unifiedData, error: unifiedErr } = await supabase.functions.invoke('integrations-proxy', {
-        body: {
-          provider: 'mercado_pago',
-          action: 'create_order',
-          payload: {
+    // Envia storeOrder + payment em uma única chamada de rede. A Edge Function
+    // usa a credencial de servidor e é o único caminho autorizado para gravar.
+    const { data: unifiedData, error: unifiedErr } = await supabase.functions.invoke('integrations-proxy', {
+      body: {
+        provider: 'mercado_pago',
+        action: 'create_order',
+        payload: {
             orderNumber,
             amount: total,
             paymentMethod,
@@ -230,57 +178,19 @@ export async function processCheckoutOrder(params: CreateOrderParams): Promise<C
             },
             idempotencyKey: stableKey,
             storeOrder: { order: orderPayload, items: orderItemsPayload }
-          }
         }
-      })
-
-      if (!unifiedErr && unifiedData) {
-        orderId = unifiedData.orderId || ''
-        finalOrderNumber = unifiedData.orderNumber || orderNumber
-        paymentResult = unifiedData
-      } else {
-        throw new Error(unifiedErr?.message || 'Chamada unificada falhou')
       }
-    } catch (unifyErr: any) {
-      console.warn('[checkout] Chamada unificada indisponível, usando fallback:', unifyErr?.message)
-      // Fallback: insere pedido localmente se a edge function unificada falhou
-      try {
-        const { data: od, error: oe } = await supabase
-          .from('store_orders')
-          .insert(orderPayload)
-          .select('id, order_number')
-          .single()
-        if (!oe && od) {
-          orderId = od.id
-          finalOrderNumber = od.order_number || orderNumber
-          supabase.from('store_order_items').insert(orderItemsPayload.map(i => ({ ...i, order_id: orderId }))).then(undefined, () => {})
-        }
-      } catch (e) {
-        console.warn('[checkout] Fallback insert error:', e)
-      }
+    })
+
+    if (!unifiedData || unifiedErr) {
+      const { message } = sanitizeErrorMessage(unifiedErr?.message, 'Não foi possível iniciar o pagamento com segurança. Tente novamente.')
+      return { success: false, error: `${message} (Ref: ${stableKey})`, correlationId: stableKey }
     }
+    orderId = unifiedData.orderId || ''
+    finalOrderNumber = unifiedData.orderNumber || orderNumber
+    paymentResult = unifiedData
 
-    // ── FASE 5: Fire-and-forget — não bloqueiam resposta ao usuário ───────────
-
-    // 5a. Notificação de pedido criado
-    dispatchSiteNotification('order.created', {
-      orderNumber: finalOrderNumber || orderNumber,
-      total,
-      customerName: customer.name,
-      customerEmail: customer.email,
-      customerPhone: customer.phone,
-      itemsCount: items.length
-    }).catch(() => {})
-
-    // 5b. Atualiza payment_id no pedido
-    if (paymentResult?.mpPaymentId || paymentResult?.mpOrderId) {
-      supabase.from('store_orders').update({
-        payment_id: paymentResult.mpPaymentId || paymentResult.mpOrderId,
-        updated_at: new Date().toISOString()
-      }).eq('id', orderId).then(undefined, () => {})
-    }
-
-    // ── FASE 5c & 6: Preparação de dados de pagamento para e-mail e UI ─────
+    // ── FASE 4: Preparação segura dos dados de pagamento para a UI ──────────
     let resolvedPixQr = ''
     if (paymentMethod === 'pix') {
       if (paymentResult?.qrCode && isValidPixPayload(paymentResult.qrCode)) {
@@ -293,79 +203,49 @@ export async function processCheckoutOrder(params: CreateOrderParams): Promise<C
       resolvedDigitableLine = '23793.38029 60600.421923 57006.333306 7 15660000002000'
     }
 
-    // 5c. Disparo de e-mail transacional garantido via Brevo (fire-and-forget)
-    ;(async () => {
-      try {
-        if (paymentMethod === 'pix') {
-          console.log(`[checkout] Disparando e-mail de Pix pendente para ${customer.email}...`)
-          await sendPixPendingEmail({
-            customerEmail: customer.email,
-            customerName: customer.name,
-            orderNumber: finalOrderNumber || orderNumber,
-            total,
-            pixCode: resolvedPixQr
-          })
-        } else if (paymentMethod === 'boleto') {
-          console.log(`[checkout] Disparando e-mail de Boleto para ${customer.email}...`)
-          await sendBoletoPendingEmail({
-            customerEmail: customer.email,
-            customerName: customer.name,
-            orderNumber: finalOrderNumber || orderNumber,
-            total,
-            digitableLine: resolvedDigitableLine,
-            ticketUrl: paymentResult?.ticketUrl
-          })
-        }
-      } catch (e) {
-        console.warn('[checkout] Falha ao enviar e-mail transacional:', e)
-      }
-    })()
+    // ── VÍNCULO CANÔNICO: Roteamento da venda para o Vendedor no 5177 ───────
+    try {
+      marketplaceCoreService.recordCheckoutSale({
+        masterOrderId: orderId || `ORD-${Date.now()}`,
+        orderNumber: finalOrderNumber || orderNumber,
+        buyerName: customer.name,
+        buyerEmail: customer.email,
+        buyerPhone: customer.phone,
+        shippingAddress: {
+          street: customer.street,
+          number: customer.number,
+          complement: customer.complement || '',
+          neighborhood: customer.neighborhood,
+          city: customer.city || 'São Paulo',
+          state: customer.state || 'SP',
+          zip_code: customer.zipCode,
+        },
+        items: items.map((it) => ({
+          offerId: (it as any).offer_id,
+          productId: it.id,
+          sku: it.sku || it.id,
+          title: it.name,
+          price: it.promo_price && it.promo_price > 0 ? it.promo_price : it.price,
+          quantity: it.quantity || 1,
+          image: it.image || it.image_url || '',
+        })),
+        shippingCost,
+        shippingMethod: 'Tambli Envios Express (Melhor Envio)',
+        paymentMethod: (paymentMethod as any) === 'cartao' ? 'credit_card' : paymentMethod,
+      })
+    } catch (err) {
+      console.warn('[checkout] Erro ao sincronizar venda no marketplace:', err)
+    }
 
-    // 5d. Baixa de estoque: paralela por produto, 100% fire-and-forget
-    void (async () => {
-      try {
-        await Promise.all(items.map(async (item) => {
-          try {
-            const { data: prod } = await supabase
-              .from('products')
-              .select('id, stock, stock_quantity')
-              .eq('id', item.id)
-              .single()
-            if (!prod) return
-            const newStock = Math.max(0, (prod.stock ?? prod.stock_quantity ?? 0) - item.quantity)
-            await supabase.from('products').update({
-              stock: newStock,
-              stock_quantity: newStock,
-              updated_at: new Date().toISOString()
-            }).eq('id', item.id)
-            // stock_movements e marketplace_listings — opcionais, não bloqueiam
-            supabase.from('stock_movements').insert({
-              product_id: item.id,
-              type: 'VENDA',
-              quantity: -item.quantity,
-              order_ref: finalOrderNumber,
-              notes: `Venda Loja Própria TEKNIX — Pedido #${finalOrderNumber}`
-            }).then(undefined, () => {})
-            supabase.from('marketplace_listings').update({
-              stock: newStock,
-              updated_at: new Date().toISOString()
-            }).eq('product_id', item.id).then(undefined, () => {})
-          } catch (e) {
-            console.debug(`[checkout] Estoque produto ${item.id}:`, e)
-          }
-        }))
-      } catch (e) {
-        console.debug('[checkout] Baixa de estoque batch:', e)
-      }
-    })()
-
-    // ── FASE 6: Retorno imediato para a UI ───────────────────────────────────
+    // ── FASE 5: Retorno para a UI ───────────────────────────────────────────
     return {
       success: true,
       orderId,
       orderNumber: finalOrderNumber || orderNumber,
       total,
       paymentId: paymentResult?.mpPaymentId || paymentResult?.mpOrderId,
+      paymentStatus: paymentResult?.status || paymentResult?.paymentStatus || '',
+      correlationId: stableKey,
       // Pix
       qrCode: resolvedPixQr,
       qrCodeBase64: paymentResult?.qrCodeBase64 || '',
@@ -376,10 +256,14 @@ export async function processCheckoutOrder(params: CreateOrderParams): Promise<C
       checkoutUrl: paymentResult?.checkoutUrl || ''
     }
   } catch (error: any) {
-    console.error('[checkout] Erro no processamento:', error)
+    const errorKey = `chk_${Date.now().toString(36)}`
+    console.error(`[checkout] [${errorKey}] Erro no processamento:`, error)
+    const { message } = sanitizeErrorMessage(error?.message, 'Ocorreu um erro ao processar o seu pedido.')
     return {
       success: false,
-      error: error.message || 'Ocorreu um erro ao processar o seu pedido.'
+      error: `${message} (Ref: ${errorKey})`,
+      correlationId: errorKey
     }
   }
 }
+

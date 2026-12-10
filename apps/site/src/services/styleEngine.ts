@@ -798,7 +798,7 @@ export function resolveDynamicTags(
 
   const product = context?.product || {}
   const customer = context?.customer || {}
-  const site = context?.site || { name: 'TEKNIX', url: 'https://teknixbrasil.com.br' }
+  const site = context?.site || { name: 'Tambli', url: 'https://tambli.com.br' }
 
   const fmtCurrency = (val: any) => {
     const num = Number(val)
@@ -840,7 +840,7 @@ export function resolveDynamicTags(
     'product.short_description': product.short_description || (product.description ? product.description.slice(0, 160) + '…' : ''),
     'product.category': product.category || product.category_name || 'Ferramentas',
     'product.subcategory': product.subcategory || '',
-    'product.brand': product.brand || 'TEKNIX',
+    'product.brand': product.brand || 'Tambli',
     'product.rating': '4.9',
     'product.reviews_count': '128',
     'product.shipping': 'Frete Grátis acima de R$ 199',
@@ -849,9 +849,9 @@ export function resolveDynamicTags(
     'customer.name': customer.name || '',
     'customer.first_name': customer.name ? customer.name.split(' ')[0] : '',
     'customer.email': customer.email || '',
-    'site.name': site.name || 'TEKNIX',
-    'site.url': site.url || 'https://teknixbrasil.com.br',
-    'site.logo': site.logo || '/teknix-logo.svg'
+    'site.name': site.name || 'Tambli',
+    'site.url': site.url || 'https://tambli.com.br',
+    'site.logo': site.logo || '/tambli-logo.svg'
   }
 
   let resolved = tags[template]

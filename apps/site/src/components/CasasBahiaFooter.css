@@ -65,6 +65,9 @@
 .mgl-footer-expanded-panel {
   background: #ffffff;
   border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  margin-top: 32px;
+  margin-bottom: 32px;
   padding: 36px 0 28px;
   animation: mglFadeIn 0.25s ease;
 }
@@ -119,72 +122,31 @@
 .mgl-cert-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
 }
 
-.mgl-cert-seal-ebit {
-  border: 1px solid #e2e5ea;
-  border-radius: 6px;
-  padding: 6px 12px;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  background: #fafafa;
-  width: fit-content;
-}
-
-.mgl-seal-badge {
-  font-size: 10px;
+.mgl-cert-title {
+  font-size: 11px;
   font-weight: 700;
-  color: #1d4ed8;
-  letter-spacing: 0.5px;
+  color: #1d1d1f;
+  letter-spacing: 0.1px;
+  margin: 0 0 10px 0;
+  text-transform: uppercase;
 }
 
-.mgl-seal-stars {
-  font-size: 11px;
-  color: #f59e0b;
-}
-
-.mgl-seal-sub {
-  font-size: 9px;
-  color: #6b7280;
-  font-weight: 600;
-}
-
-.mgl-cert-seal-ra {
-  border: 1px solid #15803d;
-  border-radius: 6px;
-  padding: 6px 12px;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  background: #f0fdf4;
-  width: fit-content;
-}
-
-.mgl-ra-badge {
-  font-size: 11px;
-  font-weight: 800;
-  color: #15803d;
-}
-
-.mgl-ra-sub {
-  font-size: 9px;
-  color: #166534;
-}
-
-.mgl-cert-seal-ssl {
+.mgl-cert-seals {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #555555;
-  font-weight: 500;
-  margin-top: 4px;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
 }
 
-.mgl-cert-seal-ssl svg {
-  color: #16a34a;
+.mgl-cert-seal-img {
+  width: 100%;
+  max-width: 140px;
+  height: auto;
+  display: block;
+  border-radius: 6px;
 }
 
 /* ── BARRA FIXA PRINCIPAL DO RODAPÉ ── */
@@ -222,16 +184,20 @@
 /* Conteúdo Legal + Botão de Televendas */
 .mgl-footer-content {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 28px;
-  margin-bottom: 22px;
+  gap: 32px;
+  margin-bottom: 0;
+  padding: 18px 0;
+  border-top: 1px solid #f0f1f3;
+  border-bottom: 1px solid #f0f1f3;
 }
 
 .mgl-footer-text-col {
   flex: 1;
-  font-size: 11px;
-  line-height: 1.6;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.55;
   color: #6b7280;
 }
 
@@ -284,13 +250,103 @@
 }
 .mgl-footer-toggle-btn { font-weight:700; color:#000; }
 
+/* Linha inferior: Pagamentos + Redes Sociais lado a lado */
+.mgl-footer-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid #f0f1f3;
+  padding: 14px 0 18px;
+}
+
+/* Formas de Pagamento */
+.mgl-footer-payments {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: none;
+  padding: 0;
+  margin-bottom: 0;
+}
+
+.mgl-footer-payments-label {
+  font-size: 11px;
+  color: #6e6e73;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.mgl-footer-payments-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mgl-pay-icon {
+  display: inline-block;
+  height: 20px;
+  width: auto;
+  border-radius: 5px;
+  overflow: hidden;
+  opacity: 0.88;
+  transition: opacity 0.2s ease;
+  cursor: default;
+  vertical-align: middle;
+}
+
+.mgl-pay-icon:hover {
+  opacity: 1;
+}
+
+/* Redes Sociais */
+.mgl-footer-social {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mgl-footer-social-icons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mgl-social-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.mgl-social-icon:hover {
+  background: #1d1d1f;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.mgl-social-icon--whatsapp:hover {
+  background: #25d366;
+  color: #ffffff;
+}
+
 /* Linha Final: Copyright */
 .mgl-footer-about {
   font-size: 11px;
   color: #8892a0;
   line-height: 1.5;
-  border-top: 1px solid #f0f1f3;
-  padding-top: 16px;
+  padding-top: 0;
   text-align: left;
 }
 
@@ -317,6 +373,11 @@
 }
 
 @media (max-width: 640px) {
+  .mgl-footer-expanded-panel {
+    margin-top: 24px;
+    margin-bottom: 24px;
+    padding: 24px 0 20px;
+  }
   .mgl-footer-col-title { font-size: 15px; }
   .mgl-footer-col-list a { font-size: 14px; }
 
@@ -335,5 +396,29 @@
   .mgl-btn-outline {
     width: 100%;
     max-width: 100%;
+  }
+
+  .mgl-footer-bottom-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 20px;
+    padding: 20px 0;
+  }
+
+  .mgl-footer-payments,
+  .mgl-footer-social {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .mgl-footer-payments-label {
+    font-size: 12px;
+  }
+
+  .mgl-footer-payments-icons,
+  .mgl-footer-social-icons {
+    gap: 8px;
   }
 }

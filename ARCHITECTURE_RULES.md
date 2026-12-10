@@ -1,5 +1,5 @@
 # ==============================================================
-# TEKNIX — REGRAS OFICIAIS DE ARQUITETURA DO MONOREPO
+# Tambli — REGRAS OFICIAIS DE ARQUITETURA DO MONOREPO
 # ==============================================================
 #
 # ESTE DOCUMENTO É REGRA PERMANENTE DO PROJETO.
@@ -11,37 +11,52 @@
 
 # 1. ESTRUTURA OFICIAL
 
-O monorepo TEKNIX possui três aplicações principais:
+O monorepo Tambli possui seis aplicações:
 
 apps/
-├── flow/
-├── hub/
-└── site/
+├── flow/          → sistema interno (Tambli → canais externos)
+├── hub/           → backoffice Tambli (administra Site + Marketplace + Platform)
+├── marketplace/   → Central do Vendedor (vendedores de terceiros)
+├── platform/      → produtos modulares (Agenda, Link, Loja, Perto, etc.)
+├── play/          → checkout universal
+└── site/          → experiência pública (comprador final)
 
-Cada aplicação possui uma responsabilidade própria.
+Cada aplicação possui uma responsabilidade própria e exclusiva.
 
 NÃO misturar responsabilidades entre elas.
 
+Em caso de dúvida sobre responsabilidades, consultar:
+docs/TAMBLI_ARQUITETURA_OFICIAL_V2.md
 
-# 2. FLOW
+
+# 2. FLOW — EXCEÇÃO À ARQUITETURA
 
 apps/flow/
 
-O FLOW é o sistema interno de operação dos marketplaces.
+O FLOW é um sistema INTERNO E SEPARADO utilizado pela própria Tambli para
+administrar suas vendas em marketplaces EXTERNOS.
 
-Responsabilidades principais:
+NÃO é produto para lojistas.
+NÃO é Central do Vendedor Tambli.
+NÃO administra vendedores terceiros.
+NÃO deve aparecer nos produtos contratados por clientes.
+NÃO deve aparecer no Marketplace.
+NÃO deve ser tratado como módulo da Platform.
 
-- Mercado Livre;
-- Shopee;
-- outros marketplaces;
-- sincronização de catálogo;
-- sincronização de vendas;
-- operações de marketplace;
-- estoque operacional relacionado aos marketplaces;
-- pedidos de marketplace;
-- integrações de marketplace;
-- monitoramento de marketplace;
-- processos internos do marketplace.
+Frase definitiva:
+  A própria Tambli anuncia no Mercado Livre → FLOW.
+  Um vendedor terceiro vende dentro da Tambli → MARKETPLACE.
+
+Responsabilidades:
+
+- catálogo próprio da Tambli;
+- estoque próprio;
+- preços por canal externo;
+- anúncios em Mercado Livre, Shopee, Magalu, TikTok Shop;
+- pedidos recebidos dos canais externos;
+- expedição e fiscal;
+- sincronização e integrações;
+- erros dos canais.
 
 REGRA ABSOLUTA:
 
@@ -57,62 +72,48 @@ Não substituir funcionalidades existentes.
 
 Não criar dependências novas desnecessárias.
 
-Não alterar dados do FLOW para solucionar problemas do HUB ou SITE.
+Não alterar dados do FLOW para solucionar problemas do HUB, MARKETPLACE ou SITE.
 
-O FLOW é considerado um sistema existente e funcional.
+O FLOW é considerado um sistema existente e funcional e ISOLADO.
 
 
-# 3. HUB
+# 3. HUB — BACKOFFICE CENTRAL DA TAMBLI
 
 apps/hub/
 
-O HUB é o centro administrativo da loja própria TEKNIX.
+O HUB é o BACKOFFICE PRINCIPAL DA PRÓPRIA TAMBLI.
+Usado exclusivamente pela equipe interna da Tambli.
 
+O HUB administra: SITE + MARKETPLACE + PLATFORM.
+
+O HUB NÃO é somente administrador do Site.
 O HUB NÃO é o FLOW.
-
 O HUB NÃO é o SITE público.
+O HUB NÃO é o MARKETPLACE (não é usado pelo vendedor para gerir suas vendas).
 
 Responsabilidades:
 
-- produtos da loja;
-- catálogo da loja;
-- segmentos;
-- categorias;
-- subcategorias;
-- clientes;
-- pedidos da loja;
-- vendas da loja;
-- checkout;
-- pagamentos;
-- frete;
-- Correios;
-- transportadoras;
-- marketing;
-- promoções;
-- campanhas;
-- mídia;
-- páginas;
-- temas;
-- templates;
-- headers;
-- menus;
-- footers;
-- SEO;
-- configurações da loja;
-- usuários;
-- colaboradores;
-- permissões;
-- integrações;
-- relatórios;
-- Page Builder;
-- gerenciamento das publicações do SITE.
+- visão 360° de cada empresa/cliente do ecossistema;
+- consulta de dados de Marketplace por empresa;
+- consulta de Produtos Tambli (Platform) por empresa;
+- contas, usuários, permissões, KYC;
+- moderação de vendedores e produtos;
+- suspensão, bloqueio, ativação de contas;
+- auditoria de atividade;
+- financeiro da plataforma;
+- relatórios globais;
+- configurações globais do ecossistema;
+- Page Builder e publicação do Site;
+- segmentos, categorias, páginas, temas, SEO;
+- suporte interno;
+- aprovação de KYC de vendedores.
 
 
 # 4. SITE
 
 apps/site/
 
-O SITE é a experiência pública da TEKNIX.
+O SITE é a experiência pública da Tambli.
 
 Ele é destinado ao cliente final.
 
@@ -144,30 +145,44 @@ O SITE deve renderizar o estado publicado.
 
 A arquitetura conceitual oficial é:
 
-FLOW
+FLOW (ISOLADO)
 ↓
-operação de marketplaces
+operação INTERNA da Tambli em canais externos
+(Mercado Livre, Shopee, Magalu, TikTok Shop)
+
+MARKETPLACE
+↓
+Central do Vendedor (lojistas de terceiros)
+↓
+produtos publicados aparecem no SITE
+
+PLATFORM
+↓
+serviços modulares contratáveis
+(Agenda, Link, Loja, Perto, etc.)
 
 HUB
 ↓
-administração da loja própria
+administra SITE + MARKETPLACE + PLATFORM
 ↓
-Page Builder
-↓
-publicação
+Page Builder → publicação
 
 SITE
 ↓
-experiência pública
+experiência pública do comprador final
 
 
 # 6. REGRA FUNDAMENTAL
 
-HUB ADMINISTRA.
+HUB ADMINISTRA o ecossistema Tambli (Site + Marketplace + Platform).
 
-SITE APRESENTA.
+SITE APRESENTA para o comprador final.
 
-FLOW OPERA MARKETPLACES.
+MARKETPLACE OPERA para o vendedor de terceiros.
+
+PLATFORM SERVE os produtos modulares Tambli.
+
+FLOW OPERA CANAIS EXTERNOS — é sistema interno da própria Tambli.
 
 Nunca inverter essas responsabilidades.
 
@@ -407,7 +422,7 @@ O HUB utiliza o design interno administrativo:
 
 ## SITE
 
-O SITE utiliza a identidade visual padrão oficial TEKNIX (1:1 padrão Apple):
+O SITE utiliza a identidade visual padrão oficial Tambli (1:1 padrão Apple):
 
 - Top Announcement Ribbon no topo;
 - Global Header translúcido com navegação e flyout da sacola;
@@ -862,36 +877,61 @@ Nunca:
 Cada sistema possui domínio conceitual próprio.
 
 FLOW:
-Marketplace.
+Sistema interno da Tambli para vender em canais externos (ML, Shopee, Magalu...).
+Não é produto de lojistas. Não é Central do Vendedor.
 
 HUB:
-Loja própria + administração.
+Backoffice central da Tambli. Administra Site + Marketplace + Platform.
+Não é somente administrador do Site.
+
+MARKETPLACE:
+Central do Vendedor Tambli. Para lojistas/vendedores de terceiros.
+
+PLATFORM:
+Produtos modulares Tambli (Agenda, Link, Loja, Perto, Reservas, etc.).
 
 SITE:
-Cliente final.
+Experiência pública da Tambli. Para o comprador final.
+
+FRASE DEFINITIVA:
+  Hub  = administra quem usa e vende DENTRO do ecossistema Tambli.
+  Flow = administra a própria Tambli vendendo FORA da Tambli.
 
 Essa separação deve ser mantida permanentemente.
 
 
 # 42. OBJETIVO FINAL
 
-A arquitetura TEKNIX deve evoluir para:
+A arquitetura Tambli deve evoluir para:
 
 FLOW
 =
-sistema de operação de marketplaces
+sistema interno de operação da Tambli em canais externos
+(ISOLADO dos lojistas e do Marketplace)
 
 HUB
 =
-sistema administrativo completo da loja própria
+sistema administrativo central — backoffice da equipe Tambli
+administra Site + Marketplace + Platform
+visão 360° de cada empresa do ecossistema
+
+MARKETPLACE
+=
+Central do Vendedor — para lojistas de terceiros
+produtos, vendas, entregas, financeiro, reputação
+
+PLATFORM
+=
+produtos modulares contratáveis
+(Agenda, Link, Loja, Orçamentos, Perto, Reservas etc.)
 
 SITE
 =
-loja pública
+experiência pública para o comprador final
 
 PAGE BUILDER
 =
-motor visual de criação e publicação
+motor visual de criação e publicação (gerido pelo HUB)
 
 DESIGN SYSTEM
 =
@@ -906,19 +946,30 @@ fonte de dados com responsabilidades bem definidas
 
 ANTES DE FAZER UMA ALTERAÇÃO, SEMPRE PERGUNTAR:
 
-"Esta funcionalidade pertence ao FLOW, HUB ou SITE?"
+"Esta funcionalidade pertence ao FLOW, HUB, MARKETPLACE, PLATFORM ou SITE?"
 
 Se pertence ao FLOW:
-não implementar no HUB.
+não implementar no HUB nem no MARKETPLACE.
+FLOW é sistema interno da Tambli para canais externos. Não toca lojistas.
 
 Se pertence ao HUB:
-não colocar a lógica administrativa no SITE.
+não colocar lógica administrativa no SITE nem no MARKETPLACE.
+HUB é backoffice interno. O vendedor não acessa o HUB.
+
+Se pertence ao MARKETPLACE:
+não misturar com FLOW (canais externos) nem com HUB (backoffice Tambli).
+MARKETPLACE é para o vendedor de terceiros gerir suas vendas na Tambli.
+
+Se pertence ao PLATFORM:
+não colocar no MARKETPLACE nem no SITE.
+PLATFORM são produtos modulares contratáveis (Agenda, Link, etc.).
 
 Se pertence ao SITE:
 não colocar lógica administrativa no SITE.
+SITE é experiência pública do comprador final.
 
 Se for compartilhado:
-considerar package compartilhado.
+considerar package compartilhado em packages/.
 
 # ==============================================================
 # FIM DAS REGRAS OFICIAIS

@@ -436,7 +436,7 @@
 }
 
 .stats-metrics-grid .stat-card:nth-child(1) { border-top: 3px solid #d9dee5; }
-.stats-metrics-grid .stat-card:nth-child(2) { border-top: 3px solid #b5f500; }
+.stats-metrics-grid .stat-card:nth-child(2) { border-top: 3px solid #1D5EFF; }
 .stats-metrics-grid .stat-card:nth-child(3) { border-top: 3px solid #00a650; }
 .stats-metrics-grid .stat-card:nth-child(4) { border-top: 3px solid #1f2328; }
 

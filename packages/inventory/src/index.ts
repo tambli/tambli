@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TEKNIX MONOREPO — CENTRAL INVENTORY & MARKETPLACE STOCK ENGINE (@teknix/inventory)
+   Tambli MONOREPO — CENTRAL INVENTORY & MARKETPLACE STOCK ENGINE (@teknix/inventory)
    FLOW como centro da verdade de produtos e estoque, sincronização bidirecional
    ========================================================================== */
 

@@ -973,3 +973,123 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
+/* ── Card de Otimização Inteligente para Web ── */
+.media-opt-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.media-opt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 8px;
+}
+
+.media-opt-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #334155;
+}
+
+.media-opt-icon {
+  color: #f59e0b;
+}
+
+.media-opt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 2px 7px;
+  border-radius: 9999px;
+}
+
+.media-opt-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.media-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.media-opt-label {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.media-opt-val {
+  color: #0f172a;
+  font-size: 12px;
+}
+
+.media-opt-val.muted {
+  color: #94a3b8;
+  text-decoration: line-through;
+  font-size: 11px;
+}
+
+.media-opt-val.success {
+  color: #059669;
+}
+
+.media-opt-val.font-bold {
+  font-weight: 700;
+}
+
+.media-opt-savings-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #065f46;
+  background: #d1fae5;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+
+.media-opt-val.format-pill {
+  font-size: 10px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #334155;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+}
+
+.media-opt-footer-note {
+  font-size: 10.5px;
+  color: #059669;
+  background: #f0fdf4;
+  border-radius: 6px;
+  padding: 5px 8px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+

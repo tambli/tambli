@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { searchMercadoLivreCatalog } from '@/services/mercadolivre/catalogSearch'
+import { requireStaff } from '@/lib/require-staff'
 
 export async function POST(request: NextRequest) {
   try {
+    const access = await requireStaff()
+    if ('response' in access) return access.response
+
     const body = await request.json()
     const { query, gtin, brand, model, imageUrl, price } = body
 

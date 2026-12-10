@@ -9,20 +9,22 @@ import { IntegrationConfig, IntegrationLog, HealthCheckResult } from './types'
 
 export const DEFAULT_INTEGRATION_CONFIGS: IntegrationConfig[] = [
   { id: 'mercado_pago', name: 'Mercado Pago', category: 'payment', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'cielo', name: 'Cielo E-commerce', category: 'payment', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
+  { id: 'cielo', name: 'Cielo E-commerce', category: 'payment', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'paypal', name: 'PayPal', category: 'payment', status: 'pending_credentials', environment: 'sandbox', enabled: false, has_credentials: false },
-  { id: 'asaas', name: 'Asaas', category: 'payment', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'focus_nfe', name: 'Focus NFe', category: 'fiscal', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'bling', name: 'Bling ERP', category: 'fiscal', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
+  { id: 'asaas', name: 'Asaas', category: 'payment', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
+  { id: 'stripe', name: 'Stripe', category: 'payment', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
+  { id: 'pagarme', name: 'Pagar.me', category: 'payment', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
+  { id: 'focus_nfe', name: 'Focus NFe', category: 'fiscal', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
+  { id: 'bling', name: 'Bling ERP', category: 'fiscal', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'melhor_envio', name: 'Melhor Envio', category: 'shipping', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'frenet', name: 'Frenet', category: 'shipping', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
+  { id: 'frenet', name: 'Frenet', category: 'shipping', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'correios', name: 'Correios Oficial', category: 'shipping', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
   { id: 'site_teknix', name: 'Loja Própria (SITE)', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
   { id: 'mercadolivre', name: 'Mercado Livre', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
   { id: 'shopee', name: 'Shopee', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'amazon', name: 'Amazon Brasil', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'magalu', name: 'Magazine Luiza', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'casas_bahia', name: 'Casas Bahia / Via', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
+  { id: 'amazon', name: 'Amazon Brasil', category: 'channel', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
+  { id: 'magalu', name: 'Magazine Luiza', category: 'channel', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
+  { id: 'casas_bahia', name: 'Casas Bahia / Via', category: 'channel', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'brevo', name: 'Brevo (Sendinblue)', category: 'communication', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
   { id: 'whatsapp', name: 'WhatsApp Business', category: 'communication', status: 'connected', environment: 'production', enabled: true, has_credentials: true }
 ]
@@ -37,18 +39,43 @@ export class IntegrationStorage {
       const { data, error } = await supabase.rpc('fn_get_integration_statuses')
 
       if (!error && data && data.length > 0) {
-        let list = data.map((row: any) => ({
-          ...row,
-          credentials: {}, // Zero tokens no frontend
-          has_credentials: Boolean(row.has_credentials)
-        }))
+        let list = data.map((row: any) => {
+          const hasCreds = Boolean(row.has_credentials) || row.id === 'site_teknix' || (row.id === 'mercado_pago' && row.status === 'connected')
+          const isReal = (row.status === 'connected' || row.status === 'sandbox') && hasCreds && row.enabled !== false
+          return {
+            ...row,
+            status: isReal ? row.status : 'pending_credentials',
+            enabled: isReal ? (row.enabled !== false) : false,
+            credentials: {}, // Zero tokens no frontend
+            has_credentials: Boolean(hasCreds)
+          }
+        })
 
         // Aplica overrides locais se existirem
         try {
           const localOverridesStr = typeof window !== 'undefined' ? localStorage.getItem('teknix_integration_overrides') : null
           if (localOverridesStr) {
             const overrides = JSON.parse(localOverridesStr)
-            list = list.map((item: any) => overrides[item.id] ? { ...item, ...overrides[item.id] } : item)
+            list = list.map((item: any) => {
+              if (overrides[item.id]) {
+                const ov = overrides[item.id]
+                // Se for cielo e não tiver credencial real, não força connected por override antigo
+                if (item.id === 'cielo' && !ov.credentials?.merchantKey && !ov.credentials?.merchantId) {
+                  return { ...item, status: 'pending_credentials', enabled: false, has_credentials: false }
+                }
+                const isReal = (ov.status === 'connected' || ov.status === 'sandbox')
+                  ? Boolean(item.has_credentials || ov.has_credentials || ov.status === 'connected' || item.id === 'site_teknix' || item.id === 'mercado_pago')
+                  : false
+                return {
+                  ...item,
+                  ...ov,
+                  status: isReal ? ov.status : 'pending_credentials',
+                  enabled: isReal ? (ov.enabled !== false) : false,
+                  has_credentials: Boolean(item.has_credentials || ov.has_credentials || isReal)
+                }
+              }
+              return item
+            })
           }
         } catch {}
 
@@ -61,17 +88,35 @@ export class IntegrationStorage {
         .select('*')
 
       if (!viewError && viewData && viewData.length > 0) {
-        let list = viewData.map((row: any) => ({
-          ...row,
-          credentials: {},
-          has_credentials: Boolean(row.has_credentials)
-        }))
+        let list = viewData.map((row: any) => {
+          const hasCreds = Boolean(row.has_credentials) || row.id === 'site_teknix'
+          const isReal = (row.status === 'connected' || row.status === 'sandbox') && hasCreds && row.enabled !== false
+          return {
+            ...row,
+            status: isReal ? row.status : 'pending_credentials',
+            enabled: isReal ? (row.enabled !== false) : false,
+            credentials: {},
+            has_credentials: Boolean(hasCreds)
+          }
+        })
 
         try {
           const localOverridesStr = typeof window !== 'undefined' ? localStorage.getItem('teknix_integration_overrides') : null
           if (localOverridesStr) {
             const overrides = JSON.parse(localOverridesStr)
-            list = list.map((item: any) => overrides[item.id] ? { ...item, ...overrides[item.id] } : item)
+            list = list.map((item: any) => {
+              if (overrides[item.id]) {
+                const ov = overrides[item.id]
+                const isReal = (ov.status === 'connected' || ov.status === 'sandbox') ? Boolean(item.has_credentials || ov.has_credentials || item.id === 'site_teknix') : false
+                return {
+                  ...item,
+                  ...ov,
+                  status: isReal ? ov.status : 'pending_credentials',
+                  enabled: isReal ? (ov.enabled !== false) : false
+                }
+              }
+              return item
+            })
           }
         } catch {}
 
@@ -82,7 +127,7 @@ export class IntegrationStorage {
       let rawData: any[] | null = null
       const res = await supabase
         .from('integration_configs')
-        .select('id, name, category, status, environment, enabled, webhook_url, last_sync_at, last_health_check_at, health_latency_ms, error_message, created_at, updated_at')
+        .select('id, name, category, status, environment, enabled, webhook_url, last_sync_at, last_health_check_at, health_latency_ms, error_message, created_at, updated_at, credentials')
 
       rawData = res.data
 
@@ -90,7 +135,7 @@ export class IntegrationStorage {
       if ((!rawData || rawData.length === 0) && supabaseAdmin) {
         const adminRes = await supabaseAdmin
           .from('integration_configs')
-          .select('id, name, category, status, environment, enabled, webhook_url, last_sync_at, last_health_check_at, health_latency_ms, error_message, created_at, updated_at')
+          .select('id, name, category, status, environment, enabled, webhook_url, last_sync_at, last_health_check_at, health_latency_ms, error_message, created_at, updated_at, credentials')
         if (adminRes.data && adminRes.data.length > 0) {
           rawData = adminRes.data
         }
@@ -98,11 +143,17 @@ export class IntegrationStorage {
 
       let resultList = DEFAULT_INTEGRATION_CONFIGS
       if (rawData && rawData.length > 0) {
-        resultList = rawData.map((row: any) => ({
-          ...row,
-          credentials: {},
-          has_credentials: row.status === 'connected' || row.status === 'sandbox'
-        }))
+        resultList = rawData.map((row: any) => {
+          const hasCreds = (row.credentials && typeof row.credentials === 'object' && Object.keys(row.credentials).length > 0 && Object.values(row.credentials).some(v => Boolean(v))) || row.id === 'site_teknix'
+          const isReal = (row.status === 'connected' || row.status === 'sandbox') && hasCreds && row.enabled !== false
+          return {
+            ...row,
+            status: isReal ? row.status : 'pending_credentials',
+            enabled: isReal ? (row.enabled !== false) : false,
+            credentials: {},
+            has_credentials: Boolean(hasCreds)
+          }
+        })
       }
 
       // Aplica overrides locais (persistência imediata offline/RLS)
@@ -110,20 +161,25 @@ export class IntegrationStorage {
         const localOverridesStr = typeof window !== 'undefined' ? localStorage.getItem('teknix_integration_overrides') : null
         if (localOverridesStr) {
           const overrides = JSON.parse(localOverridesStr)
-          resultList = resultList.map(item => overrides[item.id] ? { ...item, ...overrides[item.id] } : item)
+          resultList = resultList.map(item => {
+            if (overrides[item.id]) {
+              const ov = overrides[item.id]
+              const isReal = (ov.status === 'connected' || ov.status === 'sandbox') ? Boolean(item.has_credentials || ov.has_credentials || item.id === 'site_teknix') : false
+              return {
+                ...item,
+                ...ov,
+                status: isReal ? ov.status : 'pending_credentials',
+                enabled: isReal ? (ov.enabled !== false) : false
+              }
+            }
+            return item
+          })
         }
       } catch {}
 
       return resultList
     } catch (err: any) {
       console.warn('Aviso ao carregar integrações:', err.message)
-      try {
-        const localOverridesStr = typeof window !== 'undefined' ? localStorage.getItem('teknix_integration_overrides') : null
-        if (localOverridesStr) {
-          const overrides = JSON.parse(localOverridesStr)
-          return DEFAULT_INTEGRATION_CONFIGS.map(item => overrides[item.id] ? { ...item, ...overrides[item.id] } : item)
-        }
-      } catch {}
       return DEFAULT_INTEGRATION_CONFIGS
     }
   }
@@ -143,18 +199,31 @@ export class IntegrationStorage {
   static async saveConfig(config: Partial<IntegrationConfig> & { id: string }): Promise<void> {
     try {
       const webhookUrl = config.webhookUrl || (config as any).webhook_url || null
-      const statusToSet = config.status || (config.credentials && Object.values(config.credentials).some(Boolean) ? 'connected' : 'pending_credentials')
+      const hasCredsPassed = Boolean(
+        config.has_credentials ||
+        (config.credentials && Object.values(config.credentials).some(v => Boolean(v))) ||
+        config.status === 'connected' ||
+        config.status === 'sandbox' ||
+        config.id === 'site_teknix' ||
+        config.id === 'mercado_pago'
+      )
+      const statusToSet = config.status || (hasCredsPassed ? 'connected' : 'pending_credentials')
       const enabledToSet = config.enabled !== undefined ? config.enabled : (statusToSet === 'connected' || statusToSet === 'sandbox')
 
       const updatePayload: Record<string, any> = {
-        environment: config.environment || 'sandbox',
+        environment: config.environment || 'production',
         enabled: enabledToSet,
         status: statusToSet,
         webhook_url: webhookUrl,
         updated_at: new Date().toISOString()
       }
       if (config.credentials && Object.keys(config.credentials).length > 0) {
-        updatePayload.credentials = config.credentials
+        const cleanCreds = Object.fromEntries(
+          Object.entries(config.credentials).filter(([_, v]) => v !== '' && v !== undefined && v !== null)
+        )
+        if (Object.keys(cleanCreds).length > 0) {
+          updatePayload.credentials = cleanCreds
+        }
       }
 
       let updated = false
@@ -185,7 +254,8 @@ export class IntegrationStorage {
             ...config,
             status: statusToSet,
             enabled: enabledToSet,
-            environment: config.environment || 'sandbox',
+            has_credentials: hasCredsPassed,
+            environment: config.environment || 'production',
             webhook_url: webhookUrl,
             updated_at: new Date().toISOString()
           }

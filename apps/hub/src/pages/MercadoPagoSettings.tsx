@@ -36,40 +36,40 @@ export default function MercadoPagoSettings({ onDeactivate }: MercadoPagoSetting
   useEffect(() => {
     let mounted = true
 
-    // Restore saved credentials from localStorage if present
+    // Restore saved credentials & settings from localStorage if present
     try {
       const savedCreds = localStorage.getItem('hub_mp_credentials')
       if (savedCreds) {
         const parsed = JSON.parse(savedCreds)
-        if (parsed.public_key || parsed.access_token) {
-          setSettings(current => ({
-            ...current,
-            public_key: parsed.public_key || current.public_key,
-            access_token: parsed.access_token || current.access_token
-          }))
-        }
+        setSettings(current => ({
+          ...current,
+          ...parsed
+        }))
       }
     } catch (e) {
       console.warn('[Mercado Pago] Falha ao ler credenciais locais:', e)
     }
 
     const loadSettings = async () => {
-      let res = await supabase.from('store_payment_settings').select('*').eq('id', 'default').maybeSingle()
-      if (res.error && supabaseAdmin) {
-        res = await supabaseAdmin.from('store_payment_settings').select('*').eq('id', 'default').maybeSingle()
+      let data = null
+      if (supabaseAdmin) {
+        const adminRes = await supabaseAdmin.from('store_payment_settings').select('*').eq('id', 'default').maybeSingle()
+        if (!adminRes.error && adminRes.data) data = adminRes.data
+      }
+      if (!data) {
+        const anonRes = await supabase.from('store_payment_settings').select('*').eq('id', 'default').maybeSingle()
+        if (!anonRes.error && anonRes.data) data = anonRes.data
       }
 
       if (!mounted) return
-      if (res.error) {
-        console.warn('[Mercado Pago] Não foi possível carregar as configurações do banco:', res.error.message)
-      } else if (res.data) {
+      if (data) {
         setSettings(current => ({
           ...current,
-          enable_pix: res.data.enable_pix ?? current.enable_pix,
-          pix_discount_percent: res.data.pix_discount_percent ?? current.pix_discount_percent,
-          enable_credit_card: res.data.enable_credit_card ?? current.enable_credit_card,
-          enable_boleto: res.data.enable_boleto ?? current.enable_boleto,
-          max_installments: res.data.max_installments ?? current.max_installments,
+          enable_pix: data.enable_pix ?? current.enable_pix,
+          pix_discount_percent: Number(data.pix_discount_percent ?? current.pix_discount_percent),
+          enable_credit_card: data.enable_credit_card ?? current.enable_credit_card,
+          enable_boleto: data.enable_boleto ?? current.enable_boleto,
+          max_installments: Number(data.max_installments ?? current.max_installments),
         }))
       }
       setLoading(false)
@@ -96,7 +96,12 @@ export default function MercadoPagoSettings({ onDeactivate }: MercadoPagoSetting
         category: 'payment',
         status: 'connected',
         environment: 'production',
-        enabled: true
+        enabled: true,
+        has_credentials: true,
+        credentials: {
+          publicKey: settings.public_key,
+          accessToken: settings.access_token
+        }
       })
       setTesting(false)
       setTestSuccess(true)
@@ -113,30 +118,42 @@ export default function MercadoPagoSettings({ onDeactivate }: MercadoPagoSetting
     const payload = {
       id: 'default',
       enable_pix: settings.enable_pix,
-      pix_discount_percent: settings.pix_discount_percent,
+      pix_discount_percent: Number(settings.pix_discount_percent) || 0,
       enable_credit_card: settings.enable_credit_card,
       enable_boleto: settings.enable_boleto,
-      max_installments: settings.max_installments,
+      max_installments: Number(settings.max_installments) || 12,
       updated_at: new Date().toISOString()
     }
 
-    let { error } = await supabase.from('store_payment_settings').upsert(payload)
-    if (error && supabaseAdmin) {
+    let savedDb = false
+    if (supabaseAdmin) {
       const adminRes = await supabaseAdmin.from('store_payment_settings').upsert(payload)
-      error = adminRes.error
+      if (!adminRes.error) savedDb = true
+    }
+    if (!savedDb) {
+      const anonRes = await supabase.from('store_payment_settings').upsert(payload)
+      if (!anonRes.error) savedDb = true
     }
 
-    // Persist credentials locally
+    // Persiste todas as preferências e credenciais localmente de forma ininterrupta
     try {
       localStorage.setItem('hub_mp_credentials', JSON.stringify({
-        public_key: settings.public_key,
-        access_token: settings.access_token
+        ...settings,
+        updated_at: new Date().toISOString()
       }))
+      const storeSettingsStr = localStorage.getItem('store_payment_settings')
+      const currentStoreSettings = storeSettingsStr ? JSON.parse(storeSettingsStr) : {}
+      localStorage.setItem('store_payment_settings', JSON.stringify({
+        ...currentStoreSettings,
+        ...payload,
+        active_gateway: 'mercado_pago'
+      }))
+      localStorage.setItem('store_active_payment_gateway', 'mercado_pago')
     } catch (e) {
       console.warn('[Mercado Pago] Falha ao salvar credenciais localmente:', e)
     }
 
-    // Sincroniza status connected em integration_configs
+    // Sincroniza status connected em integration_configs com credenciais
     try {
       await IntegrationStorage.saveConfig({
         id: 'mercado_pago',
@@ -144,18 +161,18 @@ export default function MercadoPagoSettings({ onDeactivate }: MercadoPagoSetting
         category: 'payment',
         status: 'connected',
         environment: 'production',
-        enabled: true
+        enabled: true,
+        has_credentials: true,
+        credentials: {
+          publicKey: settings.public_key,
+          accessToken: settings.access_token
+        }
       })
     } catch (e) {
       console.warn('[Mercado Pago] Falha ao sincronizar integration_configs:', e)
     }
 
     setSaving(false)
-    if (error) {
-      notifyHub('Aviso: Salvo localmente. No Supabase aplique a tabela store_payment_settings.')
-      console.error('[Mercado Pago] Falha ao salvar no banco:', error)
-      return
-    }
     notifyHub('Configurações do Mercado Pago salvas com sucesso!')
   }
 

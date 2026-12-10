@@ -12,7 +12,7 @@ export interface WhatsappSettings {
 export const DEFAULT_WHATSAPP_SETTINGS: WhatsappSettings = {
   enabled: true,
   phoneNumber: '5511998887766',
-  defaultMessage: 'Olá! Vim do site TEKNIX e gostaria de tirar uma dúvida sobre os produtos.',
+  defaultMessage: 'Olá! Vim do site Tambli e gostaria de tirar uma dúvida sobre os produtos.',
   position: 'br',
   pageDisplayMode: 'all',
   selectedPages: ['home', 'products', 'categories', 'cart', 'institutional']
@@ -22,7 +22,7 @@ export async function loadWhatsappSettings(): Promise<WhatsappSettings> {
   let localPagesConfig: { mode?: 'all' | 'specific' | 'exclude'; pages?: string[] } = {}
   try {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('teknix_whatsapp_pages_config')
+      const stored = localStorage.getItem('tambli_whatsapp_pages_config') || localStorage.getItem('teknix_whatsapp_pages_config')
       if (stored) localPagesConfig = JSON.parse(stored)
     }
   } catch {}

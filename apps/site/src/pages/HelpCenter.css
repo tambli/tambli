@@ -26,6 +26,7 @@
 .help-order-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #F7F7F7; color: #0071e3; }
 .help-shortcuts { display: grid; }
 .help-shortcut { border-bottom: 1px solid #eef0f2; font-size: 14px; }
+.help-shortcut { min-height: 72px; padding-block: 16px; }
 .help-shortcut > span:nth-child(2) { flex: 1; display: grid; gap: 4px; }
 .help-shortcut strong { font-size: 14px; font-weight: 600; }
 .help-shortcut small { color: #666666; font-size: 13px; line-height: 1.35; }

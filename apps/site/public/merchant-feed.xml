@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
-    <title>TEKNIX Ferramentas — Feed Google Shopping</title>
-    <link>https://teknixbrasil.com.br</link>
-    <description>Feed oficial de produtos do catálogo TEKNIX para o Google Merchant Center</description>
+    <title>Tambli Ferramentas — Feed Google Shopping</title>
+    <link>https://tambli.com.br</link>
+    <description>Feed oficial de produtos do catálogo Tambli para o Google Merchant Center</description>
     <item>
       <g:id>NMI-54</g:id>
       <g:title>Microfone De Lapela Sem Fio J6 Lavalier Tipo-c Ios Android Preto</g:title>
       <g:description>Microfone De Lapela Sem Fio J6 Lavalier Tipo-c Ios Android Preto</g:description>
-      <g:link>https://teknixbrasil.com.br/microfone-de-lapela-sem-fio-j6-lavalier-tipo-c-ios-android-preto</g:link>
+      <g:link>https://tambli.com.br/microfone-de-lapela-sem-fio-j6-lavalier-tipo-c-ios-android-preto</g:link>
       <g:image_link>https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789185595398_79hmo.png</g:image_link>
       <g:availability>in_stock</g:availability>
       <g:price>149.90 BRL</g:price>
@@ -17,24 +17,6 @@
       <g:condition>new</g:condition>
       <g:mpn>NMI-54</g:mpn>
       <g:gtin>7835213656545</g:gtin>
-      <g:shipping>
-        <g:country>BR</g:country>
-        <g:service>Envio Padrão</g:service>
-        <g:price>0.00 BRL</g:price>
-      </g:shipping>
-    </item>
-    <item>
-      <g:id>TKX-GBDTLM</g:id>
-      <g:title>dasda da</g:title>
-      <g:description>dasda dadasda dadasda dadasda dadasda da</g:description>
-      <g:link>https://teknixbrasil.com.br/dasda-da</g:link>
-      <g:image_link>https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789184262845_gtcvz.png</g:image_link>
-      <g:availability>in_stock</g:availability>
-      <g:price>434.00 BRL</g:price>
-      <g:brand>TEKNIX</g:brand>
-      <g:condition>new</g:condition>
-      <g:mpn>TKX-GBDTLM</g:mpn>
-      <g:identifier_exists>no</g:identifier_exists>
       <g:shipping>
         <g:country>BR</g:country>
         <g:service>Envio Padrão</g:service>
@@ -113,7 +95,7 @@ CONTEÚDO E RECURSOS
 Microfone de lapela sem fio A’gold para utilização com smartphone, com receptor compatível, conexão sem fio, função de cancelamento de ruído e função Mute.
 
 Antes da compra, confira a entrada do seu celular e selecione a versão de receptor compatível.</g:description>
-      <g:link>https://teknixbrasil.com.br/microfone-lapela-a-gold-mcf-38d-sem-fio-para-iphone-e-android-com-2-microfones</g:link>
+      <g:link>https://tambli.com.br/microfone-lapela-a-gold-mcf-38d-sem-fio-para-iphone-e-android-com-2-microfones</g:link>
       <g:image_link>https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789190857939_8dccf.png</g:image_link>
       <g:availability>in_stock</g:availability>
       <g:price>89.90 BRL</g:price>
@@ -137,13 +119,100 @@ O Power Bank H’Maston YD75 oferece capacidade de 10.000mAh em um design compac
 Ideal para viagens, trabalho e uso diário, permitindo carregar diferentes aparelhos sem precisar levar vários acessórios.
 
 Principais características: 10.000mAh de capacidade, potência indicada de até 37,5W, carregamento magnético MagSafe, cabos integrados e acabamento preto compacto. Compatível com diversos smartphones Apple, Samsung, Motorola, Xiaomi e outras marcas, conforme o padrão de conexão do aparelho.</g:description>
-      <g:link>https://teknixbrasil.com.br/carregador-portatil-power-bank-magsafe-10000mah-c-cabos-preto</g:link>
+      <g:link>https://tambli.com.br/carregador-portatil-power-bank-magsafe-10000mah-c-cabos-preto</g:link>
       <g:image_link>https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789192069202_8gx9r.png</g:image_link>
       <g:availability>in_stock</g:availability>
       <g:price>97.00 BRL</g:price>
       <g:brand>TEKNIX</g:brand>
       <g:condition>new</g:condition>
       <g:mpn>TKX-Q2QXN8</g:mpn>
+      <g:identifier_exists>no</g:identifier_exists>
+      <g:shipping>
+        <g:country>BR</g:country>
+        <g:service>Envio Padrão</g:service>
+        <g:price>0.00 BRL</g:price>
+      </g:shipping>
+    </item>
+    <item>
+      <g:id>TKX-5057327773</g:id>
+      <g:title>Hollyland Microfone Sem Fio Duplo Lark M2 Usb-c Para iPhone Cor Preto</g:title>
+      <g:description>HOLLYLAND LARK M2 USB-C — MICROFONE SEM FIO DUPLO
+
+Grave vídeos, entrevistas, podcasts, aulas, lives e conteúdos para redes sociais com áudio nítido, limpo e profissional.
+
+O Hollyland LARK M2 USB-C é um sistema de microfone sem fio compacto desenvolvido para gravações com até 2 pessoas simultaneamente. Com transmissão sem fio de longo alcance, captação omnidirecional e áudio em alta resolução, é uma excelente opção para criadores de conteúdo que precisam de praticidade e qualidade de áudio.
+
+O receptor possui conexão USB-C, permitindo conexão direta com smartphones, tablets, notebooks e outros dispositivos compatíveis.
+
+COMPATIBILIDADE
+
+Smartphones Android com USB-C
+iPhones com conector USB-C
+iPad Pro com USB-C
+Tablets com USB-C
+Notebooks e computadores com USB-C
+
+PRINCIPAIS DESTAQUES
+
+Kit para gravação de até 2 pessoas
+Alcance sem fio de até 300 metros em condições ideais
+Áudio em 48 kHz / 24 bits
+Microfones omnidirecionais integrados
+Conexão através de receptor USB-C
+Bateria com autonomia de até 10 horas
+Design compacto, leve e discreto
+Clipes magnéticos para diferentes formas de uso
+
+ESPECIFICAÇÕES TÉCNICAS
+
+SISTEMA SEM FIO
+
+Tecnologia sem fio: Híbrida analógica/digital
+Transmissores incluídos: 2 microfones Clip-On
+Alcance operacional máximo: até 300 metros
+Método de transmissão: QPSK 2,4 GHz
+Resposta de frequência: 20 Hz a 20 kHz
+
+RECEPTOR
+
+Conexão: USB-C
+Número de canais de áudio: 2
+Resposta de frequência: 20 Hz a 20 kHz
+Tipo de bateria: Recarregável integrada
+Capacidade da bateria: 145 mAh
+Tempo de carregamento: aproximadamente 1,5 hora
+Autonomia: até 10 horas
+
+TRANSMISSORES
+
+Microfone: Integrado
+Padrão polar: Omnidirecional
+Controle de nível automático: Sim
+Função silenciar: Sim
+Taxa de amostragem: 48 kHz
+Profundidade de bits: 24 bits
+Resposta de frequência: 20 Hz a 20 kHz
+Antena: Interna
+
+BATERIA DOS TRANSMISSORES
+
+Tipo: Recarregável integrada
+Capacidade: 90 mAh
+Tempo de carregamento: aproximadamente 1,5 hora
+Autonomia: até 10 horas
+
+MICROFONE
+
+Tipo: Integrado
+Padrão polar: Omnidirecional
+Resposta de frequência: 20 Hz</g:description>
+      <g:link>https://tambli.com.br/hollyland-microfone-sem-fio-duplo-lark-m2-usb-c-para-iphone-cor-preto</g:link>
+      <g:image_link>https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789769468372_dmkg1.png</g:image_link>
+      <g:availability>in_stock</g:availability>
+      <g:price>1.00 BRL</g:price>
+      <g:brand>Hollyland</g:brand>
+      <g:condition>new</g:condition>
+      <g:mpn>TKX-5057327773</g:mpn>
       <g:identifier_exists>no</g:identifier_exists>
       <g:shipping>
         <g:country>BR</g:country>
@@ -161,7 +230,7 @@ As dimensões da embalagem são 26 cm de altura, 21 cm de largura e 6 cm de comp
 O modelo BOM-3922 é uma escolha inteligente para quem busca qualidade e funcionalidade em um único produto. Com este conjunto, você estará preparado para enfrentar qualquer projeto, seja em casa ou no trabalho, tornando suas atividades mais práticas e eficientes.
 
 Garantia do vendedor: 30 dias</g:description>
-      <g:link>https://teknixbrasil.com.br/kit-multifuncional-brocas-bits-soquetes-111-pecas-bomvink-remover-dos-favoritos</g:link>
+      <g:link>https://tambli.com.br/kit-multifuncional-brocas-bits-soquetes-111-pecas-bomvink-remover-dos-favoritos</g:link>
       <g:image_link>https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789223802398_e8ms6.png</g:image_link>
       <g:availability>in_stock</g:availability>
       <g:price>139.90 BRL</g:price>
@@ -245,7 +314,7 @@ Com empunhadura soft grip
 Não
 Com indicador de carga de bateria
 Não</g:description>
-      <g:link>https://teknixbrasil.com.br/furadeira-parafusadeira-recarregavel-sem-fio-12v-com-2-bits</g:link>
+      <g:link>https://tambli.com.br/furadeira-parafusadeira-recarregavel-sem-fio-12v-com-2-bits</g:link>
       <g:image_link>https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789222337425_ow5n9.png</g:image_link>
       <g:availability>in_stock</g:availability>
       <g:price>158.90 BRL</g:price>
@@ -296,7 +365,7 @@ Conteúdo do Kit:
 1x Bico Direcionador Ajustável.
 1x Maleta de Transporte.
 1x Cabo de carregamento USB.</g:description>
-      <g:link>https://teknixbrasil.com.br/pistola-da-agua-lavadora-alta-pressao-recarregavel-portatil-preto</g:link>
+      <g:link>https://tambli.com.br/pistola-da-agua-lavadora-alta-pressao-recarregavel-portatil-preto</g:link>
       <g:image_link>https://ykgprfzfnffooqmfbeox.supabase.co/storage/v1/object/public/media/products/images/1789226749679_9xxl8.png</g:image_link>
       <g:availability>in_stock</g:availability>
       <g:price>349.00 BRL</g:price>

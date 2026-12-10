@@ -87,7 +87,7 @@ export default function WhatsAppHub() {
                 <textarea
                   className="w-textarea"
                   rows={3}
-                  defaultValue="Olá! Gostaria de mais informações sobre os produtos da TEKNIX."
+                  defaultValue="Olá! Gostaria de mais informações sobre os produtos da Tambli."
                 />
               </div>
             </div>
@@ -99,7 +99,7 @@ export default function WhatsAppHub() {
 
             <div className="phone-mockup">
               <div className="phone-screen">
-                <div className="mock-site-header">TEKNIX Store</div>
+                <div className="mock-site-header">Tambli Store</div>
                 <div className="mock-site-content">
                   <div className="mock-banner"></div>
                   <div className="mock-prod-row">
@@ -192,7 +192,7 @@ export default function WhatsAppHub() {
           <div className="w-template-box">
             <div className="w-template-label">Modelo: Confirmação de Pedido</div>
             <pre className="w-template-code">
-{`Olá {{nome}}, seu pedido #{{pedido_id}} foi confirmado com sucesso na TEKNIX!
+{`Olá {{nome}}, seu pedido #{{pedido_id}} foi confirmado com sucesso na Tambli!
 Valor total: R$ {{valor_total}}
 Estamos preparando o envio.`}
             </pre>

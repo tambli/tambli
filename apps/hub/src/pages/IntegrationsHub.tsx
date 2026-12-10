@@ -76,7 +76,7 @@ export default function IntegrationsHub() {
     payer: {
       first_name: 'Alison Silva',
       identification: { number: '123.456.789-00' },
-      email: 'cliente@teknix.com.br'
+      email: 'cliente@tambli.com.br'
     }
   }, null, 2))
   const [webhookResult, setWebhookResult] = useState<any>(null)
@@ -107,13 +107,17 @@ export default function IntegrationsHub() {
 
     // Sincronização cruzada entre telas (IntegrationsAdd, IntegrationsApiHub, PaymentCheckoutPage)
     const handleIntegrationUpdate = () => loadData(false)
+    window.addEventListener('tambli_integrations_updated', handleIntegrationUpdate)
     window.addEventListener('teknix_integrations_updated', handleIntegrationUpdate)
 
-    let bc: BroadcastChannel | null = null
+    let bcTambli: BroadcastChannel | null = null
+    let bcTeknix: BroadcastChannel | null = null
     try {
       if ('BroadcastChannel' in window) {
-        bc = new BroadcastChannel('teknix_integrations_sync')
-        bc.onmessage = () => loadData(false)
+        bcTambli = new BroadcastChannel('tambli_integrations_sync')
+        bcTambli.onmessage = () => loadData(false)
+        bcTeknix = new BroadcastChannel('teknix_integrations_sync')
+        bcTeknix.onmessage = () => loadData(false)
       }
     } catch {}
 
@@ -121,8 +125,10 @@ export default function IntegrationsHub() {
       window.clearInterval(refreshInterval)
       window.removeEventListener('focus', handleFocus)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('tambli_integrations_updated', handleIntegrationUpdate)
       window.removeEventListener('teknix_integrations_updated', handleIntegrationUpdate)
-      bc?.close()
+      bcTambli?.close()
+      bcTeknix?.close()
       supabase.removeChannel(sub)
     }
   }, [])
@@ -188,7 +194,7 @@ export default function IntegrationsHub() {
         const res = await MelhorEnvioService.testConnection()
         alert(`[Melhor Envio] ${res.message} (Latência: ${res.latencyMs}ms)`)
       } else if (config.id === 'mercadolivre') {
-        alert(`[Mercado Livre] Conexão ativa com a conta TEKNIXBRASIL (Seller ID 470831049). Sincronização operacional.`)
+        alert(`[Mercado Livre] Conexão ativa com a conta TEKNIXBRASIL / Tambli (Seller ID 470831049). Sincronização operacional.`)
       } else if (config.id === 'brevo') {
         alert(`[Brevo] API de e-mails transacionais conectada com sucesso para alisonsilvathiago@gmail.com.`)
       } else if (config.id === 'whatsapp') {

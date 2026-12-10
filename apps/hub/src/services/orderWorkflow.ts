@@ -18,6 +18,7 @@ export interface OrderWorkflowResult {
   order?: any
   stockUpdated?: boolean
   error?: string
+  correlationId?: string
 }
 
 export class OrderWorkflow {

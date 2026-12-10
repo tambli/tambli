@@ -49,6 +49,8 @@ export interface Product {
     specifications?: any
     segment_id?: string
     category_id?: string
+    reviews_count?: number
+    rating?: number
   }
 }
 

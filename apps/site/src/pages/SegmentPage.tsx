@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import PageRenderer from '../components/PageRenderer'
 import { getProducts } from '../services/products'
 import type { Product } from '../types/database'
+import TambliLoader from '../components/TambliLoader'
 import './SegmentPage.css'
 
 interface PageData {
@@ -72,7 +73,7 @@ export default function SegmentPage() {
   if (loading) {
     return (
       <div className="segment-loading">
-        <div className="spinner" />
+        <TambliLoader compact active size={36} />
       </div>
     )
   }

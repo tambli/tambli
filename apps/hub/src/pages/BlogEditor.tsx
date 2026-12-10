@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import MediaLibraryModal from '../components/MediaLibraryModal'
 import './BlogEditor.css'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
@@ -52,6 +53,7 @@ function BlockEditor({
   isLast: boolean
 }) {
   const [uploading, setUploading] = useState(false)
+  const [mediaLibOpen, setMediaLibOpen] = useState(false)
   const imgRef = useRef<HTMLInputElement>(null)
 
   async function handleImageUpload(file: File) {
@@ -152,7 +154,7 @@ function BlockEditor({
             ) : (
               <div
                 className="block-image-dropzone"
-                onClick={() => imgRef.current?.click()}
+                onClick={() => setMediaLibOpen(true)}
                 onDragOver={e => e.preventDefault()}
                 onDrop={e => {
                   e.preventDefault()
@@ -173,18 +175,14 @@ function BlockEditor({
                     <small>JPG, PNG, WebP — máx. 10 MB</small>
                   </>
                 )}
-                <input
-                  ref={imgRef}
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={e => {
-                    const file = e.target.files?.[0]
-                    if (file) handleImageUpload(file)
-                  }}
-                />
               </div>
             )}
+            <MediaLibraryModal
+              isOpen={mediaLibOpen}
+              onClose={() => setMediaLibOpen(false)}
+              onSelectMedia={(url) => { onChange({ ...block, imageUrl: url }); setMediaLibOpen(false) }}
+              title="Biblioteca de Mídia do Blog"
+            />
             <input
               className="block-image-caption"
               placeholder="Legenda da imagem (opcional)"
@@ -256,8 +254,8 @@ export default function BlogEditor() {
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(isEditing)
   const [coverUploading, setCoverUploading] = useState(false)
+  const [coverLibOpen, setCoverLibOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'content' | 'seo'>('content')
-  const coverRef = useRef<HTMLInputElement>(null)
 
   // Auto-slug a partir do título
   useEffect(() => {
@@ -370,7 +368,7 @@ export default function BlogEditor() {
         blocks,
         status: publish ? 'published' : 'draft',
         published_at: publish ? new Date().toISOString() : null,
-        author_name: localStorage.getItem('user_name') || 'TEKNIX',
+        author_name: localStorage.getItem('user_name') || 'Tambli',
         updated_at: new Date().toISOString(),
       }
 
@@ -440,16 +438,16 @@ export default function BlogEditor() {
           {/* Capa */}
           <div
             className="blog-cover-zone"
-            onClick={() => !coverImage && coverRef.current?.click()}
+            onClick={() => !coverImage && setCoverLibOpen(true)}
           >
             {coverImage ? (
               <div className="blog-cover-preview">
                 <img src={coverImage} alt="Capa do post" />
                 <div className="blog-cover-overlay">
-                  <button onClick={() => coverRef.current?.click()} disabled={coverUploading}>
+                  <button onClick={(e) => { e.stopPropagation(); setCoverLibOpen(true) }} disabled={coverUploading}>
                     {coverUploading ? 'Enviando...' : 'Trocar capa'}
                   </button>
-                  <button onClick={() => setCoverImage(null)} className="remove">Remover</button>
+                  <button onClick={(e) => { e.stopPropagation(); setCoverImage(null) }} className="remove">Remover</button>
                 </div>
               </div>
             ) : (
@@ -469,17 +467,13 @@ export default function BlogEditor() {
                 )}
               </div>
             )}
-            <input
-              ref={coverRef}
-              type="file"
-              accept="image/*"
-              style={{ display: 'none' }}
-              onChange={e => {
-                const f = e.target.files?.[0]
-                if (f) handleCoverUpload(f)
-              }}
-            />
           </div>
+          <MediaLibraryModal
+            isOpen={coverLibOpen}
+            onClose={() => setCoverLibOpen(false)}
+            onSelectMedia={(url) => { setCoverImage(url); setCoverLibOpen(false) }}
+            title="Imagem de Capa do Post"
+          />
 
           {/* Título principal */}
           <textarea
@@ -501,7 +495,7 @@ export default function BlogEditor() {
 
           {/* Slug */}
           <div className="blog-slug-row">
-            <span className="blog-slug-prefix">https://teknixbrasil.com.br/blog/</span>
+            <span className="blog-slug-prefix">https://tambli.com.br/blog/</span>
             <input
               className="blog-slug-input"
               value={slug}
@@ -610,7 +604,7 @@ export default function BlogEditor() {
               <div className="blog-seo-preview">
                 <p className="seo-preview-label">Preview no Google</p>
                 <div className="seo-preview-card">
-                  <div className="seo-preview-url">teknixbrasil.com.br/blog/{slug || 'url-do-post'}</div>
+                  <div className="seo-preview-url">tambli.com.br/blog/{slug || 'url-do-post'}</div>
                   <div className="seo-preview-title">{seoTitle || title || 'Título do post'}</div>
                   <div className="seo-preview-desc">{seoDesc || summary || 'Descrição do post...'}</div>
                 </div>

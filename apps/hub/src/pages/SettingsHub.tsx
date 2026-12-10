@@ -58,10 +58,10 @@ export default function SettingsHub() {
 
   // Mock form states
   const [contactData, setContactData] = useState({
-    storeName: 'TEKNIX Ferramentas & Iluminação',
+    storeName: 'Tambli Ferramentas & Iluminação',
     phone: '(11) 99888-7766',
     whatsapp: '5511998887766',
-    email: 'sac@teknix.com.br',
+    email: 'sac@tambli.com.br',
     cnpj: '12.345.678/0001-90',
     address: 'Av. Paulista, 1000 - São Paulo/SP'
   })
@@ -72,7 +72,7 @@ export default function SettingsHub() {
     requireCpf: true,
     requirePhone: true,
     allowGuest: true,
-    customMessage: 'Agradecemos sua preferência pela TEKNIX! Seu pedido será postado em até 24h úteis.'
+    customMessage: 'Agradecemos sua preferência pela Tambli! Seu pedido será postado em até 24h úteis.'
   })
 
   const [nfeData, setNfeData] = useState({
@@ -84,18 +84,18 @@ export default function SettingsHub() {
   })
 
   const [scriptsData, setScriptsData] = useState({
-    gtmId: 'GTM-TKNX123',
+    gtmId: 'GTM-TMBL123',
     ga4Id: 'G-99887766',
     fbPixelId: '123456789012345',
     tiktokPixelId: 'TT-987654321'
   })
 
   const [domainData, setDomainData] = useState({
-    customDomain: 'loja.teknix.com.br',
+    customDomain: 'loja.tambli.com.br',
     sslStatus: 'Ativo e Seguro (HTTPS)'
   })
 
-  const [checkoutMessage, setCheckoutMessage] = useState('Agradecemos sua preferência pela TEKNIX! Seu pedido será postado em até 24h úteis.')
+  const [checkoutMessage, setCheckoutMessage] = useState('Agradecemos sua preferência pela Tambli! Seu pedido será postado em até 24h úteis.')
 
   useEffect(() => {
     loadWhatsappSettings().then(setWhatsappData).catch(() => notifyHub('Não foi possível carregar as configurações do WhatsApp.', 'error'))
@@ -103,7 +103,7 @@ export default function SettingsHub() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('teknix:hub:settings')
+      const saved = localStorage.getItem('tambli:hub:settings') || localStorage.getItem('teknix:hub:settings')
       if (!saved) return
       const data = JSON.parse(saved)
       if (data.contactData) setContactData(prev => ({ ...prev, ...data.contactData }))
@@ -121,9 +121,12 @@ export default function SettingsHub() {
     setSaving(true)
     try {
       await saveWhatsappSettings(whatsappData)
-      localStorage.setItem('teknix:hub:settings', JSON.stringify({
+      const payload = JSON.stringify({
         contactData, checkoutData, checkoutMessage, nfeData, scriptsData, domainData
-      }))
+      })
+      localStorage.setItem('tambli:hub:settings', payload)
+      localStorage.setItem('teknix:hub:settings', payload)
+      window.dispatchEvent(new Event('tambli:settings-updated'))
       window.dispatchEvent(new Event('teknix:settings-updated'))
       setSaving(false)
       notifyHub('Configurações salvas com sucesso!')
@@ -134,12 +137,13 @@ export default function SettingsHub() {
   }
 
   return (
-    <div className="settings-page-layout">
-      {/* Settings Navigation Sidebar */}
-      <aside className="settings-nav-sidebar">
-        <div className="settings-back-header" onClick={() => navigate('/hub')}>
-          <ChevronLeft size={18} /> Configurações
-        </div>
+    <div className={`settings-page-layout ${activeSection === 'users' ? 'settings-page-layout-no-sidebar' : ''}`}>
+      {/* Settings Navigation Sidebar (ocultado quando tab=users para exibir somente a gestão de permissões) */}
+      {activeSection !== 'users' && (
+        <aside className="settings-nav-sidebar">
+          <div className="settings-back-header" onClick={() => navigate('/hub')}>
+            <ChevronLeft size={18} /> Configurações
+          </div>
 
         {/* Pagamentos e Envios */}
         <div className="settings-group">
@@ -261,6 +265,7 @@ export default function SettingsHub() {
           </button>
         </div>
       </aside>
+      )}
 
       {/* Main Settings Content Area */}
       <main className="settings-content-area">
@@ -601,7 +606,7 @@ export default function SettingsHub() {
                         </div>
                         <div className="browser-url-pill">
                           <Globe size={11} color="#94a3b8" />
-                          <span>teknixbrasil.com.br{AVAILABLE_PAGES.find(p => p.id === previewSimulatedPage)?.path || ''}</span>
+                          <span>tambli.com.br{AVAILABLE_PAGES.find(p => p.id === previewSimulatedPage)?.path || ''}</span>
                         </div>
                       </div>
 
@@ -655,7 +660,7 @@ export default function SettingsHub() {
                       <div className="browser-viewport-content">
                         {/* Header Simulado da Loja */}
                         <div className="viewport-store-header">
-                          <span className="viewport-logo-text">TEKNIX</span>
+                          <span className="viewport-logo-text">Tambli</span>
                           <div className="viewport-nav-items">
                             <span>Ferramentas</span>
                             <span>Mac</span>
@@ -737,7 +742,7 @@ export default function SettingsHub() {
                               <div className={`preview-whatsapp-popup pos-${whatsappData.position || 'br'}`}>
                                 <div className="preview-popup-top">
                                   <div>
-                                    <h4>Fale com a Teknix</h4>
+                                    <h4>Fale com a Tambli</h4>
                                     <span>Resposta rápida</span>
                                   </div>
                                   <button
@@ -750,7 +755,7 @@ export default function SettingsHub() {
                                 </div>
                                 <div className="preview-popup-content">
                                   <div className="preview-speech-bubble">
-                                    {whatsappData.defaultMessage || 'Olá! Vim do site TEKNIX e gostaria de tirar uma dúvida sobre os produtos.'}
+                                    {whatsappData.defaultMessage || 'Olá! Vim do site Tambli e gostaria de tirar uma dúvida sobre os produtos.'}
                                   </div>
                                   <button type="button" className="preview-send-btn-mock">
                                     Iniciar Conversa
@@ -894,11 +899,11 @@ export default function SettingsHub() {
               {/* Checkout acelerado */}
               <div className="settings-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 className="settings-card-title" style={{ margin: 0 }}>Checkout acelerado TEKNIX Pay</h3>
+                  <h3 className="settings-card-title" style={{ margin: 0 }}>Checkout acelerado Tambli Pay</h3>
                   <input type="checkbox" className="toggle-switch-input" defaultChecked />
                 </div>
                 <div style={{ background: '#F7F7F7', border: '1px solid #e5e7eb', borderRadius: 8, padding: 14 }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#1f2328' }}>Benefício exclusivo TEKNIX Pay</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#1f2328' }}>Benefício exclusivo Tambli Pay</div>
                   <div style={{ fontSize: '0.8rem', color: '#666666', marginTop: 4 }}>Preenchimento automático de dados e cartões salvos. Aumente em até 7% a conversão.</div>
                 </div>
               </div>
@@ -1099,7 +1104,7 @@ export default function SettingsHub() {
                       className="settings-textarea"
                       rows={3}
                       placeholder='Ex.: <meta name="google-site-verification" content="contenido" />'
-                      value='<meta name="google-site-verification" content="teknix-verification-code-2026" />'
+                      value='<meta name="google-site-verification" content="tambli-verification-code-2026" />'
                       onChange={() => {}}
                     />
                   </div>
