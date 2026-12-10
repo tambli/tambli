@@ -156,6 +156,14 @@
       "destination": "/api/internal/migrate-fiscal.ts"
     },
     {
+      "source": "/api/notifications/send-email",
+      "destination": "/api/notifications/send-email.ts"
+    },
+    {
+      "source": "/api/payments/mercadopago",
+      "destination": "/api/payments/mercadopago.ts"
+    },
+    {
       "source": "/((?!api(?:/|$)|webhooks(?:/|$)|oauth(?:/|$)|auth(?:/|$)|fiscal(?:/|$)|internal(?:/|$)).*)",
       "destination": "/"
     }

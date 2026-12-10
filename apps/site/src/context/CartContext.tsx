@@ -213,7 +213,10 @@ export function getCartSessionCode(): string {
 export function getCheckoutHref(items: CartItem[]): string {
   if (typeof window === 'undefined') return '/checkout'
   const host = window.location.hostname
-  const isProd = host === 'teknixbrasil.com.br' ||
+  const isProd = host === 'tambli.com.br' ||
+    host === 'www.tambli.com.br' ||
+    host.endsWith('tambli.com.br') ||
+    host === 'teknixbrasil.com.br' ||
     host === 'www.teknixbrasil.com.br' ||
     host.endsWith('teknixbrasil.com.br')
 
@@ -221,9 +224,9 @@ export function getCheckoutHref(items: CartItem[]): string {
   const cartParam = items && items.length > 0 ? `?cart=${encodeURIComponent(JSON.stringify(items))}` : ''
 
   if (isProd) {
-    return `https://play.teknixbrasil.com.br/${cartCode}${cartParam}`
+    return `https://play.tambli.com.br/${cartCode}${cartParam}`
   } else {
-    return `/checkout/${cartCode}${cartParam}`
+    return `http://localhost:5176/${cartCode}${cartParam}`
   }
 }
 

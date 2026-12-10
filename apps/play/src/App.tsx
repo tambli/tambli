@@ -18,6 +18,37 @@ export const App: React.FC = () => {
   const [isConfirming, setIsConfirming] = useState(false)
   const [launchingModule, setLaunchingModule] = useState<string | null>(null)
 
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
+  const search = typeof window !== 'undefined' ? window.location.search : ''
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  const siteBaseUrl = isLocalHost ? 'http://localhost:5173' : 'https://tambli.com.br'
+
+  // Redireciona raiz pura do Play (/) para a Home do Site; remove /checkout se vier na URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (!params.get('session') && (window.location.pathname === '/' || window.location.pathname === '')) {
+      window.location.replace(`${siteBaseUrl}/`)
+      return
+    }
+    if (window.location.pathname.startsWith('/checkout')) {
+      const stripped = window.location.pathname.replace(/^\/checkout\/?/, '/')
+      window.location.replace(`${stripped || '/'}${window.location.search}`)
+    }
+  }, [siteBaseUrl])
+
+  // Qualquer rota no domínio Play (ex: /TK-SERRA-CIRC, /907428295, etc.) renderiza o Checkout oficial 1:1 sem "/checkout" na URL
+  if (pathname !== '/' && pathname !== '' && !pathname.startsWith('/checkout')) {
+    return (
+      <iframe
+        src={`${siteBaseUrl}/checkout${pathname}${search}`}
+        title="Tambli Play — Checkout"
+        style={{ width: '100vw', height: '100vh', border: 'none', display: 'block' }}
+      />
+    )
+  }
+
   // 1. Resolução do sessionId via Query String
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -29,9 +60,9 @@ export const App: React.FC = () => {
     }
   }, [])
 
-  // 2. Busca dos dados da sessão quando sessionId muda
+  // 2. Busca dos dados da sessão quando sessionId muda (ignora sessões diretas /checkout/:sku)
   useEffect(() => {
-    if (!sessionId) return
+    if (!sessionId || sessionId.startsWith('direct-')) return
 
     let isMounted = true
 
@@ -117,100 +148,57 @@ export const App: React.FC = () => {
     }
   }
 
-  // Estado: Sem sessão informada (Launcher / Hub do Play)
+  // Estado: Sem sessão/produto informado — Checkout Oficial Tambli Play (aguardando pedido da loja)
   if (!sessionId) {
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    const siteHome = isLocal ? 'http://localhost:5173/' : 'https://tambli.com.br/'
+    const siteCart = isLocal ? 'http://localhost:5173/sacola' : 'https://tambli.com.br/sacola'
+
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between p-4 sm:p-8">
-        <div className="max-w-xl mx-auto w-full my-auto space-y-8 text-center animate-fade-in">
-          <div className="flex items-center justify-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
-              T
-            </div>
-            <div className="text-left">
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-slate-900 tracking-tight text-xl">tambli</span>
-                <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Play
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-medium">Checkout Universal da Tambli</p>
-            </div>
+      <div className="min-h-screen bg-[#f5f5f7] flex flex-col justify-between">
+        <header className="bg-white border-b border-slate-200/80 px-6 py-4">
+          <div className="max-w-5xl mx-auto flex items-center justify-between">
+            <a href={siteHome} className="flex items-center gap-2 text-slate-900 no-underline">
+              <span className="font-extrabold tracking-tight text-xl">Tambli</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D5EFF] border border-[#BFDBFE]">
+                Play
+              </span>
+            </a>
+            <span className="text-xs text-slate-500 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#1D5EFF]" />
+              Checkout Seguro
+            </span>
           </div>
+        </header>
 
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6 text-left">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Infraestrutura Operacional</h2>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                O Tambli Play aguarda uma sessão ativa via <code className="font-mono bg-slate-100 px-1 py-0.5 rounded text-slate-800">?session=&lt;UUID&gt;</code>.
-                Você pode simular abaixo a contratação de módulos da plataforma para testar o fluxo end-to-end de <strong>Platform Billing</strong>:
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => handleCreateTestBilling('link')}
-                disabled={!!launchingModule}
-                className="w-full flex items-center justify-between p-4 rounded-2xl border border-slate-200 hover:border-emerald-500/50 hover:bg-emerald-50/20 active:scale-[0.99] transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-sm">
-                    🔗
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
-                      Contratar Tambli Link
-                    </p>
-                    <p className="text-xs text-slate-500">Gestão de Pagamentos Rápidos • R$ 49,00/mês</p>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleCreateTestBilling('agenda')}
-                disabled={!!launchingModule}
-                className="w-full flex items-center justify-between p-4 rounded-2xl border border-slate-200 hover:border-emerald-500/50 hover:bg-emerald-50/20 active:scale-[0.99] transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-sm">
-                    📅
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition-colors">
-                      Contratar Tambli Agenda
-                    </p>
-                    <p className="text-xs text-slate-500">Agendamentos Inteligentes • R$ 89,00/mês</p>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleCreateTestBilling('loja')}
-                disabled={!!launchingModule}
-                className="w-full flex items-center justify-between p-4 rounded-2xl border border-slate-200 hover:border-emerald-500/50 hover:bg-emerald-50/20 active:scale-[0.99] transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-purple-100 flex items-center justify-center text-purple-700 font-bold text-sm">
-                    🛍️
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-bold text-slate-900 group-hover:text-purple-700 transition-colors">
-                      Contratar Tambli Loja
-                    </p>
-                    <p className="text-xs text-slate-500">E-commerce Completo • R$ 129,00/mês</p>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-purple-600 group-hover:translate-x-0.5 transition-all" />
-              </button>
-            </div>
+        <main className="max-w-md mx-auto w-full px-4 py-16 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-[#EFF6FF] text-[#1D5EFF] flex items-center justify-center mx-auto">
+            <QrCode className="w-7 h-7" />
           </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Sua sacola está vazia</h1>
+            <p className="text-sm text-slate-500 leading-relaxed">
+              Adicione um produto na loja Tambli para finalizar seu pagamento aqui no <strong>Tambli Play</strong>.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <a
+              href={siteHome}
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#1D5EFF] hover:bg-[#1547D4] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <span>Explorar produtos</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            <a
+              href={siteCart}
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-sm font-semibold transition-colors"
+            >
+              Ver minha sacola
+            </a>
+          </div>
+        </main>
 
-          <SecurityBadge />
-        </div>
+        <SecurityBadge />
       </div>
     )
   }

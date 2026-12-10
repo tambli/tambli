@@ -194,6 +194,22 @@ function App() {
   const officialPlayDomain = 'https://play.tambli.com.br'
   const officialMainDomain = 'https://tambli.com.br'
 
+  // Em ambiente local (porta 5173), redireciona qualquer /checkout para o domínio do Tambli Play (porta 5176) SEM "/checkout" na URL
+  if (
+    typeof window !== 'undefined' &&
+    (hostname === 'localhost' || hostname === '127.0.0.1') &&
+    window.location.port === '5173' &&
+    pathname.startsWith('/checkout') &&
+    window.self === window.top
+  ) {
+    const rawCode = pathname.replace(/^\/checkout\/?/, '')
+    const targetUrl = rawCode
+      ? `http://localhost:5176/${rawCode}${window.location.search}`
+      : `http://localhost:5176/${window.location.search}`
+    window.location.replace(targetUrl)
+    return null
+  }
+
   // Redirecionamento de produção do site oficial para o domínio oficial de checkout play.*
   if (isMainProdSite) {
     if (pathname.startsWith('/checkout')) {

@@ -1259,3 +1259,17 @@ Nenhum provedor de IA fica acoplado ao core da aplicação. A pasta `services/` 
 # FIM DAS REGRAS OFICIAIS
 # ==============================================================
 
+
+
+# ==============================================================
+# REGRA OFICIAL 49 — TEMPLATE MESTRE DE E-MAILS TAMBLI (SSOT)
+# ==============================================================
+# Todo e-mail disparado por qualquer módulo, serviço, integração ou
+# automação da Tambli DEVE consumir exclusivamente o Template Mestre
+# oficial em `packages/core/src/notifications/masterTemplate.ts`
+# (baseado 1:1 no HTML aprovado `tambli-email-v2.html`).
+#
+# - Proibido criar layouts próprios ou sobrescrever cores/fonte/logo/rodapé.
+# - Paleta fixa: #2454E8, #3479FF, #FFFFFF, #F0F1F3, #B8F66A, #CEFB33,
+#   #000000, #555555, #666666, #F4F4F4, #FBFBFD, #EBEBED.
+# - Fonte fixa: Poppins. Largura: 600px. Rodapé externo: TAMBLI • Comércio LTDA (CNPJ 38.068.360/0001-06).

@@ -5,6 +5,7 @@
 
 export * from './notifications/types'
 export * from './notifications/templates'
+export * from './notifications/masterTemplate'
 export * from './notifications/providers/brevo'
 export * from './notifications/service'
 export * from './auth/twoFactor'

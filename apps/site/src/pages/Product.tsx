@@ -392,7 +392,10 @@ export default function Product() {
       const playHost = 'https://play.tambli.com.br'
       window.location.href = `${playHost}/${encodeURIComponent(productCode)}`
     } else {
-      navigate(`/checkout/${encodeURIComponent(productCode)}`)
+      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      window.location.href = isLocal
+        ? `http://localhost:5176/${encodeURIComponent(productCode)}`
+        : `https://play.tambli.com.br/${encodeURIComponent(productCode)}`
     }
   }
 
