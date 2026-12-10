@@ -92,9 +92,9 @@ export default function ProductReviewsAndQA({ productKey, productName }: { produ
       aria-label="Perguntas e avaliações"
       style={{
         width: '100%',
-        maxWidth: 1184,
-        margin: '0 auto',
-        padding: '0 24px 56px',
+        maxWidth: '100%',
+        margin: '32px 0 0',
+        padding: '0 0 24px',
         boxSizing: 'border-box',
         color: 'rgba(0,0,0,0.9)',
         fontFamily: 'inherit',

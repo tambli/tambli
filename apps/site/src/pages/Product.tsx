@@ -1095,6 +1095,7 @@ export default function Product() {
                   )}
                 </div>
               </div>
+              <ProductReviewsAndQA productKey={product.sku || product.id || product.slug || 'produto'} productName={product.name || 'este produto'} />
             </div>
 
             {/* LADO DIREITO: INFORMAÇÕES, PREÇOS, QUANTIDADE, BOTÕES E FRETE */}
@@ -1667,8 +1668,6 @@ export default function Product() {
 
 
           {/* SEÇÃO 8: NOTAS LEGAIS E ISENÇÕES TÉCNICAS (FUNDO CINZA CLARO #F5F5F7) */}
-          <ProductReviewsAndQA productKey={product.sku || product.id || product.slug || 'produto'} productName={product.name || 'este produto'} />
-
           <section className="teknix-ref-notes-section">
             <div className="teknix-ref-container">
               <h5 className="teknix-ref-notes-heading">NOTAS E ISENÇÕES DE RESPONSABILIDADE:</h5>
