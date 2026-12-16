@@ -1117,6 +1117,8 @@ export default function ProductForm() {
         notes: form.description || form.short_description || null,
         image_url: form.main_image || (form.images && form.images[0]) || null,
         user_id: effectiveUserId,
+        catalog_origin: 'tambli',
+        seller_id: null,
         updated_at: new Date().toISOString()
       }
 

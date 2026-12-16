@@ -111,12 +111,12 @@
 
 .news-page-root .mobile-header-wrapper .menu-item a:hover {
   color: #17213d;
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 100px;
 }
 
 .news-page-root .mobile-header-wrapper .menu-item.news_enable a {
-  background: #B5F500;
+  background: #2454E8;
   color: #ffffff;
   border-radius: 100px;
   padding: 8px 20px;
@@ -186,7 +186,7 @@
 }
 
 .news-page-root .banner-text p {
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 14px;
   color: #000000;
   font-size: 56px;
@@ -231,8 +231,9 @@
 }
 
 .news-page-root .block-fifty-description {
+  color: #FFFFFF;
   align-items: center;
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 40px;
   display: flex;
   height: 100%;
@@ -334,7 +335,7 @@
 }
 
 .news-page-root .news-item.big-news .news-tags {
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 100px;
   display: inline-block;
   font-size: 12px;
@@ -414,7 +415,7 @@
 
 .news-page-root .news-item.big-news .news-url a {
   align-items: center;
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 100px;
   color: #000000;
   display: inline-flex;
@@ -484,7 +485,7 @@
 }
 
 .news-page-root .news-list .news-item .news-body .news-tags {
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 100px;
   display: inline-block;
   font-size: 11px;
@@ -737,7 +738,7 @@
 
 .news-page-root .btn-download {
   align-items: center;
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 100px;
   color: #333333;
   display: inline-flex;
@@ -759,7 +760,7 @@
 
 /* ── 9. FOOTER OFICIAL COM 6 COLUNAS ─────────── */
 .news-page-root .page-footer {
-  background: #B5F500;
+  background: #2454E8;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -966,6 +967,7 @@
     border-radius: 40px 40px 0 0;
   }
   .news-page-root .block-fifty-description {
+  color: #FFFFFF;
     position: relative;
     width: 100%;
     border-radius: 0 0 40px 40px;
@@ -990,7 +992,7 @@
 }
 
 .news-page-root .title_bg {
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 700;
@@ -1002,7 +1004,7 @@
 }
 
 .news-page-root .banner-text .p1 {
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 14px;
   color: #2b3573;
   font-family: 'Roboto', Arial, sans-serif;
@@ -1029,7 +1031,7 @@
 
 .news-page-root .banner-img.is-not-front .title_bg,
 .news-page-root .banner-img.is-not-front .banner-text .p1 {
-  background: #B5F500;
+  background: #2454E8;
   color: #000000;
 }
 
@@ -1059,7 +1061,7 @@
 }
 
 .news-page-root .block-fifty-text-only .description-wrapper {
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 40px;
   max-width: 1440px;
   width: 100%;
@@ -1113,7 +1115,7 @@
 .news-page-root.sustainability-page .title_bg,
 .news-page-root.sustainability-page .banner-text .p1,
 .news-page-root.sustainability-page .block-fifty-text-only .description-wrapper {
-  background: #B5F500;
+  background: #2454E8;
   color: #000000;
 }
 
@@ -1128,7 +1130,7 @@
 /* Keep the About page accents on the same Teknix green. */
 .news-page-root.about-page .badge-tag,
 .news-page-root.about-page .news-item-footer a {
-  background: #B5F500;
+  background: #2454E8;
   color: #000000;
 }
 
@@ -1137,7 +1139,7 @@
 .news-page-root.investors-page .badge-tag,
 .news-page-root.investors-page .btn-ecosystem,
 .news-page-root.investors-page .download-row .badge-tag {
-  background: #B5F500;
+  background: #2454E8;
   color: #000000;
 }
 
@@ -1206,7 +1208,7 @@
   position: absolute;
   top: 16px;
   left: 16px;
-  background: #B5F500;
+  background: #2454E8;
   color: #2d3277;
   padding: 4px 14px;
   border-radius: 100px;
@@ -1237,7 +1239,7 @@
 }
 
 .news-page-root .news-item-card-featured .news-item-footer a {
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 100px;
   padding: 8px 24px;
   font-size: 13px;
@@ -1326,7 +1328,7 @@
 }
 
 .news-page-root .badge-tag {
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 100px;
   display: inline-block;
   font-size: 11px;
@@ -1359,7 +1361,7 @@
 
 .news-page-root .btn-ecosystem {
   margin-top: auto;
-  background: #B5F500;
+  background: #2454E8;
   border-radius: 100px;
   padding: 8px 24px;
   font-size: 13px;
@@ -1453,4 +1455,38 @@
   .news-page-root .news-item-card-featured .news-item-body {
     width: 100%;
   }
+}
+
+
+/* Contraste oficial: textos brancos em TODAS as seções, badges e botões azuis (#2454E8) do Blog/Notícias */
+#root .news-page-root :is(
+  .block-fifty-description,
+  .banner-descripcion-50,
+  .banner-descripcion-50-internal,
+  .block-fifty-text-only .description-wrapper,
+  .title_bg,
+  .banner-text p,
+  .banner-text .p1,
+  .news-tags,
+  .badge-tag,
+  .btn-download,
+  .btn-ecosystem,
+  .news-item.big-news .news-url a,
+  .news-item-card-featured .news-item-footer a,
+  .news-item-footer a
+),
+#root .news-page-root :is(
+  .block-fifty-description,
+  .banner-descripcion-50,
+  .banner-descripcion-50-internal,
+  .block-fifty-text-only .description-wrapper,
+  .title_bg,
+  .banner-text p,
+  .banner-text .p1,
+  .news-tags,
+  .badge-tag,
+  .btn-download,
+  .btn-ecosystem
+) :is(h1, h2, h3, h4, h5, h6, p, strong, span, a, li) {
+  color: #FFFFFF !important;
 }

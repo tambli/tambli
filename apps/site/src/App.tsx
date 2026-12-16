@@ -275,6 +275,23 @@ function App() {
     )
   }
 
+  // Se o Site estiver dentro do iframe do Tambli Play e sair de /checkout (ex: clicou no logo para ir à Home ou Sacola),
+  // avisa o Play via postMessage (cross-origin safe) para redirecionar a janela principal para o Site (5173 / tambli.com.br).
+  if (
+    typeof window !== 'undefined' &&
+    window.self !== window.top &&
+    !pathname.startsWith('/checkout') &&
+    !pathname.startsWith('/preview')
+  ) {
+    try {
+      window.parent.postMessage({ type: 'TAMBLI_PLAY_EXIT', url: window.location.href }, '*')
+      window.top!.location.href = window.location.href
+    } catch {
+      // postMessage já disparou o redirecionamento cross-origin no Tambli Play
+    }
+    return null
+  }
+
   return (
     <AuthProvider>
       <CartProvider>
@@ -364,6 +381,7 @@ function App() {
 
               {/* 6e. Lojas e Vendedores Marketplace */}
               <Route path="/lojas" element={<SiteLayout><StorePage /></SiteLayout>} />
+              <Route path="/loja" element={<SiteLayout><StorePage /></SiteLayout>} />
               <Route path="/loja/:store" element={<SiteLayout><StorePage /></SiteLayout>} />
 
               {/* 7. Páginas de Categoria e Subcategorias */}

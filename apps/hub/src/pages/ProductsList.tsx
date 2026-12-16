@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { createPage } from '../services/pageBuilder'
 import type { Product } from '../types/database'
-import { unifiedCatalogService } from '@tambli/core'
+import { unifiedCatalogService, sellersAdminStore } from '@tambli/core'
 import {
   SlidersHorizontal,
   ArrowUpDown,
@@ -21,6 +21,7 @@ import {
   MoreVertical,
   Edit,
   Package,
+  Layers,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -30,6 +31,7 @@ import './ProductsList.css'
 import '../components/ui/HubDataTable/HubDataTable.css'
 import { exportToPDF, exportToXLSX } from '../lib/exportTable'
 import DeleteConfirmationModal from '../components/DeleteConfirmationModal'
+import { updateSitePublication } from '../services/unifiedOperations'
 
 function formatMoney(value: number) {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -42,15 +44,114 @@ function summarizeProductName(name: string, maxLength = 76) {
   return `${shortened}…`
 }
 
+function getProductOrigin(product: Product): { key: 'tambli' | 'vendedor'; label: string } {
+  const raw = product as any
+  const meta = Array.isArray(raw.store_meta) ? raw.store_meta[0] : raw.store_meta
+  const sellerId = raw.seller_id || raw.owner_seller_id || meta?.seller_id || raw.created_by_seller_id
+  if (sellerId) {
+    const seller = sellersAdminStore.getById(String(sellerId))
+    return { key: 'vendedor', label: seller?.tradeName ? `Vendedor: ${seller.tradeName}` : 'Vendedor' }
+  }
+  return { key: 'tambli', label: 'Catálogo Tambli' }
+}
+
+type ProductChannel = { key: string; label: string; active: boolean; logoSrc?: string }
+
+const CHANNEL_LOGOS: Record<string, string> = {
+  site: '/tambli-favicon.png',
+  loja: '/tambli-favicon.png',
+  mercadolivre: '/logos/mercado-livre.svg',
+  mercado_livre: '/logos/mercado-livre.svg',
+  ml: '/logos/mercado-livre.svg',
+  shopee: '/logos/shopee.svg',
+}
+
+function getProductChannels(product: Product, storeMeta: any): ProductChannel[] {
+  const channels: ProductChannel[] = []
+  const isStorePublished = Boolean((product as any).is_site_published ?? storeMeta?.published ?? (product as any).published)
+  if (isStorePublished) channels.push({ key: 'site', label: 'Loja', active: true, logoSrc: CHANNEL_LOGOS.site })
+
+  const listings = Array.isArray((product as any).marketplace_listings)
+    ? (product as any).marketplace_listings
+    : []
+  const labels: Record<string, string> = {
+    mercadolivre: 'Mercado Livre', mercado_livre: 'Mercado Livre', ml: 'Mercado Livre',
+    shopee: 'Shopee', magalu: 'Magalu', amazon: 'Amazon', tiktok: 'TikTok Shop',
+  }
+  const seen = new Set(channels.map((channel) => channel.key))
+  listings.forEach((listing: any) => {
+    const key = String(listing.channel || '').toLowerCase().trim()
+    if (!key || seen.has(key)) return
+    seen.add(key)
+    channels.push({
+      key,
+      label: labels[key] || key.replace(/[_-]/g, ' '),
+      active: ['active', 'published', 'open'].includes(String(listing.status || '').toLowerCase()),
+    })
+  })
+  return channels
+}
+
 export default function ProductsList() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [originFilter, setOriginFilter] = useState<'all' | 'tambli' | 'vendedor'>('all')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [inlinePrices, setInlinePrices] = useState<Record<string, { price: string; promo: string }>>({})
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [masterCatalogKeys, setMasterCatalogKeys] = useState<Set<string>>(() => {
+    const items = sellersAdminStore.listMasterCatalog()
+    return new Set(items.flatMap((m) => [m.title.trim().toLowerCase(), m.ean?.trim().toLowerCase(), m.skuBase?.trim().toLowerCase()].filter(Boolean) as string[]))
+  })
+  const [catalogNotice, setCatalogNotice] = useState<string | null>(null)
+
+  const isInMasterCatalog = (product: Product) => {
+    const titleKey = (product.name || '').trim().toLowerCase()
+    const eanKey = String((product as any).ean || (product as any).gtin || '').trim().toLowerCase()
+    const skuKey = String((product as any).sku || '').trim().toLowerCase()
+    return Boolean(
+      (titleKey && masterCatalogKeys.has(titleKey)) ||
+      (eanKey && masterCatalogKeys.has(eanKey)) ||
+      (skuKey && masterCatalogKeys.has(skuKey))
+    )
+  }
+
+  const handlePublishToMasterCatalog = (product: Product) => {
+    setOpenMenuId(null)
+    if (isInMasterCatalog(product)) {
+      setCatalogNotice(`"${product.name}" já está disponível no Catálogo Mestre.`)
+      setTimeout(() => setCatalogNotice(null), 4000)
+      return
+    }
+    const imgUrl =
+      (Array.isArray(product.images) && product.images[0]) ||
+      (product as any).image_url ||
+      (product as any).thumbnail ||
+      ''
+    // Publica SOMENTE a ficha canônica (nunca preço, estoque, custo ou SKU privado)
+    const created = sellersAdminStore.createMasterProduct({
+      ean: String((product as any).ean || (product as any).gtin || ''),
+      skuBase: String((product as any).sku || product.id),
+      title: product.name,
+      brand: String((product as any).brand || 'Tambli'),
+      model: String((product as any).model || (product as any).sku || ''),
+      category: String((product as any).category || 'Geral'),
+      imageUrl: imgUrl,
+      specs: String(product.description || '').slice(0, 600),
+    })
+    setMasterCatalogKeys((prev) => {
+      const next = new Set(prev)
+      next.add(created.title.trim().toLowerCase())
+      if (created.ean) next.add(created.ean.trim().toLowerCase())
+      if (created.skuBase) next.add(created.skuBase.trim().toLowerCase())
+      return next
+    })
+    setCatalogNotice(`"${product.name}" publicado no Catálogo Mestre. Vendedores podem vincular ofertas com SKU, preço e estoque próprios.`)
+    setTimeout(() => setCatalogNotice(null), 5000)
+  }
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; ids: string[]; name: string }>({
     isOpen: false,
     ids: [],
@@ -81,10 +182,21 @@ export default function ProductsList() {
 
   async function fetchProducts() {
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('products')
-        .select('*, store_meta:product_store_metadata(*)')
+        .select('*, store_meta:product_store_metadata(*), marketplace_listings(id, channel, status, external_id, last_synced_at)')
         .order('created_at', { ascending: false })
+
+      // The product catalog remains usable if an older database has not yet
+      // exposed the listings relationship to the HUB role.
+      if (error) {
+        const fallback = await supabase
+          .from('products')
+          .select('*, store_meta:product_store_metadata(*)')
+          .order('created_at', { ascending: false })
+        data = fallback.data
+        error = fallback.error
+      }
 
       let allList: any[] = (!error && data) ? [...data] : []
 
@@ -197,18 +309,15 @@ export default function ProductsList() {
 
     const numValue = parseFloat(value) || 0
     try {
+      const product = products.find(item => item.id === id)
+      const storeMeta = Array.isArray((product as any)?.store_meta)
+        ? (product as any).store_meta[0]
+        : (product as any)?.store_meta
+      const isPublished = Boolean((product as any)?.is_site_published ?? storeMeta?.published ?? (product as any)?.published)
       if (field === 'price') {
-        // Atualiza tanto site_price na tabela central products quanto sale_price em product_store_metadata
-        await supabase.from('products').update({ site_price: numValue, updated_at: new Date().toISOString() }).eq('id', id)
-        const { data: meta } = await supabase.from('product_store_metadata').select('id').eq('product_id', id).maybeSingle()
-        if (meta?.id) {
-          await supabase.from('product_store_metadata').update({ sale_price: numValue, updated_at: new Date().toISOString() }).eq('id', meta.id)
-        }
+        await updateSitePublication(id, { published: isPublished, price: numValue })
       } else {
-        const { data: meta } = await supabase.from('product_store_metadata').select('id').eq('product_id', id).maybeSingle()
-        if (meta?.id) {
-          await supabase.from('product_store_metadata').update({ promotional_price: numValue > 0 ? numValue : null, updated_at: new Date().toISOString() }).eq('id', meta.id)
-        }
+        await updateSitePublication(id, { published: isPublished, promotionalPrice: numValue > 0 ? numValue : null })
       }
     } catch (e) {
       console.error('Error saving inline price:', e)
@@ -217,37 +326,7 @@ export default function ProductsList() {
 
   async function toggleProductPublish(productId: string, willPublish: boolean) {
     try {
-      // 1. Atualiza na tabela central products (FLOW / Operação)
-      await supabase
-        .from('products')
-        .update({
-          is_site_published: willPublish,
-          status: willPublish ? 'ACTIVE' : 'PAUSED',
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', productId)
-
-      // 2. Atualiza em mão dupla no product_store_metadata (HUB / SITE)
-      const { data: existing } = await supabase
-        .from('product_store_metadata')
-        .select('id')
-        .eq('product_id', productId)
-        .maybeSingle()
-
-      if (existing?.id) {
-        await supabase
-          .from('product_store_metadata')
-          .update({ published: willPublish, updated_at: new Date().toISOString() })
-          .eq('id', existing.id)
-      } else {
-        await supabase
-          .from('product_store_metadata')
-          .insert({
-            product_id: productId,
-            published: willPublish,
-            updated_at: new Date().toISOString()
-          })
-      }
+      await updateSitePublication(productId, { published: willPublish })
 
       setProducts(prev => prev.map(p => {
         if (p.id !== productId) return p
@@ -397,6 +476,7 @@ export default function ProductsList() {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
       (p.sku && p.sku.toLowerCase().includes(search.toLowerCase()))
     if (!matchSearch) return false
+    if (originFilter !== 'all' && getProductOrigin(p).key !== originFilter) return false
     if (filterParam === 'low_stock') {
       return (p.stock ?? 0) <= 3
     }
@@ -405,7 +485,7 @@ export default function ProductsList() {
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [search, filterParam, currentPageSize])
+  }, [search, filterParam, originFilter, currentPageSize])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / currentPageSize))
   const startItem = filteredProducts.length === 0 ? 0 : (currentPage - 1) * currentPageSize + 1
@@ -524,6 +604,17 @@ export default function ProductsList() {
               <SlidersHorizontal size={12} /> Filtrar
             </button>
 
+            <select
+              className="btn-filter-action"
+              value={originFilter}
+              onChange={(e) => setOriginFilter(e.target.value as 'all' | 'tambli' | 'vendedor')}
+              aria-label="Filtrar origem do produto"
+            >
+              <option value="all">Todas as origens</option>
+              <option value="tambli">Catálogo Tambli</option>
+              <option value="vendedor">Produtos de vendedores</option>
+            </select>
+
             <button className="btn-filter-action" onClick={() => {}}>
               <ArrowUpDown size={12} /> Mais novo
             </button>
@@ -544,7 +635,36 @@ export default function ProductsList() {
         </div>
 
         {/* Products Table */}
-        <div className="products-table-card">
+        {catalogNotice && (
+        <div
+          role="status"
+          style={{
+            marginBottom: 14,
+            padding: '12px 16px',
+            borderRadius: 8,
+            background: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            color: '#166534',
+            fontSize: 13,
+            fontWeight: 500,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <span>{catalogNotice}</span>
+          <button
+            type="button"
+            onClick={() => setCatalogNotice(null)}
+            style={{ border: 0, background: 'transparent', color: '#166534', cursor: 'pointer', fontWeight: 600 }}
+          >
+            Fechar
+          </button>
+        </div>
+      )}
+
+      <div className="products-table-card">
           <div className="products-table-header">
             <div>
               <input
@@ -557,7 +677,7 @@ export default function ProductsList() {
             <div>Estoque</div>
             <div>Preço</div>
             <div>Promocional</div>
-            <div>Publicação (Loja)</div>
+            <div>Canais</div>
             <div>Ações</div>
           </div>
 
@@ -578,6 +698,7 @@ export default function ProductsList() {
               const promoPrice = (rawPromo && Number(rawPromo) > 0) ? Number(rawPromo) : null
               const imgUrl = (product.images && product.images[0]) || product.image_url || (product as any).main_image || ''
               const isPub = Boolean((product as any).is_site_published ?? storeMeta?.published ?? (product as any).published)
+              const channels = getProductChannels(product, storeMeta)
               const isMenuOpen = openMenuId === product.id
               const isNearBottom = index >= Math.max(0, paginatedProducts.length - 2) && paginatedProducts.length >= 3
 
@@ -638,6 +759,9 @@ export default function ProductsList() {
                     >
                       {summarizeProductName(product.name)}
                     </Link>
+                    <span style={{ fontSize: 11, color: getProductOrigin(product).key === 'vendedor' ? '#2563eb' : '#64748b', marginTop: 3 }}>
+                      {getProductOrigin(product).label}
+                    </span>
                   </div>
 
                   <div style={{ fontSize: '0.85rem', color: '#4b5563', fontWeight: 600 }}>
@@ -657,15 +781,31 @@ export default function ProductsList() {
                   </div>
 
                   <div>
-                    <button
-                      type="button"
-                      className={`product-status-badge ${isPub ? 'published' : 'draft'}`}
-                      onClick={() => toggleProductPublish(product.id, !isPub)}
-                      title={isPub ? "Publicado no site. Clique para despublicar da vitrine pública." : "Rascunho. Clique para publicar na vitrine oficial da loja."}
-                    >
-                      <span className="status-badge-dot" />
-                      {isPub ? 'Publicado' : 'Rascunho'}
-                    </button>
+                    <div className="product-channel-list" aria-label={`Canais de ${product.name}`}>
+                      {channels.length ? channels.map((channel) => {
+                        const logoSrc = channel.logoSrc || CHANNEL_LOGOS[channel.key]
+                        return (
+                          <span key={channel.key} className={`product-channel-badge ${channel.active ? 'active' : 'paused'}`} title={`${channel.label} (${channel.active ? 'Ativo' : 'Pausado'})`}>
+                            {logoSrc ? (
+                              <img src={logoSrc} alt="" className="product-channel-logo" width={14} height={14} />
+                            ) : (
+                              <span className="status-badge-dot" />
+                            )}
+                            {channel.label}
+                          </span>
+                        )
+                      }) : (
+                        <button
+                          type="button"
+                          className={`product-status-badge ${isPub ? 'published' : 'draft'}`}
+                          onClick={() => toggleProductPublish(product.id, !isPub)}
+                          title="Publicar na vitrine oficial da loja"
+                        >
+                          <span className="status-badge-dot" />
+                          Não publicado
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="product-actions-cell">
@@ -707,6 +847,18 @@ export default function ProductsList() {
                             <Edit size={15} />
                             <span>Editar Cadastro</span>
                           </Link>
+
+                          <button
+                            type="button"
+                            className="product-dropdown-item"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              handlePublishToMasterCatalog(product)
+                            }}
+                          >
+                            <Layers size={15} />
+                            <span>{isInMasterCatalog(product) ? 'No Catálogo Mestre' : 'Publicar no Catálogo Mestre'}</span>
+                          </button>
 
                           <button
                             type="button"

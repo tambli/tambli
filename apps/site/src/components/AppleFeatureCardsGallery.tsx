@@ -165,13 +165,9 @@ export default function AppleFeatureCardsGallery({
     ? dbItems
     : (Array.isArray(content.items) && content.items.length > 0 ? content.items : [])
 
-  if (items.length === 0) {
-    return null
-  }
-
   // Autoplay
   useEffect(() => {
-    if (!autoplay || (pauseOnHover && isHovered)) return
+    if (items.length === 0 || !autoplay || (pauseOnHover && isHovered)) return
     const timer = setInterval(() => {
       if (scrollRef.current) {
         const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
@@ -184,7 +180,11 @@ export default function AppleFeatureCardsGallery({
       }
     }, autoplaySpeed)
     return () => clearInterval(timer)
-  }, [autoplay, autoplaySpeed, pauseOnHover, isHovered, slidesToScroll])
+  }, [items.length, autoplay, autoplaySpeed, pauseOnHover, isHovered, slidesToScroll])
+
+  if (items.length === 0) {
+    return null
+  }
 
   const scroll = (dir: 'left' | 'right') => {
     if (scrollRef.current) {

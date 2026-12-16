@@ -1273,3 +1273,37 @@ Nenhum provedor de IA fica acoplado ao core da aplicação. A pasta `services/` 
 # - Paleta fixa: #2454E8, #3479FF, #FFFFFF, #F0F1F3, #B8F66A, #CEFB33,
 #   #000000, #555555, #666666, #F4F4F4, #FBFBFD, #EBEBED.
 # - Fonte fixa: Poppins. Largura: 600px. Rodapé externo: TAMBLI • Comércio LTDA (CNPJ 38.068.360/0001-06).
+
+
+# ==============================================================
+# REGRA OFICIAL 50 — BANCO DE DADOS ENXUTO (ZERO SQL DESNECESSÁRIO)
+# ==============================================================
+# REGRA PERMANENTE DO BACKEND E SUPABASE:
+#
+# Tudo o que existe no banco de dados (tabelas, colunas, views,
+# funções RPC, triggers, índices e migrations SQL) DEVE ser
+# estritamente necessário e ativamente utilizado pelo FLOW, HUB ou SITE.
+#
+# - PROIBIDO criar tabelas, colunas ou SQLs "por precaução",
+#   legados, duplicados ou sem consumidor real no código.
+# - Antes de executar qualquer SQL no Supabase, auditar se cada
+#   estrutura é realmente usada para o sistema funcionar.
+# - Manter o backend leve, rápido, limpo e sem peso morto.
+
+
+# ==============================================================
+# REGRA PERMANENTE — TRAVA DE PUBLICAÇÃO (MARKETPLACE & DEVELOPERS)
+# ==============================================================
+
+ESTA REGRA É PERMANENTE ATÉ ORDEM EXPLÍCITA DO PROPRIETÁRIO PARA LIBERAÇÃO.
+
+1. As aplicações abaixo estão **TRAVADAS E ISOLADAS** e **NÃO DEVEM SER PUBLICADAS/DEPLOYADAS EM PRODUÇÃO**:
+   - `apps/marketplace` (Portal do Vendedor — porta `5177`)
+   - `apps/developers` (Tambli Developers — porta `5178`)
+
+2. O escopo autorizado para publicação em produção (Fase Loja Própria) é exclusivamente:
+   - `apps/site` (porta `5173`)
+   - `apps/hub` (porta `5174`)
+   - `apps/flow` (porta `3000`)
+
+3. Nenhuma IA, agente ou script de deploy pode publicar `apps/marketplace` ou `apps/developers` sem autorização explícita do proprietário. Referência técnica: `release-scope.json`.

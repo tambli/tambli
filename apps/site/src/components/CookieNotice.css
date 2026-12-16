@@ -1,6 +1,6 @@
 /* ==========================================================================
    TEKNIX SITE — BARRA OFICIAL DE CONSENTIMENTO DE COOKIES
-   1:1 Padrão oficial TEKNIX (Verde Oficial #B5F500 + Texto Preto #000000)
+   1:1 Padrão oficial TEKNIX (Verde Oficial #2454E8 + Texto Preto #000000)
    Compatível com as classes .cookie-consent-banner-opt-out e .andes-snackbar-fixed-element
    ========================================================================== */
 
@@ -81,8 +81,8 @@
   border: none !important;
   border-radius: 980px !important;
   padding: 10px 22px !important;
-  background: var(--site-accent, #b5f500) !important;
-  color: #000000 !important;
+  background: #2454E8 !important;
+  color: #FFFFFF !important;
   font-weight: 700 !important;
   font-size: 13px !important;
   cursor: pointer !important;
@@ -223,7 +223,7 @@
 .cookie-option-item input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  accent-color: var(--site-accent, #b5f500);
+  accent-color: var(--site-accent, #2454E8);
   cursor: pointer;
 }
 
@@ -254,7 +254,7 @@
 }
 
 .cookie-modal-btn-all {
-  background: var(--site-accent, #b5f500);
+  background: var(--site-accent, #2454E8);
   color: #000000;
   border: none;
   padding: 10px 22px;

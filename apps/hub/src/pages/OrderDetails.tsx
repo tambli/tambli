@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { supabase, supabaseAdmin } from '../lib/supabase'
 import {
   FileText,
@@ -33,6 +33,7 @@ import { ReceiptModal } from '../components/ReceiptModal'
 import { HubNotificationService } from '../services/notificationService'
 import { triggerOrderStatusEmail } from '../services/orderLifecycleEmail'
 import './OrderDetails.css'
+import { fetchUnifiedOrder, orderChannelLabel, updateFlowShipmentStatus, type OrderChannel, type UnifiedOrderSource } from '../services/unifiedOperations'
 
 // Tipagem para store_orders (loja própria — separado do FLOW)
 interface StoreOrderItem {
@@ -67,17 +68,20 @@ interface StoreOrder {
   shipping_method: string | null
   delivery_address: string | null
   origin: string | null
+  channel?: OrderChannel
   notes: string | null
   fiscal_preference?: 'none' | 'receipt' | 'nfe' | 'both'
   fiscal_status?: string
   created_at: string
   updated_at: string
   items?: StoreOrderItem[]
+  source?: UnifiedOrderSource
 }
 
 export default function OrderDetails() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [order, setOrder] = useState<StoreOrder | null>(null)
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState(false)
@@ -97,12 +101,27 @@ export default function OrderDetails() {
 
   useEffect(() => {
     fetchOrder()
-  }, [id])
+  }, [id, searchParams])
 
   async function fetchOrder() {
     setLoading(true)
     try {
       const rawId = (id || '').trim()
+      const source: UnifiedOrderSource = searchParams.get('source') === 'flow' ? 'flow' : 'legacy-store'
+
+      if (source === 'flow') {
+        const flowOrder = await fetchUnifiedOrder(rawId, 'flow')
+        if (!flowOrder) {
+          setOrder(null)
+          return
+        }
+        setOrder(flowOrder as unknown as StoreOrder)
+        setInvoice(null)
+        setReceipt(null)
+        setValidation(null)
+        return
+      }
+
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId)
       
       // Usa supabaseAdmin no HUB para garantir permissão administrativa, com fallback para supabase
@@ -285,7 +304,10 @@ export default function OrderDetails() {
     setUpdating(true)
     setStatusMsg('')
     try {
-      if (newStatus === 'paid') {
+      if (order.source === 'flow') {
+        await updateFlowShipmentStatus(order.id, newStatus)
+        setStatusMsg(`Status atualizado para "${getOrderStatusLabel(newStatus)}"`)
+      } else if (newStatus === 'paid') {
         const res = await OrderWorkflow.confirmOrderPayment(order.id, {
           source: 'manual',
           notes: 'Pagamento confirmado manualmente no Tambli HUB'
@@ -466,11 +488,15 @@ export default function OrderDetails() {
     ? order.customer_name.split(' ').map(n => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
     : 'TK'
 
-  const isPending = order.status === 'pending';
-  const isPaid = order.status === 'paid' || order.payment_status === 'approved';
-  const isPreparing = order.status === 'preparing';
-  const isShipped = order.status === 'shipped';
-  const isDelivered = order.status === 'delivered';
+  // Payment is complete once the order has advanced past payment, even when a
+  // historical record has an incomplete payment_status field. This prevents a
+  // contradictory timeline such as "Despachado" with "Pagamento aguardando".
+  const hasAdvancedPastPayment = ['paid', 'preparing', 'shipped', 'delivered'].includes(order.status)
+  const isPaid = hasAdvancedPastPayment || order.payment_status === 'approved'
+  const isPending = !isPaid && order.status === 'pending'
+  const isPreparing = order.status === 'preparing'
+  const isShipped = order.status === 'shipped'
+  const isDelivered = order.status === 'delivered'
 
   return (
     <div className="order-details-container">
@@ -504,6 +530,7 @@ export default function OrderDetails() {
             <span className={`order-badge ${order.payment_status === 'approved' ? 'paid' : 'pending'}`}>
               {getPaymentStatusLabel(order.payment_status)}
             </span>
+            <span className="order-badge neutral">{order.channel ? orderChannelLabel(order.channel) : (order.origin || 'Loja própria')}</span>
           </div>
 
           <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
@@ -597,6 +624,13 @@ export default function OrderDetails() {
           {/* DESKTOP: ONDA HORIZONTAL (1:1 COM O SITE) */}
           <div className="tracker-wave-desktop desktop-only" aria-label="Linha do tempo do pedido">
             <svg className="tracker-wave-desktop-svg" viewBox="0 0 1000 170" fill="none" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="order-progress-gradient" x1="70" y1="45" x2="930" y2="45" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#1D5EFF" />
+                  <stop offset="0.56" stopColor="#FFFFFF" />
+                  <stop offset="1" stopColor="#B5F500" />
+                </linearGradient>
+              </defs>
               <path
                 d="M 70,45 C 177.5,45 177.5,85 285,85 C 392.5,85 392.5,45 500,45 C 607.5,45 607.5,85 715,85 C 822.5,85 822.5,45 930,45"
                 stroke="#e2e8f0"
@@ -617,7 +651,7 @@ export default function OrderDetails() {
                     ? "M 70,45 C 177.5,45 177.5,85 285,85"
                     : "M 70,45 C 177.5,45 177.5,85 285,85"
                 }
-                stroke="#1D5EFF"
+                stroke="url(#order-progress-gradient)"
                 strokeWidth="4"
                 strokeLinecap="round"
               />
@@ -690,6 +724,13 @@ export default function OrderDetails() {
           {/* MOBILE: SERPENTINA ONDULADA CURVA */}
           <div className="tracker-wave-mobile mobile-only" aria-label="Linha do tempo do pedido">
             <svg className="tracker-wave-svg" viewBox="0 0 320 530" fill="none" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <linearGradient id="order-progress-gradient-mobile" x1="45" y1="45" x2="95" y2="485" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#1D5EFF" />
+                  <stop offset="0.56" stopColor="#FFFFFF" />
+                  <stop offset="1" stopColor="#B5F500" />
+                </linearGradient>
+              </defs>
               <path
                 d="M 45,45 C 45,100 95,100 95,155 C 95,210 45,210 45,265 C 45,320 95,320 95,375 C 95,430 45,430 45,485"
                 stroke="#e2e8f0"
@@ -710,7 +751,7 @@ export default function OrderDetails() {
                     ? "M 45,45 C 45,100 95,100 95,155"
                     : "M 45,45"
                 }
-                stroke="#1D5EFF"
+                stroke="url(#order-progress-gradient-mobile)"
                 strokeWidth="4"
                 strokeLinecap="round"
               />

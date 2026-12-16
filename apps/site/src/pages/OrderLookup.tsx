@@ -68,19 +68,6 @@ export default function OrderLookup() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  if (authLoading) {
-    return (
-      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: 28, height: 28, border: '2px solid #e5e5ea', borderTopColor: '#000', borderRadius: '50%', animation: 'tknSpin 0.7s linear infinite' }} />
-        <style>{`@keyframes tknSpin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return <Navigate to="/login?redirect=/buscar-pedido" replace />
-  }
-
   const fullDisplayName = String(user?.user_metadata?.first_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Minha conta').trim()
   const displayName = fullDisplayName.split(/\s+/)[0] || 'Minha conta'
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'TC'
@@ -96,6 +83,7 @@ export default function OrderLookup() {
 
   // Suporte a pré-visualização direta via URL (?preview=1 ou ?demo=1) ou busca direta por código (?pedido=TK-XXXX ou ?order=TK-XXXX)
   useEffect(() => {
+    if (authLoading || !user) return
     if (searchParams.get('demo') === '1' || searchParams.get('preview') === '1') {
       setOrderNumber('TK-849204128')
       setFoundOrder(DEMO_ORDER)
@@ -107,7 +95,7 @@ export default function OrderLookup() {
       setOrderNumber(directCode)
       handleLookup(directCode)
     }
-  }, [searchParams])
+  }, [authLoading, user, searchParams])
 
   useEffect(() => {
     let active = true
@@ -124,14 +112,19 @@ export default function OrderLookup() {
 
   const handleLookup = async (lookupNum?: string) => {
     const rawNum = (lookupNum || orderNumber).trim()
-    const targetNum = (rawNum || 'TK-849204128').toUpperCase()
+    if (!rawNum) {
+      setErrorMsg('Informe o número do pedido para consultar.')
+      return
+    }
+    const targetNum = rawNum.toUpperCase()
     setErrorMsg(null)
 
     setLoading(true)
     try {
       let resolvedOrder: Order | null = null
 
-      if (targetNum === 'DEMO' || targetNum === 'TK-DEMO' || targetNum === 'TK-849204128' || targetNum === 'EXEMPLO' || targetNum === 'PREVIEW') {
+      const demoMode = searchParams.get('demo') === '1' || searchParams.get('preview') === '1'
+      if (demoMode && (targetNum === 'DEMO' || targetNum === 'TK-DEMO' || targetNum === 'TK-849204128' || targetNum === 'EXEMPLO' || targetNum === 'PREVIEW')) {
         resolvedOrder = DEMO_ORDER
       } else {
         const order = await getOrderByNumber(targetNum)
@@ -144,12 +137,10 @@ export default function OrderLookup() {
         }
       }
 
-      // Se não encontrou no banco mas o usuário digitou para testar, usa a base do DEMO_ORDER com o código digitado
       if (!resolvedOrder) {
-        resolvedOrder = {
-          ...DEMO_ORDER,
-          order_number: targetNum
-        }
+        setFoundOrder(null)
+        setErrorMsg('Pedido não encontrado. Confira o número e tente novamente.')
+        return
       }
 
       // ── PASSO 1: Efeito de carregamento embaixo do nome (ágil e fluido) ──
@@ -184,22 +175,83 @@ export default function OrderLookup() {
     setTimeout(() => setCopiedTracking(false), 2000)
   }
 
+  if (authLoading) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: 28, height: 28, border: '2px solid #e5e5ea', borderTopColor: '#000', borderRadius: '50%', animation: 'tknSpin 0.7s linear infinite' }} />
+        <style>{`@keyframes tknSpin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <Navigate to="/login?redirect=/buscar-pedido" replace />
+  }
+
   return (
     <div className="apple-lookup-page tkn-checkout">
       <header className="tkn-checkout-top order-lookup-top">
         <div className="tkn-checkout-shell">
-          <Link to="/" aria-label="Tambli início"><img src="/tambli-logo.svg" alt="Tambli" width="122" /></Link>
+          <Link to="/" aria-label="Tambli início"><img src="/tambli-logo-azul.svg" alt="Tambli" width="116" /></Link>
           <nav aria-label="Ajuda e conta">
             {user ? (
               <details className="tkn-checkout-account-menu">
                 <summary aria-label={`Abrir menu de ${displayName}`}>
-                  <span className="tkn-checkout-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : initials}</span>
+                  <span className="tkn-checkout-avatar" style={{ position: 'relative', overflow: 'visible' }}>
+                    {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+                    {(user.email_confirmed_at || user.user_metadata?.email_verified) && (
+                      <span
+                        title="Conta verificada"
+                        style={{
+                          position: 'absolute',
+                          bottom: -3,
+                          right: -3,
+                          width: 14,
+                          height: 14,
+                          borderRadius: '999px',
+                          background: '#ffffff',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <svg width="13" height="13" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Conta verificada">
+                          <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z" />
+                          <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                        </svg>
+                      </span>
+                    )}
+                  </span>
                   <span className="tkn-checkout-account-name">{displayName}</span>
                   <ChevronDown size={15} aria-hidden="true" />
                 </summary>
                 <div className="tkn-checkout-account-popover">
                   <div className="tkn-checkout-account-identity">
-                    <span className="tkn-checkout-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : initials}</span>
+                    <span className="tkn-checkout-avatar" style={{ position: 'relative', overflow: 'visible' }}>
+                      {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+                      {(user.email_confirmed_at || user.user_metadata?.email_verified) && (
+                        <span
+                          title="Conta verificada"
+                          style={{
+                            position: 'absolute',
+                            bottom: -3,
+                            right: -3,
+                            width: 14,
+                            height: 14,
+                            borderRadius: '999px',
+                            background: '#ffffff',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <svg width="13" height="13" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Conta verificada">
+                            <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z" />
+                            <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                          </svg>
+                        </span>
+                      )}
+                    </span>
                     <span><strong>{displayName}</strong><small>{user.email}</small></span>
                   </div>
                   <Link to="/conta">Minha conta</Link>
@@ -602,8 +654,20 @@ export default function OrderLookup() {
           /* ── MODO BUSCA: ULTRA LIMPO E MINIMALISTA (ESTILO APPLE) ── */
           <div className="apple-lookup-center-stage">
             <div className="apple-lookup-hero-card unboxed">
-              <div className="apple-saved-empty-icon hero-truck-icon">
-                <Truck size={36} strokeWidth={1.75} />
+              <div
+                className="apple-saved-empty-icon hero-truck-icon"
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: '999px',
+                  background: '#EAEAEA',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  margin: '0 auto 20px',
+                }}
+              >
+                <Truck size={34} strokeWidth={1.5} color="#333333" fill="#ffffff" />
               </div>
 
               <div className="apple-lookup-header centered">

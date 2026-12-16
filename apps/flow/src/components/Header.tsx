@@ -41,7 +41,21 @@ const ROUTE_LABELS: Record<string, string> = {
   multicanal: 'Multicanal',
 }
 
+const FISCAL_PRIMARY_TABS = [
+  { href: '/sistema/fiscal', label: 'Visão geral', exact: true },
+  { href: '/sistema/fiscal/pedidos', label: 'Pedidos para faturar' },
+  { href: '/sistema/fiscal/emitir', label: 'Emitir NF-e' },
+]
+
+const FISCAL_CONFIG_TABS = [
+  { href: '/sistema/fiscal/saude', label: 'Saúde fiscal e simulador' },
+  { href: '/sistema/fiscal/automacoes', label: 'Automações e canais' },
+  { href: '/sistema/fiscal/emissor', label: 'Dados do emissor' },
+  { href: '/sistema/fiscal/certificado', label: 'Certificado digital A1' },
+]
+
 function getPageTitle(pathname: string) {
+  if (pathname.startsWith('/sistema/fiscal')) return 'Central Fiscal'
   const parts = pathname.split('/').filter(Boolean)
   const last = parts[parts.length - 1]
   return ROUTE_LABELS[last] || ROUTE_LABELS[parts[0]] || 'Tambli'
@@ -102,10 +116,7 @@ function HeaderActions({
   const pathname = usePathname()
   const router = useRouter()
 
-  let userPerms: { has: (c: string) => boolean; isAdmin: boolean; role: string } | null = null
-  try {
-    userPerms = usePermissions()
-  } catch {}
+  const userPerms = usePermissions()
 
   const effectiveRole = String(userRole || userPerms?.role || '').toUpperCase()
   const canAccessHub = 
@@ -721,7 +732,7 @@ function HeaderActions({
                         const supabase = createClient()
                         await supabase.auth.signOut()
                       } catch {}
-                      window.location.href = '/login'
+                      router.push('/login')
                     }}
                   >
                     <LogOut size={18} className="modern-item-icon" />
@@ -819,9 +830,63 @@ export default function Header({ userName, userRole, userEmail, userId, userAvat
 
       </div>
 
-      {/* Desktop — título + pill oficial HUB */}
-      <header className="hidden lg:flex sticky top-0 z-30 bg-[#f5f5f5] items-center justify-between py-4 px-8">
-        <h1 className="text-[22px] font-semibold text-[#1f2328] tracking-tight">{pageTitle}</h1>
+      {/* Desktop — título + tabs contextuais da Central Fiscal + pill oficial HUB */}
+      <header className="hidden lg:flex sticky top-0 z-30 bg-[#f5f5f5] items-center justify-between gap-4 py-4 px-8">
+        <div className="flex items-center gap-5 min-w-0 flex-wrap">
+          {!pathname.startsWith('/sistema/fiscal') && (
+            <h1 className="text-[22px] font-semibold text-[#1f2328] tracking-tight shrink-0">{pageTitle}</h1>
+          )}
+          {pathname.startsWith('/sistema/fiscal') && (
+            <nav aria-label="Navegação da Central Fiscal" className="flex flex-wrap items-center gap-5">
+              {FISCAL_PRIMARY_TABS.map((item) => {
+                const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`py-1 text-[13.5px] transition-colors ${
+                      active
+                        ? 'text-[#111827] font-semibold border-b-2 border-[#1d5eff]'
+                        : 'text-[#374151] hover:text-[#111827] font-medium'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                )
+              })}
+
+              <details className="relative">
+                <summary
+                  className={`list-none cursor-pointer py-1 text-[13.5px] transition-colors select-none inline-flex items-center gap-1 ${
+                    FISCAL_CONFIG_TABS.some((t) => pathname.startsWith(t.href))
+                      ? 'text-[#111827] font-semibold border-b-2 border-[#1d5eff]'
+                      : 'text-[#374151] hover:text-[#111827] font-medium'
+                  }`}
+                >
+                  Configurações <span className="text-[11px]">▾</span>
+                </summary>
+                <div className="absolute left-0 top-full mt-2 w-56 rounded-xl bg-white border border-[#e2e8f0] py-1.5 z-50 shadow-sm">
+                  {FISCAL_CONFIG_TABS.map((item) => {
+                    const active = pathname.startsWith(item.href)
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`block px-3.5 py-2 text-[13px] transition-colors ${
+                          active
+                            ? 'bg-[#f8fafc] text-[#111827] font-semibold'
+                            : 'text-[#374151] hover:bg-[#f8fafc] hover:text-[#111827] font-medium'
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    )
+                  })}
+                </div>
+              </details>
+            </nav>
+          )}
+        </div>
         
         <div className="flex items-center gap-3">
           <div className="relative flex items-center gap-2">

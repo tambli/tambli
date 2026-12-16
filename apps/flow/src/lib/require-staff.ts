@@ -20,14 +20,30 @@ export async function requireStaff() {
     .eq('id', user.id)
     .maybeSingle()
 
-  const role = String(profile?.role || '')
-  const allowed = profile?.status === 'ACTIVE' && (
-    profile?.is_master === true || ['MASTER', 'ADMIN', 'GERENTE'].includes(role)
-  )
+  const role = String(profile?.role || '').toUpperCase()
+  const status = String(profile?.status || '').toUpperCase()
+  const isMaster = profile?.is_master === true
+  const allowed = status === 'ACTIVE' && (isMaster || ['MASTER', 'ADMIN', 'GERENTE'].includes(role))
 
   if (!allowed) {
     return { response: NextResponse.json({ error: 'Acesso restrito à equipe interna.' }, { status: 403 }) }
   }
 
-  return { user }
+  return { user, role, isMaster }
+}
+
+/**
+ * Restringe operações administrativas (criação/edição/exclusão de usuários e
+ * permissões) a MASTER/ADMIN. Usado no início de cada Server Action.
+ */
+export async function requireAdmin() {
+  const access = await requireStaff()
+
+  if ('response' in access) return access
+
+  if (!access.isMaster && !['MASTER', 'ADMIN'].includes(access.role)) {
+    return { response: NextResponse.json({ error: 'Apenas MASTER ou ADMIN.' }, { status: 403 }) }
+  }
+
+  return access
 }

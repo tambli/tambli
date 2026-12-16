@@ -1,7 +1,8 @@
 /* ==========================================================================
    Tambli CORE — CENTRAL NOTIFICATION SERVICE
    Distribui eventos, grava histórico e despacha para Brevo / In-App / SMS.
-   A API Key do Brevo é injetada automaticamente do ambiente (Node ou Vite).
+   Em Node/Edge usa BREVO_API_KEY; no navegador delega para
+   /api/notifications/send-email (nenhuma chave vai ao bundle).
    ========================================================================== */
 
 import type { NotificationPayload, EventType, ProjectContext } from './types'
@@ -13,16 +14,11 @@ import { BrevoEmailProvider } from './providers/brevo'
 function resolveBrevoApiKey(explicitKey?: string): string {
   if (explicitKey) return explicitKey
 
-  // Node.js / Edge Functions
+  // Node.js / Edge Functions. No browser a chave nunca é exposta: o envio
+  // passa por /api/notifications/send-email (ver providers/brevo.ts).
   try {
     const nodeKey = (globalThis as any)?.process?.env?.BREVO_API_KEY
     if (nodeKey) return nodeKey
-  } catch {}
-
-  // Vite browser build
-  try {
-    const viteKey = (import.meta as any)?.env?.VITE_BREVO_API_KEY
-    if (viteKey) return viteKey
   } catch {}
 
   return ''

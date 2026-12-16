@@ -35,11 +35,23 @@ export async function checkMelhorEnvio(): Promise<ProxyResponse> {
   return invoke('health_check')
 }
 
-export async function calculateMelhorEnvioQuote(toPostalCode: string, _products?: any[], _orderValue?: number): Promise<MelhorEnvioQuote[]> {
+export async function calculateMelhorEnvioQuote(toPostalCode: string, products?: any[], orderValue?: number): Promise<MelhorEnvioQuote[]> {
+  const mappedProducts = Array.isArray(products) && products.length > 0
+    ? products.map((p, idx) => ({
+        id: String(p?.id || p?.sku || `item-${idx + 1}`),
+        width: Number(p?.width || p?.dimensions?.width || 20),
+        height: Number(p?.height || p?.dimensions?.height || 15),
+        length: Number(p?.length || p?.dimensions?.length || 30),
+        weight: Number(p?.weight || p?.dimensions?.weight || 1.2),
+        quantity: Math.max(1, Number(p?.quantity || 1)),
+        insurance_value: Number(p?.price || p?.unit_price || orderValue || 100),
+      }))
+    : [{ id: 'tambli-item-default', width: 20, height: 15, length: 30, weight: 1.2, quantity: 1, insurance_value: Number(orderValue || 100) }]
+
   const response = await invoke('calculate_quote', {
     from: { postal_code: originPostalCode },
     to: { postal_code: toPostalCode.replace(/\D/g, '') },
-    products: [{ id: 'teknix-test-item', width: 20, height: 15, length: 30, weight: 1.2, quantity: 1 }],
+    products: mappedProducts,
   })
 
   if (response.status === 'pending_credentials' || response.status === 'error') {

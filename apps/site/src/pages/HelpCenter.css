@@ -1,4 +1,4 @@
-.help-layout header.news-shared-header { background: #B5F500 !important; border-bottom-color: #B5F500 !important; }
+.help-layout header.news-shared-header { background: #FFFFFF !important; border-bottom-color: #E5E7EB !important; }
 .help-layout .help-header-utility { display: flex; align-items: center; gap: 22px; }
 .help-layout .help-header-utility a { color: #111; font-size: 13px; font-weight: 600; text-decoration: none; }
 .help-layout .help-header-utility a:hover { text-decoration: underline; }

@@ -3,8 +3,36 @@
 import { createAdminClient } from '@/utils/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { logActivity } from '@/lib/activity-logger'
+import { requireAdmin } from '@/lib/require-staff'
+
+const ALLOWED_ROLES = ['MASTER', 'ADMIN', 'GERENTE', 'VENDEDOR', 'FINANCEIRO', 'ESTOQUE'] as const
+
+/**
+ * Toda Server Action que usa service_role precisa provar que quem invocou é
+ * um administrador autenticado. Sem isso o endpoint POST fica aberto na
+ * internet e permite criar/alterar/excluir usuários do Auth.
+ */
+async function guardAdmin() {
+  const access = await requireAdmin()
+  if ('response' in access) {
+    return { success: false as const, error: 'Acesso não autorizado.' }
+  }
+  return null
+}
+
+function normalizeRole(role: string) {
+  const value = String(role || '').toUpperCase()
+  return (ALLOWED_ROLES as readonly string[]).includes(value) ? value : null
+}
 
 export async function createColaborador(data: { name: string; email: string; password?: string; role: string }) {
+  const denied = await guardAdmin()
+  if (denied) return denied
+
+  const role = normalizeRole(data.role)
+  if (!role) return { success: false, error: 'Cargo inválido.' }
+  if (!data.email || !data.name) return { success: false, error: 'Nome e e-mail são obrigatórios.' }
+
   const supabase = createAdminClient()
 
   try {
@@ -24,7 +52,7 @@ export async function createColaborador(data: { name: string; email: string; pas
     if (authData.user) {
       const { error: profileError } = await supabase.from('profiles').update({
         name: data.name,
-        role: data.role,
+        role,
         status: 'ACTIVE'
       }).eq('id', authData.user.id)
 
@@ -51,6 +79,12 @@ export async function createColaborador(data: { name: string; email: string; pas
 }
 
 export async function updateColaborador(id: string, data: { name: string; email: string; password?: string; role: string }) {
+  const denied = await guardAdmin()
+  if (denied) return denied
+
+  const role = normalizeRole(data.role)
+  if (!role) return { success: false, error: 'Cargo inválido.' }
+
   const supabase = createAdminClient()
 
   try {
@@ -78,7 +112,7 @@ export async function updateColaborador(id: string, data: { name: string; email:
     const { error: profileError } = await supabase.from('profiles').update({
       name: data.name,
       email: data.email,
-      role: data.role
+      role
     }).eq('id', id)
 
     if (profileError) {
@@ -102,6 +136,9 @@ export async function updateColaborador(id: string, data: { name: string; email:
 }
 
 export async function deleteColaborador(id: string) {
+  const denied = await guardAdmin()
+  if (denied) return denied
+
   const supabase = createAdminClient()
 
   try {

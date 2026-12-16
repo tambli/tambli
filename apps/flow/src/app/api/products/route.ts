@@ -35,7 +35,7 @@ export async function GET() {
       return {
         ...p,
         price: p.site_price || meta?.sale_price || p.cost_purchase || 0,
-        is_site_published: p.is_site_published ?? meta?.published ?? true,
+        is_site_published: p.is_site_published ?? meta?.published ?? false,
         store_meta: meta || null
       }
     })

@@ -44,41 +44,7 @@ interface OutboundWebhookItem {
   }
 }
 
-const DEFAULT_API_KEYS: ApiKeyItem[] = [
-  {
-    id: 'key_1',
-    name: 'Bling ERP — Sincronização de Estoque & Pedidos',
-    prefix: 'tkx_live_9f82...c741',
-    fullKey: 'tkx_live_9f821948ba0248c89148c741e98214fa',
-    role: 'write',
-    roleLabel: 'Leitura & Escrita',
-    createdAt: '10/03/2026',
-    lastUsedAt: 'Hoje às 17:42',
-    active: true
-  },
-  {
-    id: 'key_2',
-    name: 'App Mobile Tambli Loja',
-    prefix: 'tkx_live_41c0...993b',
-    fullKey: 'tkx_live_41c0948b81204cf8a729993b8219a5cd',
-    role: 'full',
-    roleLabel: 'Acesso Completo (Admin)',
-    createdAt: '15/02/2026',
-    lastUsedAt: 'Hoje às 18:20',
-    active: true
-  },
-  {
-    id: 'key_3',
-    name: 'Integração Externa — Checkout & Gateways',
-    prefix: 'tkx_live_77a1...520d',
-    fullKey: 'tkx_live_77a18402bca841920857520d6199cbef',
-    role: 'write',
-    roleLabel: 'Leitura & Escrita',
-    createdAt: '01/03/2026',
-    lastUsedAt: 'Ontem às 22:15',
-    active: true
-  }
-]
+const DEFAULT_API_KEYS: ApiKeyItem[] = []
 
 const DEFAULT_OUTBOUND_WEBHOOKS: OutboundWebhookItem[] = [
   {
@@ -185,12 +151,11 @@ export default function IntegrationsApiHub() {
 
   // API Keys State
   const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('tambli_api_keys') || localStorage.getItem('teknix_api_keys')
-      return saved ? JSON.parse(saved) : DEFAULT_API_KEYS
-    } catch {
-      return DEFAULT_API_KEYS
-    }
+    // API keys must be created and stored server-side. Client-side keys are
+    // indistinguishable from placeholders and cannot be revoked reliably.
+    localStorage.removeItem('tambli_api_keys')
+    localStorage.removeItem('teknix_api_keys')
+    return DEFAULT_API_KEYS
   })
   const [showNewKeyModal, setShowNewKeyModal] = useState(false)
   const [newKeyName, setNewKeyName] = useState('')
@@ -269,13 +234,6 @@ export default function IntegrationsApiHub() {
     }
   }, [])
 
-  // Persist Changes
-  useEffect(() => {
-    const json = JSON.stringify(apiKeys)
-    localStorage.setItem('tambli_api_keys', json)
-    localStorage.setItem('teknix_api_keys', json)
-  }, [apiKeys])
-
   useEffect(() => {
     const json = JSON.stringify(outboundWebhooks)
     localStorage.setItem('tambli_outbound_webhooks', json)
@@ -292,38 +250,7 @@ export default function IntegrationsApiHub() {
 
   // Create Key
   const handleCreateApiKey = () => {
-    if (!newKeyName.trim()) {
-      notifyHub('Informe o nome da aplicação', 'error')
-      return
-    }
-
-    const randHex = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('')
-    const generatedToken = `tkx_live_${randHex}`
-    const prefix = `${generatedToken.slice(0, 12)}...${generatedToken.slice(-4)}`
-    
-    const roleLabels = {
-      read: 'Somente Leitura',
-      write: 'Leitura & Escrita',
-      full: 'Acesso Completo (Admin)'
-    }
-
-    const newKey: ApiKeyItem = {
-      id: `key_${Date.now()}`,
-      name: newKeyName.trim(),
-      prefix,
-      fullKey: generatedToken,
-      role: newKeyRole,
-      roleLabel: roleLabels[newKeyRole],
-      createdAt: new Date().toLocaleDateString('pt-BR'),
-      lastUsedAt: 'Nunca utilizada',
-      active: true
-    }
-
-    setApiKeys(prev => [newKey, ...prev])
-    setCreatedKeyData(newKey)
-    setNewKeyName('')
-    setShowNewKeyModal(false)
-    notifyHub('Chave de API gerada com sucesso!')
+    notifyHub('A gestão de chaves de API exige armazenamento seguro no servidor e permanece indisponível até essa configuração.', 'error')
   }
 
   const handleDeleteApiKey = (id: string) => {

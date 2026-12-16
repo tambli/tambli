@@ -16,6 +16,7 @@ import type { CentralCategory } from '../../../../packages/core/src/categoryRule
 import { storefrontCard } from '../services/storefrontCommerce'
 import type { Product } from '../types/database'
 import { DEFAULT_WHATSAPP_SETTINGS, loadWhatsappSettings, type WhatsappSettings } from '../services/storeSettings'
+import { useCart } from '../context/CartContext'
 
 interface MosaicoCategory {
   name: string
@@ -97,12 +98,14 @@ const DEFAULT_MOSAIC_CONTENT = {
 }
 
 export default function StorefrontHome() {
+  const { items: cartItems } = useCart()
   // State das vitrines oficiais
   const [toastMessage] = useState<string | null>(null)
   const [whatsappSettings, setWhatsappSettings] = useState<WhatsappSettings | null>(null)
   const [rawProducts, setRawProducts] = useState<Product[]>([])
   const [featuredProductsList, setFeaturedProductsList] = useState<CbProductItem[]>([])
   const [recommendedProductsList, setRecommendedProductsList] = useState<CbProductItem[]>([])
+  const [recommendedTitle, setRecommendedTitle] = useState<string>('Achamos que você vai gostar')
 
   useEffect(() => {
     let cancelled = false
@@ -114,28 +117,73 @@ export default function StorefrontHome() {
         setRawProducts(published)
         
         const allMapped = published.map(storefrontCard)
-        // Produtos oficiais para "Descobertas para você": exibe produtos reais publicados (destaques primeiro, seguidos de todos os cadastrados)
-        const featured = published.filter(p => p.featured)
-        const nonFeatured = published.filter(p => !p.featured)
-        const combined = [...featured, ...nonFeatured]
-        setFeaturedProductsList(combined.length > 0 ? combined.map(storefrontCard) : allMapped.slice(0, 8))
 
-        // Produtos Recomendados
-        const lastCategory = typeof window !== 'undefined' ? localStorage.getItem('teknix_last_category') : null
-        let recommended: any[] = []
-        if (lastCategory) {
-          recommended = published.filter(p => {
-            const cat = String(p.category || p.category_id || '').toLowerCase()
-            return cat.includes(lastCategory.toLowerCase())
+        // Score estilo Mercado Livre para "Mais vendidos / Destaques" (quando não há busca prévia)
+        const rankScore = (p: Product) => {
+          const base = Number(p.price || 0)
+          const promo = Number((p as any).promotional_price ?? (p as any).promo_price ?? 0)
+          const discountPct = base > 0 && promo > 0 && promo < base ? ((base - promo) / base) * 100 : 0
+          const sales = Number((p as any).sales_count ?? (p as any).sold_count ?? 0)
+          const rating = Number((p as any).rating ?? 0)
+          const hasStock = p.manage_stock === false || Number(p.stock ?? 1) > 0
+          return (
+            (hasStock ? 100 : 0) +
+            (p.featured ? 40 : 0) +
+            ((p as any).flash_sale ? 25 : 0) +
+            Math.min(discountPct, 50) +
+            Math.min(sales, 100) * 0.5 +
+            rating * 5
+          )
+        }
+
+        const rankedByBest = [...published].sort((a, b) => rankScore(b) - rankScore(a))
+        const featuredTop = rankedByBest.slice(0, 6)
+        const featuredIds = new Set(featuredTop.map((p) => p.id))
+        setFeaturedProductsList(featuredTop.length > 0 ? featuredTop.map(storefrontCard) : allMapped.slice(0, 6))
+
+        // Curadoria personalizada estilo Mercado Livre (SEM repetir os produtos da 1ª vitrine):
+        const lastSearch =
+          typeof window !== 'undefined'
+            ? (localStorage.getItem('tambli_last_search') || '').trim()
+            : ''
+        const lastCategory =
+          typeof window !== 'undefined'
+            ? (localStorage.getItem('teknix_last_category') || '').trim()
+            : ''
+
+        const remainingPool = rankedByBest.filter((p) => !featuredIds.has(p.id))
+        let recommended: Product[] = []
+        let nextRecommendedTitle = 'Mais produtos para você'
+
+        if (lastSearch.length >= 2) {
+          const q = lastSearch.toLowerCase()
+          recommended = remainingPool.filter((p) => {
+            const hay = `${p.name || ''} ${(p as any).brand || ''} ${(p as any).category || ''} ${p.description || ''}`.toLowerCase()
+            return hay.includes(q)
           })
+          if (recommended.length > 0) {
+            nextRecommendedTitle = `Inspirado na sua busca por "${lastSearch}"`
+          }
         }
-        
-        // Fallback para recomendados se não houver da categoria ou não tiver histórico
+
+        if (recommended.length === 0 && lastCategory) {
+          const catQ = lastCategory.toLowerCase()
+          recommended = remainingPool.filter((p) => {
+            const cat = String((p as any).category || p.category_id || '').toLowerCase()
+            return cat.includes(catQ)
+          })
+          if (recommended.length > 0) {
+            nextRecommendedTitle = 'Baseado na sua última visita'
+          }
+        }
+
         if (recommended.length === 0) {
-          const others = published.filter(p => !p.featured && !p.flash_sale)
-          recommended = others.length > 0 ? others : published
+          // Visitante novo: exibe somente produtos diferentes dos da 1ª prateleira (nunca duplica)
+          recommended = remainingPool
+          nextRecommendedTitle = 'Mais produtos na Tambli'
         }
-        
+
+        setRecommendedTitle(nextRecommendedTitle)
         setRecommendedProductsList(recommended.slice(0, 6).map(storefrontCard))
       })
     }
@@ -448,8 +496,41 @@ export default function StorefrontHome() {
       {/* ── 4. VITRINE OFICIAL: DESCOBERTAS PARA VOCÊ (LAYOUT OFICIAL DO SITE) ── */}
       {featuredProductsList.length > 0 && renderCbVerticalShelf('featured', 'Descobertas para você', featuredProductsList)}
 
-      {/* ── 5. CONTINUIDADE DA DESCOBERTA ── */}
-      {recommendedProductsList.length > 0 && renderCbVerticalShelf('recommended', 'Achamos que você vai gostar', recommendedProductsList)}
+      {/* ── 5. CONTINUIDADE DA DESCOBERTA (PERSONALIZADO OU MAIS VENDIDOS) ── */}
+      {recommendedProductsList.length > 0 && renderCbVerticalShelf('recommended', recommendedTitle, recommendedProductsList)}
+
+      {/* ── 5B. BASEADO NO SEU CARRINHO (QUANDO HÁ ITENS NA SACOLA) ── */}
+      {(() => {
+        if (!cartItems || cartItems.length === 0 || rawProducts.length === 0) return null
+        const cartIds = new Set(cartItems.map((c) => c.id))
+        const cartNames = cartItems.map((c) => c.name.toLowerCase())
+        const cartRelated = rawProducts
+          .filter((p) => !cartIds.has(p.id))
+          .sort((a, b) => {
+            const aMatch = cartNames.some((n) => n.split(' ').some((w) => w.length > 3 && (a.name || '').toLowerCase().includes(w))) ? 1 : 0
+            const bMatch = cartNames.some((n) => n.split(' ').some((w) => w.length > 3 && (b.name || '').toLowerCase().includes(w))) ? 1 : 0
+            return bMatch - aMatch
+          })
+          .slice(0, 6)
+          .map(storefrontCard)
+        if (cartRelated.length === 0) return null
+        return renderCbVerticalShelf('cart-based', 'Baseado no seu carrinho', cartRelated)
+      })()}
+
+      {/* ── 6. VISTOS RECENTEMENTE (HISTÓRICO DO CLIENTE) ── */}
+      {(() => {
+        let recentIds: string[] = []
+        try {
+          const raw = localStorage.getItem('tambli_recently_viewed')
+          recentIds = raw ? JSON.parse(raw) : []
+        } catch {}
+        if (recentIds.length === 0) return null
+        const allShelfItems = [...featuredProductsList, ...recommendedProductsList]
+        const byId = new Map(allShelfItems.map((item) => [item.id, item]))
+        const recentItems = recentIds.map((id) => byId.get(id)).filter((item): item is CbProductItem => Boolean(item))
+        if (recentItems.length === 0) return null
+        return renderCbVerticalShelf('recent', 'Vistos recentemente', recentItems)
+      })()}
 
       {/* ── 14. RODAPÉ OFICIAL CASAS BAHIA COMPLETO ── */}
       <Ads position="global-footer" />

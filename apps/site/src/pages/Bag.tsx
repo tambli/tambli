@@ -1,9 +1,10 @@
 import { Editable } from '../components/page-widgets/PageWidgets'
 import EditableFlow from '../components/page-widgets/EditableFlow'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ShoppingBag, Minus, Plus, Trash2, Package, MessageCircle, ShieldCheck, Lock } from 'lucide-react'
+import { ArrowRight, ShoppingBag, Minus, Plus, Trash2, Package, ShieldCheck, Lock, Share2 } from 'lucide-react'
 import { useCart, getCheckoutHref } from '../context/CartContext'
+import { loadFreeShippingSettings, DEFAULT_FREE_SHIPPING_SETTINGS, type FreeShippingSettings } from '../services/storeSettings'
 import './Bag.css'
 
 const formatPrice = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -11,6 +12,35 @@ const formatPrice = (value: number) => value.toLocaleString('pt-BR', { style: 'c
 export default function Bag() {
   const { items, totalItems, removeFromCart, updateQuantity, totalPrice } = useCart()
   const [notice, setNotice] = useState('')
+  const [freeShippingConfig, setFreeShippingConfig] = useState<FreeShippingSettings>(DEFAULT_FREE_SHIPPING_SETTINGS)
+
+  useEffect(() => {
+    loadFreeShippingSettings().then(setFreeShippingConfig).catch(() => {})
+  }, [])
+
+  const totalSavings = items.reduce((acc, item) => {
+    const base = Number(item.price || 0)
+    const promo = Number(item.promo_price || 0)
+    if (promo > 0 && promo < base) return acc + (base - promo) * item.quantity
+    return acc
+  }, 0)
+
+  const thresholdActive = freeShippingConfig.enabled && freeShippingConfig.minOrderValue > 0
+  const missingForFreeShipping = thresholdActive ? Math.max(0, freeShippingConfig.minOrderValue - totalPrice) : 0
+  const allItemsFreeShipping =
+    (items.length > 0 && items.every((item) => Boolean(item.commerce?.freeShipping))) ||
+    (thresholdActive && missingForFreeShipping === 0)
+
+  const handleShareBag = async () => {
+    const summary = items.map((i) => `${i.quantity}x ${i.name}`).join(', ')
+    const shareText = `Minha sacola Tambli: ${summary} (${window.location.origin}/sacola)`
+    try {
+      await navigator.clipboard.writeText(shareText)
+      setNotice('Resumo da sacola copiado para compartilhar.')
+    } catch {
+      setNotice('Copie o endereço da página para compartilhar sua sacola.')
+    }
+  }
   return (
     <div className="cb-bag-page">
       <div className="cb-bag-container">
@@ -20,7 +50,21 @@ export default function Bag() {
         </Editable>
         <Editable as="header" widgetId="bag-heading" label="Cabeçalho da sacola" widgetType="container" editorKind="container" renderContent={false} className="cb-bag-heading">
           <div><Editable as="h1" widgetId="bag-1">Minha sacola <span>{totalItems}</span></Editable><Editable content={{}} as="p" widgetId="bag-2">{items.length ? 'Revise seus itens.' : 'Escolha seus produtos.'}</Editable></div>
-          {items.length > 0 && <Link to="/produtos" className="cb-bag-text-link">Continuar comprando <ArrowRight size={16} /></Link>}
+          {items.length > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <button
+                type="button"
+                onClick={handleShareBag}
+                className="cb-bag-text-link"
+                style={{ border: 0, background: 'transparent', cursor: 'pointer', padding: 0 }}
+                aria-label="Compartilhar sacola"
+              >
+                <Share2 size={15} />
+                <span>Compartilhar</span>
+              </button>
+              <Link to="/produtos" className="cb-bag-text-link" aria-label="Continuar comprando"><span className="cb-bag-continue-text">Continuar comprando </span><ArrowRight size={18} /></Link>
+            </div>
+          )}
         </Editable>
         <Editable content={{}} as="p" widgetId="bag-3" className="cb-bag-notice" role="status">{notice}</Editable>
         {items.length === 0 ? (
@@ -28,7 +72,6 @@ export default function Bag() {
             <div className="cb-bag-empty-icon"><ShoppingBag size={38} strokeWidth={1.3} /></div>
             <Editable as="h2" widgetId="bag-5">Sua sacola está vazia</Editable>
             <Editable as="p" widgetId="bag-6">Encontre o que você precisa e adicione à sacola.</Editable>
-            <Link to="/produtos" className="cb-bag-primary">Explorar produtos <ArrowRight size={18} /></Link>
             <Link to="/salvos" className="cb-bag-text-link">Ver meus itens salvos</Link>
           </Editable>
         ) : (
@@ -53,6 +96,12 @@ export default function Bag() {
                     <div className="cb-bag-item-meta">
                       {item.sku && <Editable as="span" widgetId={`${cardKey}-sku`} productId={item.id} label="SKU" widgetType="text" className="cb-bag-item-sku">SKU: {item.sku}</Editable>}
                       <Editable as="span" widgetId={`${cardKey}-unit-price`} productId={item.id} label="Preço unitário" widgetType="text" className="cb-bag-unit-price">{formatPrice(price)} cada</Editable>
+                      {item.seller_name && <span className="cb-bag-item-sku">Vendido por: {item.seller_name}</span>}
+                      {item.stock > 0 && item.stock <= 5 && (
+                        <span style={{ fontSize: 12, fontWeight: 500, color: '#b45309' }}>
+                          Restam {item.stock} {item.stock === 1 ? 'unidade' : 'unidades'}
+                        </span>
+                      )}
                     </div>
                     <div className="cb-bag-item-controls">
                       <div className="cb-bag-quantity" role="group" aria-label={'Quantidade de ' + item.name}>
@@ -75,12 +124,25 @@ export default function Bag() {
               <dl className="cb-bag-summary-list">
                 <div className="cb-bag-summary-row">
                   <dt>Produtos ({totalItems})</dt>
-                  <dd>{formatPrice(totalPrice)}</dd>
+                  <dd>{formatPrice(totalPrice + totalSavings)}</dd>
                 </div>
+                {totalSavings > 0 && (
+                  <div className="cb-bag-summary-row">
+                    <dt>Descontos</dt>
+                    <dd style={{ color: '#15803d', fontWeight: 600 }}>- {formatPrice(totalSavings)}</dd>
+                  </div>
+                )}
                 <div className="cb-bag-summary-row">
                   <dt>Entrega</dt>
-                  <dd className="cb-bag-shipping-calc">A calcular</dd>
+                  <dd className="cb-bag-shipping-calc" style={allItemsFreeShipping ? { color: '#15803d', fontWeight: 600 } : undefined}>
+                    {allItemsFreeShipping ? 'Frete grátis' : 'A calcular'}
+                  </dd>
                 </div>
+                {thresholdActive && missingForFreeShipping > 0 && !allItemsFreeShipping && (
+                  <div style={{ fontSize: 12, color: '#475569', padding: '8px 10px', borderRadius: 6, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                    Faltam <strong>{formatPrice(missingForFreeShipping)}</strong> para ganhar frete grátis.
+                  </div>
+                )}
                 <div className="cb-bag-total">
                   <div>
                     <dt>Subtotal</dt>
@@ -94,7 +156,7 @@ export default function Bag() {
                 <Editable as="p" widgetId="bag-9">Frete e pagamento calculados na próxima etapa.</Editable>
               </div>
               <a href={getCheckoutHref(items)} className="cb-bag-primary">
-                <span>Continuar para pagamento</span>
+                <span>Continuar para pagamento ({totalItems})</span>
                 <ArrowRight size={18} />
               </a>
               <div className="cb-bag-summary-footer">
@@ -105,7 +167,6 @@ export default function Bag() {
             </EditableFlow>
           </Editable>
         )}
-        <Editable as="div" widgetId="bag-support" label="Ajuda da sacola" widgetType="container" editorKind="container" renderContent={false} className="cb-bag-support"><MessageCircle size={20} /><Editable as="p" widgetId="bag-10">Precisa de ajuda com sua compra?</Editable><Link to="/contato">Fale com a Tambli <ArrowRight size={15} /></Link></Editable>
         </EditableFlow>
       </div>
     </div>

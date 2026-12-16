@@ -1,6 +1,7 @@
  
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { requireWebhookSignature } from '@/lib/webhook-signature'
 
 let _supabase: SupabaseClient<any> | null = null
 function getSupabase(): SupabaseClient<any> {
@@ -32,17 +33,17 @@ export async function POST(
     return NextResponse.json({ error: 'Marketplace desconhecido' }, { status: 400 })
   }
 
+  let rawBody = ''
   let body: Record<string, unknown>
   try {
-    body = await request.json()
+    rawBody = await request.text()
+    body = JSON.parse(rawBody)
   } catch {
-    try {
-      const text = await request.text()
-      body = { raw: text }
-    } catch {
-      body = {}
-    }
+    body = rawBody ? { raw: rawBody } : {}
   }
+
+  const rejected = requireWebhookSignature(request, rawBody, { secretEnv: 'MARKETPLACE_WEBHOOK_SECRET' })
+  if (rejected) return rejected
 
   const supabase = getSupabase()
 
@@ -76,6 +77,14 @@ export async function POST(
   }
 
   console.log(`[${marketplace}] Received event: ${eventType} (${eventId})`)
+
+  // Automação fiscal: emite/cancela automaticamente quando o payload for completo
+  try {
+    const { handleMarketplaceWebhookFiscal } = await import('@/lib/fiscal/marketplaceWebhookFiscal')
+    await handleMarketplaceWebhookFiscal(marketplaceKey, body, { supabase })
+  } catch (fiscalErr) {
+    console.error(`[${marketplace}] Aviso no fluxo fiscal automático:`, fiscalErr)
+  }
 
   return NextResponse.json({ received: true }, { status: 200 })
 }

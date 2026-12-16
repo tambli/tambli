@@ -678,3 +678,728 @@
     flex-shrink: 0 !important;
   }
 }
+
+/* ==========================================================================
+   UNSLOP POLISH — ITENS SALVOS (MARCA D'ÁGUA P&B + BOTÃO E PILLS TAMBLI)
+   ========================================================================== */
+
+.apple-saved-empty-view {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 18px;
+  padding: 64px 32px !important;
+}
+
+.apple-saved-empty-illustration {
+  filter: grayscale(100%) contrast(1.05) !important;
+  opacity: 0.24 !important;
+  width: 148px !important;
+  height: auto !important;
+  margin-bottom: 20px !important;
+  pointer-events: none;
+  user-select: none;
+}
+
+.apple-saved-empty-heading {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  color: #111827 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.apple-saved-empty-desc {
+  color: #52525b !important;
+  font-size: 14px !important;
+  margin-bottom: 24px !important;
+}
+
+.apple-saved-empty-shop-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: #1D5EFF !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  transition: background 0.16s ease;
+}
+
+.apple-saved-empty-shop-link:hover {
+  background: #1444cc !important;
+}
+
+.apple-saved-empty-suggestions {
+  margin-top: 36px !important;
+  padding-top: 28px !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.06) !important;
+}
+
+.apple-saved-empty-suggestions .suggestions-label {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #71717a !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+.apple-saved-empty-suggestions .suggestions-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px !important;
+  margin-top: 12px;
+}
+
+.apple-saved-empty-suggestions .suggestion-pill {
+  height: 34px;
+  padding: 0 14px !important;
+  border-radius: 999px;
+  background: #f5f5f7 !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  color: #111827 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none !important;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.apple-saved-empty-suggestions .suggestion-pill:hover {
+  background: #eef2ff !important;
+  border-color: rgba(29, 94, 255, 0.3) !important;
+  color: #1D5EFF !important;
+}
+
+/* ==========================================================================
+   SISTEMA DE LISTAS DE PRESENTES COMPARTILHÁVEIS (PADRÃO TAMBLI)
+   ========================================================================== */
+
+.tkn-create-list-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: none;
+  background: #1D5EFF;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.tkn-create-list-btn:hover:not(:disabled) {
+  background: #1444cc;
+}
+
+.tkn-create-list-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tkn-saved-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  margin-top: 20px;
+  border-radius: 12px;
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.tkn-saved-tab {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #52525b;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.tkn-saved-tab.active {
+  background: #ffffff;
+  color: #111827;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.tkn-saved-tab-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  color: #52525b;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tkn-saved-tab.active .tkn-saved-tab-count {
+  background: #1D5EFF;
+  color: #ffffff;
+}
+
+.tkn-gift-lists-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tkn-gift-list-card {
+  padding: 22px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.tkn-gift-list-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.tkn-gift-list-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #f5f5f7;
+  color: #111827;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tkn-gift-list-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.tkn-gift-list-badge.public {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.tkn-gift-list-badge.private {
+  background: #f5f5f7;
+  color: #52525b;
+}
+
+.tkn-gift-list-name {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.tkn-gift-list-meta {
+  margin: 0 0 18px;
+  font-size: 12px;
+  color: #71717a;
+}
+
+.tkn-gift-list-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tkn-gift-action-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  color: #111827;
+}
+
+.tkn-gift-action-btn.primary {
+  background: #eef2ff;
+  border-color: rgba(29, 94, 255, 0.25);
+  color: #1D5EFF;
+}
+
+.tkn-gift-action-btn.whatsapp {
+  background: #ecfdf5;
+  border-color: rgba(5, 150, 105, 0.25);
+  color: #059669;
+}
+
+.tkn-gift-action-btn.danger {
+  margin-left: auto;
+  padding: 0 10px;
+  color: #71717a;
+}
+
+.tkn-gift-action-btn.danger:hover {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+/* Modal Criar Lista */
+.tkn-list-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.tkn-list-modal {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+
+.tkn-list-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.tkn-list-modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.tkn-list-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: none;
+  background: #f5f5f7;
+  color: #52525b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tkn-list-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tkn-list-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tkn-list-field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.tkn-list-field input {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  color: #111827;
+  outline: none;
+}
+
+.tkn-list-field input:focus {
+  border-color: #1D5EFF;
+  box-shadow: 0 0 0 3px rgba(29, 94, 255, 0.14);
+}
+
+.tkn-list-counter {
+  align-self: flex-end;
+  font-size: 11px;
+  color: #71717a;
+}
+
+.tkn-list-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.tkn-list-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tkn-list-cancel {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .tkn-gift-lists-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .tkn-gift-lists-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Grid e cards da visualização pública da Lista de Presentes (sem sobreposição) */
+.tkn-shared-gift-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.tkn-shared-gift-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.tkn-shared-gift-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tkn-shared-gift-card-body .cb-product-vertical-card {
+  border: none !important;
+  box-shadow: none !important;
+  height: auto !important;
+  flex: 1;
+}
+
+.tkn-shared-gift-card-footer {
+  padding: 12px 14px 14px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  background: #ffffff;
+}
+
+@media (max-width: 1024px) {
+  .tkn-shared-gift-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .tkn-shared-gift-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Card de Lista no formato vertical clean (igual referência) */
+.tkn-gift-list-card.tkn-ml-list-card {
+  padding: 0;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  overflow: visible;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.tkn-gift-list-card.tkn-ml-list-card:hover {
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
+}
+
+.tkn-ml-list-cover {
+  height: 196px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border-bottom: 1px solid #eeeeee;
+  border-radius: 10px 10px 0 0;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.tkn-ml-list-cover-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.tkn-ml-list-body {
+  padding: 16px 18px 18px;
+}
+
+.tkn-ml-list-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tkn-ml-list-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.25;
+}
+
+.tkn-ml-list-type {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.tkn-ml-list-count {
+  margin: 0;
+  font-size: 13px;
+  color: #71717a;
+}
+
+.tkn-ml-list-menu-wrap {
+  position: relative;
+}
+
+.tkn-ml-list-dots {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #52525b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tkn-ml-list-dots:hover {
+  background: #f5f5f7;
+  color: #111827;
+}
+
+.tkn-ml-list-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 224px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tkn-ml-list-dropdown button,
+.tkn-ml-list-dropdown a {
+  width: 100%;
+  height: 36px;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 0 12px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent;
+  color: #111827;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.tkn-ml-list-dropdown button:hover,
+.tkn-ml-list-dropdown a:hover {
+  background: #f5f5f7;
+}
+
+.tkn-ml-list-dropdown button.danger {
+  color: #dc2626;
+  margin-top: 4px;
+  border-top: 1px solid #f0f0f0 !important;
+  border-radius: 0 0 8px 8px !important;
+  padding-top: 4px !important;
+}
+
+.tkn-ml-list-dropdown button.danger:hover {
+  background: #fef2f2;
+}
+
+/* Modo Lista (linhas horizontais limpas na visualização da lista) */
+.tkn-shared-list-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tkn-shared-list-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.tkn-shared-list-thumb {
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 6px;
+}
+
+.tkn-shared-list-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.tkn-shared-list-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tkn-shared-list-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+  text-decoration: none;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.tkn-shared-list-title:hover {
+  color: #1D5EFF;
+}
+
+.tkn-shared-list-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.tkn-shared-list-price strong {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.tkn-shared-list-price span {
+  font-size: 12px;
+  color: #00a650;
+  font-weight: 600;
+}
+
+.tkn-shared-list-action {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .tkn-shared-list-row {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .tkn-shared-list-thumb {
+    width: 64px;
+    height: 64px;
+    padding: 4px;
+  }
+  .tkn-shared-list-title {
+    font-size: 13px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tkn-shared-list-price strong {
+    font-size: 15px;
+  }
+  .tkn-shared-list-action {
+    width: auto;
+    flex-shrink: 0;
+  }
+}
+
+/* Garantir que o popup ⋮ em Meus salvos nunca seja cortado pelo card */
+.apple-saved-card-wrapper {
+  overflow: visible !important;
+}
+
+.apple-saved-card-actions .tkn-ml-list-dropdown {
+  top: auto !important;
+  bottom: calc(100% + 6px) !important;
+  right: 0 !important;
+  z-index: 60 !important;
+}

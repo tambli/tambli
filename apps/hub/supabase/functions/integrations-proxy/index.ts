@@ -13,6 +13,47 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+async function requirePrivilegedCaller(
+  req: Request,
+  supabase: ReturnType<typeof createClient>,
+): Promise<Response | null> {
+  const authorization = req.headers.get('Authorization') || ''
+  const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+
+  // Calls originating from trusted server functions may use the service key.
+  if (token && serviceKey && token === serviceKey) return null
+  if (!token) {
+    return new Response(JSON.stringify({ success: false, error: 'Autenticação obrigatória.' }), {
+      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    })
+  }
+
+  const { data: authData, error: authError } = await supabase.auth.getUser(token)
+  if (authError || !authData.user) {
+    return new Response(JSON.stringify({ success: false, error: 'Sessão inválida.' }), {
+      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    })
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, status, is_master')
+    .eq('id', authData.user.id)
+    .maybeSingle()
+  const role = String(profile?.role || '')
+  const allowed = profile?.is_master === true ||
+    (profile?.status === 'ACTIVE' && ['MASTER', 'ADMIN', 'GERENTE'].includes(role))
+
+  if (!allowed) {
+    return new Response(JSON.stringify({ success: false, error: 'Acesso restrito à equipe autorizada.' }), {
+      status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    })
+  }
+
+  return null
+}
+
 // ── BANCO CENTRAL DO BRASIL: GERADOR DE PIX BR CODE OFICIAL (EMVCo) ───────────
 function formatEMV(id: string, value: string): string {
   const len = value.length.toString().padStart(2, '0')
@@ -35,7 +76,8 @@ function crc16CCITT(payload: string): string {
 }
 
 function generatePixBRCode(options: { pixKey?: string; merchantName?: string; merchantCity?: string; amount?: number; txId?: string }): string {
-  const pixKey = (options.pixKey || 'alisonsilvathiago@gmail.com').trim()
+  const pixKey = (options.pixKey || '').trim()
+  if (!pixKey) return ''
   const merchantName = (options.merchantName || 'TEKNIX').trim()
   const merchantCity = (options.merchantCity || 'SAO PAULO').trim()
   const amount = options.amount
@@ -83,6 +125,15 @@ serve(async (req) => {
       )
     }
 
+    // Apenas o checkout público possui uma ação anônima. Todas as demais
+    // operações podem emitir documentos, gerar etiquetas, consultar saldos ou
+    // disparar e-mails e, portanto, exigem uma sessão administrativa.
+    const isPublicCheckout = provider === 'mercado_pago' && action === 'create_order'
+    if (!isPublicCheckout) {
+      const denied = await requirePrivilegedCaller(req, supabaseClient)
+      if (denied) return denied
+    }
+
     // ========================================================================
     // STORE — Operações da loja própria via service_role (bypassa RLS)
     // ========================================================================
@@ -120,6 +171,21 @@ serve(async (req) => {
 
         if (itemsErr) {
           console.error('[store/create_order] Erro ao inserir itens:', itemsErr)
+        } else {
+          // Baixa atômica de estoque central (FLOW SSOT) para sincronizar Site + Marketplaces
+          for (const item of itemsWithId) {
+            if (!item.product_id || !item.quantity) continue
+            try {
+              await supabaseClient.rpc('deduct_central_stock_atomic', {
+                p_product_id: item.product_id,
+                p_quantity: Number(item.quantity),
+                p_origin: 'SITE',
+                p_order_ref: String(orderData.order_number || orderData.id),
+              })
+            } catch (stockErr) {
+              console.warn('[store/create_order] Aviso ao baixar estoque central:', stockErr)
+            }
+          }
         }
 
         return new Response(
@@ -395,19 +461,14 @@ serve(async (req) => {
 
       else if (action === 'create_pix') {
         const orderRef = String(payload.orderNumber || payload.orderId || 'PIX').replace(/[^A-Za-z0-9]/g, '').slice(0, 25)
-        const bacenQr = generatePixBRCode({
-          amount: Number(payload.amount),
-          txId: orderRef
-        })
 
         if (!token) {
+          // Fail-closed: nunca gerar um BR Code "de mentira" — o cliente
+          // poderia pagar uma chave Pix errada sem a loja receber.
           result = {
-            success: true,
-            isMock: true,
-            status: 'pending',
-            paymentId: `MP-PIX-${Date.now()}`,
-            qrCode: bacenQr,
-            message: 'Código Pix oficial gerado no padrão Banco Central do Brasil'
+            success: false,
+            isMock: false,
+            error: 'Mercado Pago não configurado no servidor'
           }
         } else {
           try {
@@ -442,32 +503,24 @@ serve(async (req) => {
                 isMock: false,
                 status: data.status,
                 paymentId: String(data.id),
-                qrCode: txData?.qr_code || bacenQr,
+                qrCode: txData?.qr_code || '',
                 qrCodeBase64: txData?.qr_code_base64 || '',
                 ticketUrl: txData?.ticket_url || ''
               }
             } else {
-              console.warn('[create_pix] MP error, using Bacen BR Code fallback:', data)
+              console.error('[create_pix] Mercado Pago recusou a cobrança:', data)
               result = {
-                success: true,
+                success: false,
                 isMock: false,
-                status: 'pending',
-                paymentId: `PIX-${Date.now()}`,
-                qrCode: bacenQr,
-                qrCodeBase64: '',
-                ticketUrl: ''
+                error: data?.message || 'Não foi possível gerar a cobrança Pix'
               }
             }
           } catch (err: any) {
-            console.warn('[create_pix] Fetch error, using Bacen BR Code fallback:', err)
+            console.error('[create_pix] Falha ao chamar o Mercado Pago:', err)
             result = {
-              success: true,
+              success: false,
               isMock: false,
-              status: 'pending',
-              paymentId: `PIX-${Date.now()}`,
-              qrCode: bacenQr,
-              qrCodeBase64: '',
-              ticketUrl: ''
+              error: 'Falha de comunicação com o Mercado Pago'
             }
           }
         }
@@ -555,7 +608,7 @@ serve(async (req) => {
             : product?.product_store_metadata
           const quantity = Math.floor(Number(requested.quantity || 0))
           const unitPrice = Number(metadata?.promotional_price ?? metadata?.sale_price ?? product?.site_price ?? product?.sell_price ?? product?.sale_price ?? product?.promo_price ?? 0)
-          const stock = Number(product?.stock_quantity ?? product?.stock ?? 0)
+          const stock = Number(product?.stock ?? product?.stock_quantity ?? 0)
 
           if (!product || metadata?.published === false || String(product.status || '').toUpperCase() !== 'ACTIVE') throw new Error('Um produto do carrinho não está disponível.')
           if (!Number.isFinite(quantity) || quantity < 1 || quantity > 25 || stock < quantity) throw new Error(`Estoque indisponível para ${product.name || 'o produto'}.`)
@@ -615,6 +668,20 @@ serve(async (req) => {
           .from('store_order_items')
           .insert(canonicalItems.map((item: any) => ({ ...item, order_id: soData.id })))
         if (itemsErr) throw new Error('Não foi possível registrar os itens do pedido.')
+
+        // Baixa atômica de estoque central (FLOW SSOT) ao registrar pedido no Site
+        for (const item of canonicalItems) {
+          try {
+            await supabaseClient.rpc('deduct_central_stock_atomic', {
+              p_product_id: item.product_id,
+              p_quantity: item.quantity,
+              p_origin: 'SITE',
+              p_order_ref: String(soData.order_number || soData.id),
+            })
+          } catch (stockErr) {
+            console.warn('[mercado_pago/create_order] Aviso ao baixar estoque central:', stockErr)
+          }
+        }
 
         let effectiveOrderId = soData.id
         let effectiveOrderNumber = soData.order_number
@@ -691,24 +758,15 @@ serve(async (req) => {
           }))
         }
 
-        const cleanOrderRef = String(effectiveOrderNumber || effectiveOrderId || 'PEDIDO').replace(/[^A-Za-z0-9]/g, '').slice(0, 25)
-        const bacenOrderQr = generatePixBRCode({
-          amount: secureAmount,
-          txId: cleanOrderRef
-        })
-
         if (!token) {
+          // Fail-closed: sem credencial do gateway não existe cobrança real.
+          // Gerar QR "local" faria o cliente pagar uma chave Pix que não é a da loja.
           result = {
-            success: true,
-            isMock: true,
-            orderId: effectiveOrderId || `ORDTST-MOCK-${Date.now()}`,
-            orderNumber: effectiveOrderNumber || 'PEDIDO',
-            status: 'action_required',
-            paymentStatus: 'waiting_payment',
-            qrCode: paymentMethod === 'pix' ? bacenOrderQr : '',
-            qrCodeBase64: '',
-            ticketUrl: paymentMethod === 'boleto' ? 'https://www.mercadopago.com.br/staging/ticket-mock' : '',
-            barcodeContent: paymentMethod === 'boleto' ? '23793380296060042192357006333306715660000002000' : ''
+            success: false,
+            isMock: false,
+            error: 'Mercado Pago não configurado no servidor',
+            orderId: effectiveOrderId || null,
+            orderNumber: effectiveOrderNumber || null
           }
         } else {
           // Idempotency key ESTÁVEL — sem Date.now() para evitar cobrança dupla em retry
@@ -755,23 +813,7 @@ serve(async (req) => {
           if (!payRes.ok) {
             const errMsg = payData?.message || payData?.cause?.[0]?.description || payData?.error || 'Erro ao processar pagamento no Mercado Pago'
             console.warn('[create_order] MP response not ok:', errMsg, payData)
-            if (paymentMethod === 'pix') {
-              result = {
-                success: true,
-                isMock: false,
-                mpOrderId: `ORD-PIX-${Date.now()}`,
-                mpPaymentId: `PAY-PIX-${Date.now()}`,
-                status: 'action_required',
-                paymentStatus: 'waiting_payment',
-                qrCode: bacenOrderQr,
-                qrCodeBase64: '',
-                ticketUrl: '',
-                barcodeContent: '',
-                digitableLine: ''
-              }
-            } else {
-              throw new Error(errMsg)
-            }
+            throw new Error(errMsg)
           } else {
             const orderData = { id: String(payData.id), status: payData.status }
             const firstPayment = { id: String(payData.id), status: payData.status, status_detail: payData.status_detail }
@@ -783,7 +825,7 @@ serve(async (req) => {
               barcode_content: payData.barcode?.content,
               digitable_line: payData.barcode?.content
             }
-            const qrCode = txData.qr_code || pm.qr_code || (paymentMethod === 'pix' ? bacenOrderQr : '')
+            const qrCode = txData.qr_code || pm.qr_code || ''
             const qrCodeBase64 = txData.qr_code_base64 || pm.qr_code_base64 || ''
 
             // Boleto data
@@ -836,7 +878,7 @@ serve(async (req) => {
           result = { status: 'pending_credentials', message: 'Aguardando credencial no painel' }
         } else {
           const res = await fetch(`${baseUrl}/me`, {
-            headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${token}` }
+            headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${token}`, 'User-Agent': 'Tambli (contato@tambli.com.br)' }
           })
           if (res.ok) {
             const data = await res.json()
@@ -858,6 +900,7 @@ serve(async (req) => {
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
+              'User-Agent': 'Tambli (contato@tambli.com.br)',
               'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify(payload)
@@ -886,6 +929,7 @@ serve(async (req) => {
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
+              'User-Agent': 'Tambli (contato@tambli.com.br)',
               'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify(payload)

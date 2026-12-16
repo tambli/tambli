@@ -2566,3 +2566,367 @@
   color: #ffffff !important;
   background-color: rgb(255 255 255 / .14) !important;
 }
+
+
+/* ── MENU MOBILE MODERNO: ABRE EMBAIXO DO HEADER, ENXUTO E FOCADO EM QUEM COMPRA ── */
+.dsvia-drawer-overlay {
+  top: 108px !important;
+  backdrop-filter: blur(4px);
+}
+
+@keyframes tambliMenuDropDown {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dsvia-drawer-panel {
+  top: 108px !important;
+  bottom: auto !important;
+  height: auto !important;
+  left: 12px !important;
+  right: 12px !important;
+  width: auto !important;
+  max-width: 420px !important;
+  max-height: calc(100vh - 180px) !important;
+  border-radius: 0 0 18px 18px !important;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18) !important;
+  border: 1px solid #e5e7eb !important;
+  border-top: 0 !important;
+  overflow: hidden !important;
+  animation: tambliMenuDropDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@media (max-width: 900px) {
+  .dsvia-drawer-overlay {
+    top: 156px !important;
+  }
+
+  .dsvia-drawer-panel {
+    top: 156px !important;
+    left: 0 !important;
+    right: 0 !important;
+    max-width: 100% !important;
+    border-radius: 0 0 20px 20px !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+}
+
+.tkn-drawer-user-action {
+  background: #2454e8 !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+}
+
+.tkn-drawer-quick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 16px 4px;
+}
+
+.tkn-drawer-quick-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-radius: 10px;
+  background: #f5f5f7;
+  border: 1px solid #e5e7eb;
+  color: #111111;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tkn-drawer-quick-card:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #2454e8;
+}
+
+
+/* ── MENU MOBILE V2 PREMIUM (TAMBLI DESIGN SYSTEM) ── */
+.tkn-menu-hero-card {
+  margin: 28px 16px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #2454e8;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 10px 24px rgba(36, 84, 232, 0.22);
+}
+
+.tkn-menu-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.tkn-menu-hero-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-weight: 600;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tkn-menu-hero-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tkn-menu-hero-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tkn-menu-hero-copy strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.tkn-menu-hero-copy span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 2px;
+}
+
+.tkn-menu-hero-cta {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #2454e8;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tkn-menu-v2-body {
+  padding: 20px 18px 24px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tkn-menu-shortcuts-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.tkn-menu-shortcut-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 8px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #eef0f4;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  text-decoration: none;
+  color: #111827;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.tkn-menu-tile-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
+  background: transparent !important;
+  color: #2454e8 !important;
+}
+
+.tkn-menu-tile-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.tkn-menu-tile-icon.is-blue,
+.tkn-menu-tile-icon.is-rose,
+.tkn-menu-tile-icon.is-indigo,
+.tkn-menu-tile-icon.is-green {
+  background: transparent !important;
+  color: #2454e8 !important;
+}
+
+.tkn-menu-depts-heading {
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #000000;
+  padding-left: 10px;
+  border-left: 3px solid #2454e8;
+  line-height: 1.2;
+}
+
+.tkn-menu-depts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.tkn-menu-dept-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #eef0f4;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tkn-menu-dept-info,
+.tkn-menu-dept-thumb {
+  position: relative;
+  z-index: 1;
+}
+
+.tkn-menu-dept-card:hover {
+  border-color: #2454e8;
+  background: #f5f8ff;
+}
+
+.tkn-menu-dept-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tkn-menu-dept-info strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.25;
+}
+
+.tkn-menu-dept-info span {
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.tkn-menu-dept-arrow {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #2454e8;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.tkn-menu-catalog-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #1d4ed8 0%, #2454e8 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(36, 84, 232, 0.22);
+}
+
+
+.tkn-menu-dept-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 0;
+  object-fit: contain;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Garantir contraste legível dentro do popup Minha Conta (sobrescreve regras brancas do header) */
+#root .dsvia-account-popover a,
+#root .dsvia-account-popover button {
+  color: #111827 !important;
+  border-top: none !important;
+  margin-top: 0 !important;
+}
+
+#root .dsvia-account-popover a:hover,
+#root .dsvia-account-popover button:hover {
+  background: #f5f5f7 !important;
+}
+
+#root .dsvia-account-popover a[href="/conta"]:first-of-type:hover {
+  background: #fafafa !important;
+}
+
+#root .dsvia-account-popover a[style*="linear-gradient"] {
+  color: #ffffff !important;
+}
+
+#root .dsvia-account-popover a[style*="linear-gradient"]:hover {
+  background: linear-gradient(90deg, #1444cc 0%, #0f38ad 100%) !important;
+}
+
+/* Aumentar levemente o avatar de iniciais no header */
+#root .dsvia-account-initials-badge {
+  width: 36px !important;
+  height: 36px !important;
+  font-size: 15px !important;
+}
+
+/* Botão Sair do menu mobile em branco limpo (sobrescreve !important azul) */
+#root .tkn-drawer-footer .tkn-drawer-btn-primary {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: none !important;
+}
+
+#root .tkn-drawer-footer .tkn-drawer-btn-primary:hover {
+  background: #f5f5f7 !important;
+}

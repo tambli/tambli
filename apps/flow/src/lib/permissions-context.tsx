@@ -34,7 +34,7 @@ export function PermissionProvider({
     permissions,
     has: (code: string) => permSet.has(code),
     hasAny: (codes: string[]) => codes.some(c => permSet.has(c)),
-    isAdmin: role === 'ADMIN',
+    isAdmin: role === 'MASTER' || role === 'ADMIN',
   }
 
   return (

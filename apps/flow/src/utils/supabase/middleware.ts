@@ -11,8 +11,19 @@ const ROUTE_PERMISSIONS: Record<string, string> = {
   '/pricing': 'products.view',
 }
 
-// Routes that require ADMIN only
+// Routes that require ADMIN or MASTER only
 const ADMIN_ONLY_ROUTES = ['/users']
+
+function isAdminOrMaster(profile: { role?: string | null; is_master?: boolean | null } | null): boolean {
+  if (!profile) return false
+  if (profile.is_master === true) return true
+  const role = String(profile.role || '').toUpperCase()
+  return role === 'MASTER' || role === 'ADMIN'
+}
+
+function isActive(profile: { status?: string | null } | null): boolean {
+  return String(profile?.status || '').toUpperCase() === 'ACTIVE'
+}
 
 export async function updateSession(request: NextRequest) {
   // Webhooks are called by Melhor Envio without a user session. Keep this
@@ -51,11 +62,13 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Not logged in → redirect to login (Allow all /api, /login, /auth, /access-denied)
+  // Not logged in → redirect to login (Allow /api, /login, /esqueci-senha, /redefinir-senha, /auth, /access-denied)
   if (
     !user &&
     !request.nextUrl.pathname.startsWith('/api') &&
     !request.nextUrl.pathname.startsWith('/login') &&
+    !request.nextUrl.pathname.startsWith('/esqueci-senha') &&
+    !request.nextUrl.pathname.startsWith('/redefinir-senha') &&
     !request.nextUrl.pathname.startsWith('/auth') &&
     !request.nextUrl.pathname.startsWith('/access-denied')
   ) {
@@ -80,11 +93,11 @@ export async function updateSession(request: NextRequest) {
       if (pathname.startsWith(adminRoute)) {
         const { data: profile } = await supabase
           .from('profiles')
-          .select('role, status')
+          .select('role, status, is_master')
           .eq('id', user.id)
           .single()
 
-        if (!profile || profile.role !== 'ADMIN' || profile.status !== 'ACTIVE') {
+        if (!profile || !isAdminOrMaster(profile) || !isActive(profile)) {
           const url = request.nextUrl.clone()
           url.pathname = '/access-denied'
           return NextResponse.redirect(url)
@@ -97,18 +110,18 @@ export async function updateSession(request: NextRequest) {
       if (pathname.startsWith(route)) {
         const { data: profile } = await supabase
           .from('profiles')
-          .select('role, status')
+          .select('role, status, is_master')
           .eq('id', user.id)
           .single()
 
-        if (!profile || profile.status !== 'ACTIVE') {
+        if (!profile || !isActive(profile)) {
           const url = request.nextUrl.clone()
           url.pathname = '/access-denied'
           return NextResponse.redirect(url)
         }
 
-        // ADMIN always passes
-        if (profile.role !== 'ADMIN') {
+        // MASTER and ADMIN always pass
+        if (!isAdminOrMaster(profile)) {
           // Check role_permissions
           const { data: rolePerm } = await supabase
             .from('role_permissions')

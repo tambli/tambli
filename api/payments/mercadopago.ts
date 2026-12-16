@@ -1,5 +1,8 @@
+import { requireStaffAuth } from '../_auth'
+
 type VercelRequest = {
   method?: string
+  headers?: Record<string, string | string[] | undefined>
   body?: {
     action?: 'create_pix' | 'check_status' | 'test_connection'
     amount?: number
@@ -20,6 +23,12 @@ type VercelResponse = {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).json({})
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método não permitido' })
+
+  // Este endpoint cria cobranças Pix e consulta pagamentos com o token da loja.
+  // Sem sessão de equipe interna ele permitiria gerar cobranças e enumerar
+  // pagamentos de terceiros em nome da Tambli.
+  const staff = await requireStaffAuth(req, res)
+  if (!staff) return res
 
   const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN
   if (!accessToken) {

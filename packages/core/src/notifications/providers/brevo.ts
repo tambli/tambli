@@ -35,18 +35,38 @@ export class BrevoEmailProvider {
     } catch {}
 
     this.defaultSender = sender || {
-      email: envEmail || 'alisonsilvathiago@gmail.com',
+      email: envEmail || 'noreply@tambli.com.br',
       name: envName || 'Tambli'
     }
   }
 
   async sendEmail(options: BrevoSendOptions): Promise<{ success: boolean; messageId?: string; error?: string }> {
+    // No browser não existe BREVO_API_KEY (e ela nunca deve existir: qualquer
+    // VITE_* é embutida no bundle público). O envio passa pela rota server-side.
     if (!this.apiKey) {
-      console.info('[BrevoEmailProvider] Simulated email dispatch (No API key set):', {
-        to: options.toEmail,
-        subject: options.subject
-      })
-      return { success: true, messageId: `simulated-${Date.now()}` }
+      if (typeof window === 'undefined') {
+        return { success: false, error: 'BREVO_API_KEY não configurada no servidor' }
+      }
+
+      try {
+        const response = await fetch('/api/notifications/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            toEmail: options.toEmail,
+            toName: options.toName,
+            subject: options.subject,
+            htmlContent: options.htmlContent,
+          }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data?.success) {
+          return { success: false, error: data?.error || `Falha ao enviar e-mail (HTTP ${response.status})` }
+        }
+        return { success: true, messageId: data.messageId }
+      } catch (e: any) {
+        return { success: false, error: e?.message || 'Falha ao enviar e-mail' }
+      }
     }
 
     try {

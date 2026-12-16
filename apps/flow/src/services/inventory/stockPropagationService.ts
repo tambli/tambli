@@ -4,9 +4,14 @@ import { getValidTokenBySellerId } from '@/services/mercadolivre/client'
 let _supabase: SupabaseClient<any> | null = null
 function getSupabase(): SupabaseClient<any> {
   if (!_supabase) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !key) {
+      throw new Error('[StockPropagation] Credenciais seguras do servidor ausentes nas variáveis de ambiente.')
+    }
     _supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co',
-      process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+      url,
+      key
     )
   }
   return _supabase

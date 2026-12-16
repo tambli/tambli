@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { getValidTokenBySellerId } from '@/services/mercadolivre/client'
 import { PDFDocument } from 'pdf-lib'
+import { requireStaff } from '@/lib/require-staff'
 
 export async function GET(req: NextRequest) {
   try {
+    const access = await requireStaff()
+    if ('response' in access) return access.response
+
     const { searchParams } = new URL(req.url)
     const orderId = searchParams.get('orderId')
     const orderIds = searchParams.get('orderIds')

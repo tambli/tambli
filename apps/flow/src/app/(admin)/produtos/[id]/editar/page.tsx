@@ -95,10 +95,11 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="supplier_id">Fornecedor</Label>
+                <Label htmlFor="supplier_id">Fornecedor / Origem *</Label>
                 <select 
                   id="supplier_id" 
                   name="supplier_id" 
+                  required
                   defaultValue={product.supplier_id || ''}
                   className="flex h-9 w-full items-center justify-between rounded-md border border-[#e6e6e6] bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-white placeholder:text-[#999] focus:outline-none focus:ring-1 focus:ring-[#1f2328] disabled:cursor-not-allowed disabled:opacity-50"
                 >

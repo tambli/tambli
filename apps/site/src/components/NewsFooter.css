@@ -3,11 +3,13 @@
    ============================================================== */
 
 footer.page-footer {
-  background: #B5F500 !important;
+  background: #F5F5F7 !important;
+  color: #333333 !important;
+  border-top: 1px solid #e5e7eb;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  padding: 50px 24px 34px !important;
+  padding: 72px 24px 64px !important;
   font-size: 14px !important;
   color: #333333 !important;
   width: 100% !important;

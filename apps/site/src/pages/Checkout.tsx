@@ -1458,7 +1458,7 @@ export default function Checkout() {
       window.setTimeout(() => {
         window.clearTimeout(secondStage)
         const cleanup = document.getElementById('ckout-circle-fx')
-        if (cleanup) { cleanup.style.display = 'none'; cleanup.innerHTML = '' }
+        if (cleanup) { cleanup.style.display = 'none'; cleanup.replaceChildren() }
         resolve()
       }, duration)
     })
@@ -2229,11 +2229,32 @@ export default function Checkout() {
       </Editable> : !activeItems.length ? <Editable as="section" widgetId="checkout-8" className="tkn-checkout-empty">
         <Package size={40} /><Editable as="h1" widgetId="checkout-9">Sua sacola está vazia</Editable><Editable as="p" widgetId="checkout-10">Adicione um produto para finalizar sua compra.</Editable><a href={storeUrl('/')} className="tkn-checkout-primary">Explorar produtos</a>
       </Editable> : <>
-        <a href={storeUrl('/sacola')} className="tkn-checkout-back"><ArrowLeft size={15} /> Voltar à sacola</a>
           <Editable as="form" widgetId="checkout-form" label="Formulário do checkout" widgetType="form" editorKind="widget" renderContent={false} id="tkn-checkout-form" className="tkn-checkout-grid" onSubmit={submit}>
           <EditableFlow id="checkout-columns" label="Colunas do checkout" compact>
           <Editable as="fieldset" widgetId="checkout-fields" label="Dados de entrega e pagamento" widgetType="container" editorKind="container" renderContent={false} className="tkn-checkout-content" disabled={busy || loading}>
-            <Editable as="h1" widgetId="checkout-11">Finalize sua compra</Editable>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+              <a
+                href={storeUrl('/sacola')}
+                title="Voltar à sacola"
+                aria-label="Voltar à sacola"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: '999px',
+                  border: '1px solid rgba(0, 0, 0, 0.08)',
+                  background: '#f5f5f7',
+                  color: '#111827',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  textDecoration: 'none',
+                  flexShrink: 0,
+                }}
+              >
+                <ArrowLeft size={18} />
+              </a>
+              <Editable as="h1" widgetId="checkout-11" style={{ margin: 0 }}>Finalize sua compra</Editable>
+            </div>
             <div className="tkn-checkout-products">{activeItems.map(item => <article key={item.id} className="tkn-checkout-product">
               <div className="tkn-checkout-thumb">{item.image ? <img src={item.image} alt={item.name} /> : <Package size={24} />}</div>
               <div><a href={storeUrl('/' + encodeURIComponent((item as any).slug || item.sku || item.id))}>{item.name}</a><p>Quantidade: <strong>{item.quantity}</strong> · {money((item.promo_price && item.promo_price > 0 ? item.promo_price : item.price) * item.quantity)}</p></div>

@@ -1,0 +1,78 @@
+/* Tambli Central Fiscal — Alinhado 100% ao Design System Oficial do FLOW */
+.fk-shell {
+  width: 100%;
+  color: #1f2328;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fk-shell h2 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: #1f2328 !important;
+}
+
+.fk-shell section {
+  background: #ffffff !important;
+  border: 1px solid #d0d7de !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+.fk-shell table {
+  font-size: 12.5px !important;
+}
+
+.fk-shell table thead tr {
+  background: #f6f8fa !important;
+  border-bottom: 1px solid #d0d7de !important;
+}
+
+.fk-shell table th {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #656d76 !important;
+  padding: 12px 14px !important;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.fk-shell table td {
+  padding: 18px 14px !important;
+  font-size: 12.5px !important;
+  color: #1f2328;
+  font-variant-numeric: tabular-nums;
+}
+
+.fk-shell input,
+.fk-shell select,
+.fk-shell textarea {
+  font-size: 12.5px !important;
+  color: #1f2328 !important;
+  border-radius: 8px !important;
+  border-color: #d0d7de !important;
+}
+
+/* Impede que hub-theme.css force width: 100% em filtros e paginação inline */
+:is(.hub-layout, .flow-layout) .fk-shell select.fk-inline-select,
+.fk-shell select.fk-inline-select {
+  width: auto !important;
+  min-width: 72px;
+  height: 32px !important;
+  padding: 0 28px 0 10px !important;
+  flex-shrink: 0;
+}
+
+.fk-shell .fk-inline-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.fk-shell button,
+.fk-shell a {
+  font-size: 12.5px;
+}

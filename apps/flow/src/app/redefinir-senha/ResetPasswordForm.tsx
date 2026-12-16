@@ -18,11 +18,44 @@ export default function ResetPasswordForm() {
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getSession().then(({ data }) => setReady(Boolean(data.session)))
+    let active = true
+
+    async function initSession() {
+      // Links de convite/recuperação podem chegar direto nesta página com
+      // ?code= (PKCE) ou ?token_hash=&type= (OTP). Trocamos antes de checar a sessão.
+      const url = new URL(window.location.href)
+      const code = url.searchParams.get('code')
+      const tokenHash = url.searchParams.get('token_hash')
+      const type = url.searchParams.get('type')
+
+      if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+        if (exchangeError) setError('Link inválido ou expirado. Solicite um novo.')
+      } else if (tokenHash && type) {
+        const { error: otpError } = await supabase.auth.verifyOtp({
+          type: type as 'recovery' | 'invite' | 'magiclink' | 'email',
+          token_hash: tokenHash,
+        })
+        if (otpError) setError('Link inválido ou expirado. Solicite um novo.')
+      }
+
+      if (code || tokenHash) {
+        window.history.replaceState({}, '', '/redefinir-senha')
+      }
+
+      const { data } = await supabase.auth.getSession()
+      if (active) setReady(Boolean(data.session))
+    }
+
+    initSession()
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setReady(Boolean(session))
     })
-    return () => subscription.unsubscribe()
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

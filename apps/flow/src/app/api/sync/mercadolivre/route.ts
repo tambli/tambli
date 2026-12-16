@@ -2,8 +2,12 @@ import { NextRequest } from 'next/server'
 import { syncMercadoLivreAccount } from '@/services/mercadolivre/syncCatalog'
 import { syncFullCatalog } from '@/services/mercadolivre/productSync'
 import { withApiHandler, flowSuccess, flowError, flowAccepted, HttpStatus, validateRequest, Rules, AsyncOperations } from '@/lib/api-handler'
+import { requireStaff } from '@/lib/require-staff'
 
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
+  const access = await requireStaff()
+  if ('response' in access) return access.response!
+
   let body: any
   try {
     body = await request.json()

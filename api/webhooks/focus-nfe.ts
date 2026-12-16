@@ -75,8 +75,15 @@ export default async function handler(request: Request, response: Response) {
   const expectedSecret = process.env.FOCUS_NFE_WEBHOOK_AUTH_SECRET
   const suppliedSecret = header(request, configuredHeader)
 
-  if (expectedSecret && (!suppliedSecret || !equal(suppliedSecret, expectedSecret))) {
-    console.warn('[Focus NFe webhook] unauthorized request', { correlationId, headerConfigured: Boolean(expectedSecret) })
+  if (!expectedSecret) {
+    // Fail-closed: sem segredo configurado não há como comprovar a origem do
+    // evento fiscal. Aceitar payload anônimo permitiria forjar NF-e autorizada.
+    console.error('[Focus NFe webhook] FOCUS_NFE_WEBHOOK_AUTH_SECRET ausente — recusando (fail-closed)')
+    return response.status(503).json({ received: false, error: 'Webhook não configurado' })
+  }
+
+  if (!suppliedSecret || !equal(suppliedSecret, expectedSecret)) {
+    console.warn('[Focus NFe webhook] unauthorized request', { correlationId })
     return response.status(401).json({ received: false, error: 'Não autorizado' })
   }
 

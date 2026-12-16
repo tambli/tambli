@@ -1,24 +1,44 @@
-.identification-page { min-height: 100vh; background: #fff; color: #151922; }
-.identification-topbar { height: 72px; display: flex; align-items: center; padding: 0 clamp(24px, 8vw, 140px); border-top: 3px solid var(--hagor-pc, #b5f500); border-bottom: 1px solid #f0f1f3; background: #fafafa; }
-.identification-brand { padding: 0; border: 0; background: transparent; cursor: pointer; }
+.identification-page { min-height: 100vh; display: flex; flex-direction: column; background: #fff; color: #151922; }
+.identification-topbar { position: relative; height: 4px; display: flex; align-items: center; padding: 0; border-top: 0; border-bottom: 0; background: transparent; }
+.identification-topbar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #2454e8 0%, #3479ff 18%, #ffffff 34%, #b8f66a 50%, #cefb33 66%, #ffffff 82%, #2454e8 100%);
+  background-size: 200% 100%;
+  animation: tambli-login-bar-flow 6s linear infinite;
+}
+@keyframes tambli-login-bar-flow {
+  0% { background-position: 200% 0; }
+  100% { background-position: 0% 0; }
+}
+.identification-brand { display: none; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .identification-brand img { display: block; width: 114px; height: auto; }
-.identification-content { width: min(100% - 48px, 920px); margin: 0 auto; padding: clamp(40px, 7vw, 82px) 0 96px; }
+.identification-mobile-brand { display: flex; justify-content: center; margin: -64px auto 68px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.identification-mobile-brand img { display: block; width: 132px; height: auto; }
+.identification-content { width: min(100% - 48px, 920px); flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0 auto; padding: clamp(32px, 5vw, 64px) 0 80px; }
 .identification-back { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: #626a76; font: inherit; font-size: 14px; cursor: pointer; }
 .identification-back:hover, .identification-text-link:hover { color: #151922; text-decoration: underline; }
-.identification-content h1 { margin: 38px 0 72px; color: #151922; font-size: clamp(32px, 4vw, 48px); font-weight: 700; letter-spacing: -.035em; line-height: 1; }
-.identification-card { width: min(100%, 440px); margin: 0 auto; }
-.identification-card h2 { margin: 0 0 6px; color: #626262; font-size: clamp(26px, 3vw, 32px); font-weight: 700; letter-spacing: -.02em; line-height: 1.18; }
-.identification-card > p { margin: 0 0 34px; color: #64676d; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.identification-content h1 { margin: 38px 0 72px; color: #151922; font-size: clamp(32px, 4vw, 48px); font-weight: 700; letter-spacing: -.035em; line-height: 1; text-align: center; }
+.identification-card { width: min(100%, 440px); margin: 0 auto !important; }
+.identification-card h2,
+#identification-form-title { margin: 0 0 24px; color: #151922; font-size: clamp(28px, 3vw, 34px) !important; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; text-align: center; }
+.identification-card > p,
+.identification-card form > p { margin: 0 0 34px; color: #64676d; font-size: 15px; font-weight: 600; line-height: 1.45; text-align: center; }
 .identification-card form { display: grid; gap: 8px; }
 .identification-card label { color: #656970; font-size: 13px; }
-.identification-card input { min-height: 52px; padding: 0 14px; border: 1px solid #c8ccd1; border-radius: 8px; color: #171b24; font: inherit; font-size: 16px; outline: 0; }
+.identification-card input { min-height: 52px; padding: 0 14px; border: 1px solid #9ca3af; border-radius: 8px; color: #171b24; font: inherit; font-size: 16px; outline: 0; }
+.identification-card input::placeholder { color: #6b7280; }
 .identification-card input:focus { border-color: #141b34; box-shadow: 0 0 0 3px rgba(181, 245, 0, .34); }
 .identification-password-wrap { position: relative; }
 .identification-password-wrap input { width: 100%; padding-right: 50px; box-sizing: border-box; }
 .identification-password-toggle { position: absolute; top: 50%; right: 12px; display: grid; width: 30px; height: 30px; padding: 0; place-items: center; color: #656970; background: transparent; border: 0; border-radius: 7px; cursor: pointer; transform: translateY(-50%); }
 .identification-password-toggle:hover { color: #171b24; background: #f0f1f3; }
 .identification-card small { color: #72767d; font-size: 12px; line-height: 1.35; }
-.identification-continue { min-height: 48px; margin-top: 31px; border: 0; border-radius: 5px; background: var(--hagor-green, #b5f500); color: #000000; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; transition: background .18s ease, transform .18s ease; }
+.identification-continue { min-height: 48px; margin-top: 31px; border: 0; border-radius: 5px; background: var(--hagor-green, #2454E8); color: #000000; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; transition: background .18s ease, transform .18s ease; }
 .identification-continue:hover:not(:disabled) { background: #9cdd00; transform: translateY(-1px); }
 .identification-continue:disabled { background: #d1d3d5; color: #777a7e; cursor: not-allowed; }
 .identification-message { margin: -12px 0 20px; padding: 11px 12px; border-radius: 6px; background: #fff1f1; color: #a12a2a; font-size: 14px; }
@@ -34,7 +54,7 @@
 .recovery-code-row input { min-width:0; padding:0 !important; text-align:center; font-size:22px !important; font-weight:800; }
 .recovery-login-note { margin:24px 0 0 !important; font-size:14px !important; text-align:center; }.recovery-login-note a { color:#182bba; font-weight:700; text-decoration:none; }.recovery-login-note a:hover { text-decoration:underline; }
 .login-welcome-screen { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; overflow:hidden; background:#fff; color:#151922; }
-.login-welcome-screen::before { content:''; position:absolute; top:50%; left:50%; width:24px; height:24px; border-radius:50%; background:#b5f500; transform:translate(-50%,-50%) scale(0); }
+.login-welcome-screen::before { content:''; position:absolute; top:50%; left:50%; width:24px; height:24px; border-radius:50%; background:#2454E8; transform:translate(-50%,-50%) scale(0); }
 .login-welcome-screen.is-loading::before { animation:login-welcome-fill 1s cubic-bezier(.2,.8,.2,1) forwards; }
 .login-welcome-message,.login-welcome-loader { position:relative; z-index:1; margin:0; text-align:center; font-size:clamp(28px,4vw,48px); font-weight:700; letter-spacing:-.035em; animation:login-welcome-enter .35s ease both; }
 .login-welcome-loader { display:grid; justify-items:center; gap:18px; font-size:20px; }
@@ -43,6 +63,32 @@
 @keyframes login-welcome-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
 @keyframes login-welcome-fill { to { transform:translate(-50%,-50%) scale(140); } }
 @keyframes login-welcome-spin { to { transform:rotate(360deg); } }
+.tkn-login-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.tkn-login-loading-ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(29, 94, 255, 0) 0deg, rgba(29, 94, 255, 0.25) 120deg, #1d5eff 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  animation: tkn-login-ring-spin 0.85s linear infinite;
+}
+
+@keyframes tkn-login-ring-spin {
+  to { transform: rotate(360deg); }
+}
+
 @media (max-width: 640px) {
   .identification-page {
     min-height: 100dvh;
@@ -50,8 +96,10 @@
     flex-direction: column;
   }
 
-  .identification-topbar { height: 54px; padding: 0 16px; }
-  .identification-brand img { width: 108px; }
+  .identification-topbar { height: 4px; padding: 0; border-bottom: 0; background: transparent; }
+  .identification-topbar .identification-brand { display: none; }
+  .identification-mobile-brand { display: flex; justify-content: center; margin: -72px auto 68px; }
+  .identification-card { width: 100%; margin-top: 0 !important; }
 
   .identification-content {
     width: min(100% - 40px, 360px);
@@ -72,7 +120,8 @@
 
   .identification-content h1 { margin: 20px 0 24px; font-size: 25px; }
   .identification-card { width: 100%; }
-  .identification-card h2 { font-size: 21px; }
+  .identification-card h2,
+  #identification-form-title { font-size: 24px !important; }
   .identification-card > p { margin-bottom: 24px; font-size: 13px; }
   .identification-card input { min-height: 48px; }
   .identification-continue { min-height: 46px; margin-top: 22px; }

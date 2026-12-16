@@ -18,6 +18,7 @@ import {
   Tag,
   Layers,
   ExternalLink,
+  FileText,
   X,
 } from 'lucide-react'
 import { logout } from '@/app/login/actions'
@@ -60,6 +61,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Gestão',
     items: [
       { href: '/financeiro', label: 'Financeiro', icon: DollarSign, permission: 'finance.view' },
+      { href: '/sistema/fiscal', label: 'Nota Fiscal', icon: FileText, permission: 'finance.view' },
       { href: '/precificacao', label: 'Precificação', icon: TrendingUp, permission: 'products.view' },
       { href: '/analises', label: 'Análises', icon: BarChart3, permission: 'reports.view' },
     ],

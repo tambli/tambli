@@ -199,9 +199,8 @@ export async function processCheckoutOrder(params: CreateOrderParams): Promise<C
     }
 
     let resolvedDigitableLine = paymentResult?.digitableLine || paymentResult?.barcodeContent || ''
-    if (paymentMethod === 'boleto' && !resolvedDigitableLine) {
-      resolvedDigitableLine = '23793.38029 60600.421923 57006.333306 7 15660000002000'
-    }
+    // Um código de boleto inventado não pode ser exibido ao comprador: se o
+    // gateway não retornar a linha digitável, a UI trata como pagamento pendente.
 
     // ── VÍNCULO CANÔNICO: Roteamento da venda para o Vendedor no 5177 ───────
     try {

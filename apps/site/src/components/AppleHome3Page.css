@@ -256,6 +256,8 @@
   padding: var(--tkn-space-12) var(--tkn-space-24) var(--tkn-space-32);
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 
 .apple-entertainment-carousel::-webkit-scrollbar {

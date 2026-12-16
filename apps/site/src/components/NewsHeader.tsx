@@ -49,18 +49,42 @@ export default function NewsHeader({ activePage, hideMenu = false, loggedUserNam
         <div className="news-header-inner">
           <Link
             className="news-header-logo"
-            to="/news"
+            to={location.pathname.startsWith('/legal') || location.pathname.startsWith('/ajuda') ? '/ajuda' : '/news'}
             onClick={() => setMenuOpen(false)}
-            aria-label="Tambli News - Home"
+            aria-label={location.pathname.startsWith('/legal') || location.pathname.startsWith('/ajuda') ? 'Tambli Ajuda' : 'Tambli News - Home'}
           >
-            <img src="/tambli-logo.svg" alt="Tambli" width="114" height="27" />
+            <img src="/tambli-logo-azul.svg" alt="Tambli" width="114" height="27" />
           </Link>
 
           {hideMenu && (
             <div className="help-header-utility" aria-label="Acesso rápido">
               {!loggedUserName && <Link to="/cadastro">Crie a sua conta</Link>}
-              <Link to={loggedUserName ? '/conta' : '/login'}>{loggedUserName ? `Olá, ${loggedUserName}` : 'Entre'}</Link>
-              <Link to="/contato">Contato</Link>
+              <Link
+                to={loggedUserName ? '/conta' : '/login'}
+                style={loggedUserName ? { display: 'inline-flex', alignItems: 'center', gap: 8 } : undefined}
+              >
+                {loggedUserName && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: '999px',
+                      background: '#1D5EFF',
+                      color: '#ffffff',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {loggedUserName.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <span>{loggedUserName ? `Olá, ${loggedUserName}` : 'Entre'}</span>
+              </Link>
             </div>
           )}
 
@@ -111,6 +135,23 @@ export default function NewsHeader({ activePage, hideMenu = false, loggedUserNam
               </ul>
             </div>
           </nav>}
+        </div>
+        <div aria-hidden="true" style={{ width: '100%', lineHeight: 0, overflow: 'hidden' }}>
+          <style>{`
+            @keyframes tambliNewsLineFlow {
+              0% { background-position: 200% 0; }
+              100% { background-position: 0% 0; }
+            }
+          `}</style>
+          <div
+            style={{
+              width: '100%',
+              height: '4px',
+              background: 'linear-gradient(90deg, #2454e8 0%, #3479ff 18%, #ffffff 34%, #b8f66a 50%, #cefb33 66%, #ffffff 82%, #2454e8 100%)',
+              backgroundSize: '200% 100%',
+              animation: 'tambliNewsLineFlow 6s linear infinite',
+            }}
+          />
         </div>
       </header>
 

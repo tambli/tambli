@@ -19,6 +19,7 @@ import AppleStoreBenefitsScroller from './AppleStoreBenefitsScroller'
 import AppleStoreOffersScroller from './AppleStoreOffersScroller'
 import { evaluateDisplayConditions, type DisplayCondition } from '../services/displayConditions'
 import TambliLoader from './TambliLoader'
+import { sanitizeHtml } from '../lib/sanitizeHtml'
 
 interface PageWidget {
   id: string
@@ -543,7 +544,7 @@ function ElementorAccordionWidget({
                     opacity: isOpen ? 1 : 0,
                     transition: 'opacity 0.25s ease',
                   }}
-                  dangerouslySetInnerHTML={{ __html: String(item.content || item.html || item.answer || '') }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(String(item.content || item.html || item.answer || '')) }}
                 />
               </div>
             </div>
@@ -604,7 +605,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
             textAlign: (s.textAlign as any) || 'inherit',
             ...s
           }}
-          dangerouslySetInnerHTML={{ __html: text || '' }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(text || '') }}
         />
       )
     }
@@ -1459,7 +1460,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
       )
 
     case 'html':
-      return <div style={s} dangerouslySetInnerHTML={{ __html: (content.code as string) || (content.html as string) || (content.html_code as string) || '' }} />
+      return <div style={s} dangerouslySetInnerHTML={{ __html: sanitizeHtml((content.code as string) || (content.html as string) || (content.html_code as string) || '') }} />
 
     case 'gallery':
     case 'basicGallery': {
@@ -1728,7 +1729,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
 
     case 'embed':
       return (
-        <div style={s} dangerouslySetInnerHTML={{ __html: (content.html_code as string) || '<p>Embed</p>' }} />
+        <div style={s} dangerouslySetInnerHTML={{ __html: sanitizeHtml((content.html_code as string) || '<p>Embed</p>') }} />
       )
 
     case 'code':
@@ -1771,7 +1772,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
           </div>
           <div>
             {Boolean(content.title) && <h2 style={{ margin: '0 0 16px', fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(28px, 3.5vw, 40px)', fontWeight: 700, color: '#141414', letterSpacing: '-0.03em', lineHeight: 1.1 }}>{String(content.title)}</h2>}
-            {Boolean(content.text) && <div style={{ color: '#6e6e73', lineHeight: 1.7 }} dangerouslySetInnerHTML={{ __html: content.text as string }} />}
+            {Boolean(content.text) && <div style={{ color: '#6e6e73', lineHeight: 1.7 }} dangerouslySetInnerHTML={{ __html: sanitizeHtml(content.text as string) }} />}
           </div>
         </div>
       )
@@ -2644,6 +2645,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
                 )}
                 <input
                   type="password"
+                  autoComplete="current-password"
                   placeholder={passwordPlaceholder}
                   style={{
                     width: '100%',
@@ -3344,7 +3346,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
     case 'rich_text':
       return (() => {
         const Tag = (content.tag as string) || 'p'
-        return React.createElement(Tag, { style: s, dangerouslySetInnerHTML: { __html: (content.text as string) || '' } })
+        return React.createElement(Tag, { style: s, dangerouslySetInnerHTML: { __html: sanitizeHtml((content.text as string) || '') } })
       })()
 
     case 'logo':
@@ -3425,7 +3427,7 @@ export default function WidgetRenderer({ widget, product }: WidgetRendererProps)
       return (
         <div id={id} className={className} style={{ width: '100%', lineHeight: 1.7, color: '#48484a', ...s }}>
           {content.title && <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1d1d1f', marginBottom: 12 }}>{content.title}</h3>}
-          <div dangerouslySetInnerHTML={{ __html: desc }} />
+          <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(desc) }} />
         </div>
       )
     }

@@ -106,23 +106,24 @@ header.news-shared-header .news-header-menu li.news-menu-active > a {
   background: #f0f0f2 !important;
 }
 
-/* ── Botão Notícias (Verde Teknix Oficial #B5F500) ─────────── */
+/* ── Botão Notícias (Azul Oficial Tambli #2454E8) ─────────── */
 header.news-shared-header .news-header-menu li.news-menu-noticias > a {
-  background: #B5F500 !important;
-  color: #111111 !important;
+  background: #2454E8 !important;
+  color: #FFFFFF !important;
   border-radius: 100px !important;
   padding: 8px 22px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: -0.2px !important;
 }
 
 header.news-shared-header .news-header-menu li.news-menu-noticias > a:hover {
-  background: #a4e100 !important;
-  color: #000000 !important;
+  background: #1D4ED8 !important;
+  color: #FFFFFF !important;
 }
 
 header.news-shared-header .news-header-menu li.news-menu-noticias.news-menu-active > a {
-  background: #9ed900 !important;
+  background: #1E40AF !important;
+  color: #FFFFFF !important;
   color: #000000 !important;
   box-shadow: 0 0 0 2px rgba(181, 245, 0, 0.4) !important;
 }
@@ -271,12 +272,12 @@ header.news-shared-header .news-mobile-btn.active .news-hamburger span:nth-child
 
   header.news-shared-header .news-header-menu li a:hover,
   header.news-shared-header .news-header-menu li a:active {
-    background: #B5F500 !important;
+    background: #2454E8 !important; color: #FFFFFF !important;
     color: #17213d !important;
   }
 
   header.news-shared-header .news-header-menu li.news-menu-active > a {
-    background: #B5F500 !important;
+    background: #2454E8 !important; color: #FFFFFF !important;
     font-weight: 700 !important;
     color: #000000 !important;
   }
@@ -287,7 +288,7 @@ header.news-shared-header .news-mobile-btn.active .news-hamburger span:nth-child
   }
 
   header.news-shared-header .news-header-menu li.news-menu-noticias > a {
-    background: #B5F500 !important;
+    background: #2454E8 !important; color: #FFFFFF !important;
     color: #111111 !important;
     border-radius: 12px !important;
     justify-content: center !important;

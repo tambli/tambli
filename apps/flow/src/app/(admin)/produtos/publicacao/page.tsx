@@ -52,8 +52,23 @@ function PublicacaoContent() {
   const [allProducts, setAllProducts] = useState<any[]>([])
   const [productSearch, setProductSearch] = useState('')
 
-  // Canais & Formulário de Oferta
-  const [selectedChannel, setSelectedChannel] = useState<'site' | 'mercadolivre' | 'shopee' | 'magalu'>('site')
+  // Canais & Formulário de Oferta (suporta 1, vários ou todos)
+  const [selectedChannels, setSelectedChannels] = useState<Array<'site' | 'mercadolivre' | 'shopee' | 'magalu'>>(['site'])
+  const selectedChannel = selectedChannels[selectedChannels.length - 1] || 'site'
+  const allChannelsList: Array<'site' | 'mercadolivre' | 'shopee' | 'magalu'> = ['site', 'mercadolivre', 'shopee', 'magalu']
+
+  const toggleChannel = (ch: 'site' | 'mercadolivre' | 'shopee' | 'magalu') => {
+    setSelectedChannels(prev => {
+      if (prev.includes(ch)) {
+        return prev.length > 1 ? prev.filter(c => c !== ch) : prev
+      }
+      return [...prev, ch]
+    })
+  }
+
+  const toggleAllChannels = () => {
+    setSelectedChannels(prev => (prev.length === allChannelsList.length ? ['site'] : [...allChannelsList]))
+  }
   const [sitePublishActive, setSitePublishActive] = useState(true)
   const [mlMode, setMlMode] = useState<'CATALOG' | 'TRADITIONAL'>('CATALOG')
   const [catalogSearchQuery, setCatalogSearchQuery] = useState('')
@@ -190,53 +205,18 @@ function PublicacaoContent() {
     setSubmitting(true)
     setFeedback(null)
 
-    // Publicação direta no Site Próprio (Loja Oficial D2C)
-    // Sincronização em via de mão dupla com o HUB e SITE
+    // O SITE é um canal do catálogo central. A mutação passa pelo contrato do
+    // FLOW para que HUB e SITE nunca recebam estados de publicação divergentes.
     if (selectedChannel === 'site') {
       try {
-        const supabase = createClient()
-        // 1. Atualiza na tabela central products (FLOW / Operação)
-        const { error: siteErr } = await supabase
-          .from('products')
-          .update({
-            is_site_published: sitePublishActive,
-            site_price: numPrice,
-            status: sitePublishActive ? 'ACTIVE' : 'PAUSED',
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', product.id)
-
-        if (siteErr) throw siteErr
-
-        // 2. Atualiza em mão dupla no product_store_metadata (HUB / SITE)
-        const { data: existingMeta } = await supabase
-          .from('product_store_metadata')
-          .select('id')
-          .eq('product_id', product.id)
-          .maybeSingle()
-
         const publicSlug = getProductPublicSlug(product)
-        if (existingMeta?.id) {
-          await supabase
-            .from('product_store_metadata')
-            .update({
-              published: sitePublishActive,
-              sale_price: numPrice,
-              slug: publicSlug,
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', existingMeta.id)
-        } else {
-          await supabase
-            .from('product_store_metadata')
-            .insert({
-              product_id: product.id,
-              published: sitePublishActive,
-              sale_price: numPrice,
-              slug: publicSlug,
-              updated_at: new Date().toISOString()
-            })
-        }
+        const response = await fetch(`/api/products/${product.id}/site-publication`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ published: sitePublishActive, price: numPrice, slug: publicSlug }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(payload.error || 'Falha ao atualizar a publicação do Site')
 
         setFeedback({
           type: 'success',
@@ -484,24 +464,31 @@ function PublicacaoContent() {
 
         {/* Bloco 2: Seleção do Canal de Destino */}
         <div className="bg-white border border-[#e6e6e6] rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="border-b border-[#f0f0f0] pb-4">
+          <div className="border-b border-[#f0f0f0] pb-4 flex items-center justify-between gap-3 flex-wrap">
             <h2 className="!text-[18px] !leading-[1.25] font-bold text-[#111111] flex items-center gap-2">
               <Store className="w-4 h-4 text-[#666666]" /> 2. Canal de Publicação
             </h2>
+            <button
+              type="button"
+              onClick={toggleAllChannels}
+              className="px-3 py-1.5 rounded-xl border border-[#e2e8f0] bg-[#fafafa] hover:bg-[#f1f5f9] text-xs font-bold text-[#111111] cursor-pointer transition-colors"
+            >
+              {selectedChannels.length === allChannelsList.length ? 'Desmarcar todos' : `Selecionar todos (${allChannelsList.length})`}
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {/* Canal 1: Loja Oficial TEKNIX (Site Próprio) */}
             <div
               onClick={() => {
-                setSelectedChannel('site')
+                toggleChannel('site')
                 if (product) {
                   setOfferPrice(String(product.site_price || product.price || ''))
                   setSitePublishActive(product.is_site_published ?? true)
                 }
               }}
               className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between gap-3 ${
-                selectedChannel === 'site'
+                selectedChannels.includes('site')
                   ? 'border-[#111111] bg-[#fafafa] ring-2 ring-[#111111]/15 shadow-sm'
                   : 'border-[#e6e6e6] hover:border-[#cbd5e1] bg-white'
               }`}
@@ -521,8 +508,8 @@ function PublicacaoContent() {
                 </p>
               </div>
               <div className="flex items-center justify-between text-[10px] font-bold pt-1">
-                <span className={selectedChannel === 'site' ? 'text-[#111111]' : 'text-[#888888]'}>
-                  {selectedChannel === 'site' ? '✓ Selecionado' : 'Selecionar'}
+                <span className={selectedChannels.includes('site') ? 'text-[#111111]' : 'text-[#888888]'}>
+                  {selectedChannels.includes('site') ? '✓ Selecionado' : 'Selecionar'}
                 </span>
                 {product?.is_site_published && (
                   <span className="text-[#16a34a] text-[9px] font-bold">Publicado</span>
@@ -533,11 +520,11 @@ function PublicacaoContent() {
             {/* Canal 2: Mercado Livre */}
             <div
               onClick={() => {
-                setSelectedChannel('mercadolivre')
-                if (product) setOfferPrice(String(product.price || ''))
+                toggleChannel('mercadolivre')
+                if (product && !offerPrice) setOfferPrice(String(product.price || ''))
               }}
               className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between gap-3 ${
-                selectedChannel === 'mercadolivre'
+                selectedChannels.includes('mercadolivre')
                   ? 'border-[#ffe600] bg-[#fffde7]/60 ring-2 ring-[#ffe600]/50 shadow-sm'
                   : 'border-[#e6e6e6] hover:border-[#cbd5e1] bg-white'
               }`}
@@ -551,19 +538,19 @@ function PublicacaoContent() {
                   Catálogo oficial Buy Box ou anúncio tradicional clássico/premium.
                 </p>
               </div>
-              <span className={`text-[10px] font-bold pt-1 ${selectedChannel === 'mercadolivre' ? 'text-[#111111]' : 'text-[#888888]'}`}>
-                {selectedChannel === 'mercadolivre' ? '✓ Selecionado' : 'Selecionar'}
+              <span className={`text-[10px] font-bold pt-1 ${selectedChannels.includes('mercadolivre') ? 'text-[#111111]' : 'text-[#888888]'}`}>
+                {selectedChannels.includes('mercadolivre') ? '✓ Selecionado' : 'Selecionar'}
               </span>
             </div>
 
             {/* Canal 3: Shopee */}
             <div
               onClick={() => {
-                setSelectedChannel('shopee')
-                if (product) setOfferPrice(String(product.price || ''))
+                toggleChannel('shopee')
+                if (product && !offerPrice) setOfferPrice(String(product.price || ''))
               }}
               className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between gap-3 ${
-                selectedChannel === 'shopee'
+                selectedChannels.includes('shopee')
                   ? 'border-[#ee4d2d] bg-[#fff5f5] ring-2 ring-[#ee4d2d]/15 shadow-sm'
                   : 'border-[#e6e6e6] hover:border-[#cbd5e1] bg-white'
               }`}
@@ -577,19 +564,19 @@ function PublicacaoContent() {
                   Sincronização de catálogo e estoque na conta oficial Shopee.
                 </p>
               </div>
-              <span className={`text-[10px] font-bold pt-1 ${selectedChannel === 'shopee' ? 'text-[#ee4d2d]' : 'text-[#888888]'}`}>
-                {selectedChannel === 'shopee' ? '✓ Selecionado' : 'Selecionar'}
+              <span className={`text-[10px] font-bold pt-1 ${selectedChannels.includes('shopee') ? 'text-[#ee4d2d]' : 'text-[#888888]'}`}>
+                {selectedChannels.includes('shopee') ? '✓ Selecionado' : 'Selecionar'}
               </span>
             </div>
 
             {/* Canal 4: Magazine Luiza */}
             <div
               onClick={() => {
-                setSelectedChannel('magalu')
-                if (product) setOfferPrice(String(product.price || ''))
+                toggleChannel('magalu')
+                if (product && !offerPrice) setOfferPrice(String(product.price || ''))
               }}
               className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between gap-3 ${
-                selectedChannel === 'magalu'
+                selectedChannels.includes('magalu')
                   ? 'border-[#0086ff] bg-[#f0f7ff] ring-2 ring-[#0086ff]/15 shadow-sm'
                   : 'border-[#e6e6e6] hover:border-[#cbd5e1] bg-white'
               }`}
@@ -603,8 +590,8 @@ function PublicacaoContent() {
                   Integração de ofertas e controle de estoque no marketplace Magalu.
                 </p>
               </div>
-              <span className={`text-[10px] font-bold pt-1 ${selectedChannel === 'magalu' ? 'text-[#0086ff]' : 'text-[#888888]'}`}>
-                {selectedChannel === 'magalu' ? '✓ Selecionado' : 'Selecionar'}
+              <span className={`text-[10px] font-bold pt-1 ${selectedChannels.includes('magalu') ? 'text-[#0086ff]' : 'text-[#888888]'}`}>
+                {selectedChannels.includes('magalu') ? '✓ Selecionado' : 'Selecionar'}
               </span>
             </div>
           </div>

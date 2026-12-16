@@ -1,6 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { getValidTokenBySellerId, fetchMLOrder } from './client'
 import { processSaleDeduction, processSaleCancellation } from '@/services/inventory/stockService'
+import { processMercadoLivreOrderFiscal, cancelMercadoLivreOrderFiscal } from '@/lib/fiscal/mlOrderFiscal'
 
 let _supabase: SupabaseClient<any> | null = null
 function getSupabase(): SupabaseClient<any> {
@@ -61,6 +62,7 @@ export async function syncOrder(resource: string, sellerId: string) {
   let zip = ''
   let shippingMethod = 'Mercado Envios'
   let shippingCost = 0
+  let shipmentData: Record<string, any> | null = null
 
   if (orderData.shipping?.id) {
     try {
@@ -69,6 +71,7 @@ export async function syncOrder(resource: string, sellerId: string) {
       })
       if (shipRes.ok) {
         const shipData = await shipRes.json()
+        shipmentData = shipData
         tracking = shipData.tracking_number || shipData.tracking_id || `MEL${orderData.shipping.id}`
         address = `${shipData.receiver_address?.street_name || ''} ${shipData.receiver_address?.street_number || ''}`.trim() || 'Endereço Mercado Envios'
         city = shipData.receiver_address?.city?.name || 'São Paulo'
@@ -370,6 +373,35 @@ export async function syncOrder(resource: string, sellerId: string) {
         }
       }
     }
+  }
+
+  // 10.5 Automação Fiscal: emissão automática, envio da nota e cancelamento
+  try {
+    if (orderData.status === 'paid' || orderData.status === 'confirmed') {
+      const fiscalOutcome = await processMercadoLivreOrderFiscal({
+        orderData,
+        shipmentData,
+        sellerId,
+        accessToken: token,
+        supabase
+      })
+      console.log(
+        `[SyncOrder ML] Fluxo fiscal ${orderNumber}: ${fiscalOutcome.status}` +
+          (fiscalOutcome.error ? ` (${fiscalOutcome.error})` : '')
+      )
+    } else if (orderData.status === 'cancelled' || orderData.status === 'invalid') {
+      const cancelOutcome = await cancelMercadoLivreOrderFiscal({
+        orderId: orderData.id,
+        reason: `Cancelamento do pedido ${orderNumber} no Mercado Livre`,
+        supabase
+      })
+      console.log(
+        `[SyncOrder ML] Cancelamento fiscal ${orderNumber}: ${cancelOutcome.status}` +
+          (cancelOutcome.error ? ` (${cancelOutcome.error})` : '')
+      )
+    }
+  } catch (fiscalErr: any) {
+    console.error(`[SyncOrder ML] Aviso no fluxo fiscal automático de ${orderNumber}:`, fiscalErr?.message || fiscalErr)
   }
 
   // 11. Criar Notificação no Sistema

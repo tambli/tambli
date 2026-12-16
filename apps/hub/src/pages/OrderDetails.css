@@ -247,14 +247,14 @@
 }
 
 .d-wave-step.completed .d-wave-bullet {
-  background: #1D5EFF;
+  background: linear-gradient(135deg, #1D5EFF 0%, #ffffff 52%, #B5F500 100%);
   border-color: #1D5EFF;
   color: #111111;
   box-shadow: 0 4px 16px rgba(181, 245, 0, 0.45);
 }
 
 .d-wave-bullet.active-halo {
-  background: #1D5EFF;
+  background: linear-gradient(135deg, #1D5EFF 0%, #ffffff 52%, #B5F500 100%);
   border: 3.5px solid #BFDBFE;
   color: #111111;
   box-shadow: 0 0 0 10px rgba(181, 245, 0, 0.25), 0 4px 20px rgba(181, 245, 0, 0.5);

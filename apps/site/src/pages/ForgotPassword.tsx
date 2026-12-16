@@ -8,7 +8,10 @@ import './Login.css'
 export default function ForgotPassword() {
   const { resetPassword } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => {
+    if (typeof window === 'undefined') return ''
+    return new URLSearchParams(window.location.search).get('email') || ''
+  })
   const [code, setCode] = useState(['', '', '', '', '', ''])
   const [stage, setStage] = useState<'email' | 'code' | 'reset'>('email')
   const [newPassword, setNewPassword] = useState('')
@@ -56,7 +59,7 @@ export default function ForgotPassword() {
       <Editable as="h1" widgetId="forgotpassword-2">Esqueceu a senha?</Editable>
       <Editable content={{}} as="section" widgetId="forgotpassword-3" className="identification-card" aria-labelledby="recovery-title">
         <Editable content={{}} as="h2" widgetId="forgotpassword-4" id="recovery-title">{stage === 'email' ? 'Recupere sua conta' : stage === 'code' ? 'Confirme o código' : 'Crie uma nova senha'}</Editable>
-        <Editable content={{}} as="p" widgetId="forgotpassword-5">{stage === 'email' ? 'Informe seu e-mail para receber um código de redefinição.' : stage === 'code' ? `Enviamos um código de 6 números para ${email}.` : 'Escolha uma senha segura para continuar.'}</Editable>
+        <Editable content={{}} as="p" widgetId="forgotpassword-5">{stage === 'email' ? 'Informe seu e-mail para receber o link ou código de redefinição.' : stage === 'code' ? `Enviamos um link de redefinição (e/ou código de 6 números) para ${email}. Verifique sua caixa de entrada e spam.` : 'Escolha uma senha segura para continuar.'}</Editable>
         {error && <div className="identification-message" role="alert">{error}</div>}
         {stage === 'email' ? <form onSubmit={sendRecovery}>
           <label htmlFor="recovery-email">E-mail</label><input id="recovery-email" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="seu@email.com" autoComplete="email" required autoFocus />

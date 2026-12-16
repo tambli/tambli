@@ -63,13 +63,21 @@ export async function POST(request: NextRequest) {
       .eq('id', authData.user.id)
       .single()
 
-    if (callerError || !caller || caller.status !== 'ACTIVE' || (!caller.is_master && !['MASTER', 'ADMIN'].includes(String(caller.role).toUpperCase()))) {
+    if (callerError || !caller || String(caller.status || '').toUpperCase() !== 'ACTIVE' || (!caller.is_master && !['MASTER', 'ADMIN'].includes(String(caller.role).toUpperCase()))) {
       return json({ error: 'Você não tem autorização para convidar colaboradores.' }, 403, origin)
     }
 
-    const redirectTo = requestedRedirect && origin && requestedRedirect === `${origin}/redefinir-senha`
-      ? requestedRedirect
-      : undefined
+    const isAllowedRedirect = (() => {
+      if (!requestedRedirect || !origin) return false
+      try {
+        const target = new URL(requestedRedirect)
+        if (target.origin !== origin) return false
+        return target.pathname === '/redefinir-senha' || target.pathname === '/auth/callback'
+      } catch {
+        return false
+      }
+    })()
+    const redirectTo = isAllowedRedirect ? requestedRedirect : undefined
     const { data: invitation, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(email, {
       data: { name },
       ...(redirectTo ? { redirectTo } : {})

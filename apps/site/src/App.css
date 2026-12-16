@@ -85,3 +85,41 @@
   .hide-tablet { display: none !important; } /* sometimes tablet implies mobile too unless strictly scoped, but let's just use mobile */
   .hide-mobile { display: none !important; }
 }
+
+/* ==========================================================================
+   ASSINATURA TAMBLI — BORDA DEGRADÊ ANIMADA NO HOVER (AZUL → BRANCO → VERDE)
+   ========================================================================== */
+@property --tkn-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes tknTambliBorderFlow {
+  to {
+    --tkn-border-angle: 360deg;
+  }
+}
+
+.cb-product-vertical-card:hover,
+.tkn-bento-card:hover,
+.teknix-order-card:hover,
+.tkn-ml-list-card:hover,
+.tkn-shared-gift-card:hover,
+.apple-saved-card-wrapper:hover {
+  border-color: transparent !important;
+  background-image:
+    linear-gradient(#ffffff, #ffffff),
+    conic-gradient(
+      from var(--tkn-border-angle),
+      #1D5EFF 0deg,
+      #1D5EFF 110deg,
+      #ffffff 165deg,
+      #B5F500 220deg,
+      #B5F500 290deg,
+      #1D5EFF 360deg
+    ) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  animation: tknTambliBorderFlow 2.6s linear infinite !important;
+}

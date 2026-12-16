@@ -12,7 +12,7 @@
   --tkn-orders-border-light: #e5e5ea;
   --tkn-orders-blue: #444444;
   --tkn-orders-green: #555555;
-  --tkn-orders-accent: #b5f500;
+  --tkn-orders-accent: #2454E8;
   --tkn-orders-radius: 18px;
   --tkn-orders-font: var(--tkn-font);
 }
@@ -38,35 +38,34 @@
   box-sizing: border-box;
 }
 
-/* ── Local Nav ── */
+/* ── Local Nav (Unslop — Quiet Segmented Chrome Padrão Tambli) ── */
 .teknix-orders-localnav {
-  min-height: 56px;
-  border-bottom: 1px solid #e5e7eb;
-  background-color: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   position: relative;
   top: 0;
   z-index: 100;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-  margin: 16px 0 16px;
-  padding-bottom: 24px;
+  margin: 0 0 24px;
+  padding: 12px 0;
 }
 
 .teknix-orders-localnav-inner {
-  min-height: 56px;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 .teknix-orders-localnav-title {
   text-decoration: none;
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   letter-spacing: -0.015em;
-  color: #000000;
+  color: #111827;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -78,69 +77,67 @@
 }
 
 .teknix-orders-localnav-links {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(80px, 1fr));
+  display: inline-flex;
   align-items: center;
-  min-height: 54px;
-  overflow: hidden;
-  background: #ffffff;
-  padding: 2px;
-  border-radius: 17px;
-  gap: 0;
-  border: 1px solid #e1e8f5;
-  box-shadow: 0 8px 20px rgba(29, 94, 255, 0.07);
+  gap: 8px;
+  padding: 6px;
+  margin: 24px auto 14px;
+  border-radius: 16px;
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .teknix-orders-localnav-link {
   position: relative;
-  display: flex;
-  min-height: 52px;
+  display: inline-flex;
+  height: 44px;
   align-items: center;
   justify-content: center;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px 11px;
-  border-radius: 15px;
-  font-size: 10px;
+  padding: 0 22px;
+  font-size: 15px;
+  flex-direction: row;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
   line-height: 1;
-  color: #243d69;
+  color: #52525b;
   text-decoration: none;
-  font-weight: 650;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  font-weight: 500;
+  transition: background 0.16s ease, color 0.16s ease;
   white-space: nowrap;
 }
 
-/* Navegação da conta: ícone e rótulo formam um único alvo de toque. */
 .teknix-orders-localnav-link > span { display: inline; }
-.teknix-orders-localnav-link svg { width: 20px; height: 20px; flex-shrink: 0; }
-
-.teknix-orders-localnav-link:not(:last-child)::after {
-  position: absolute;
-  top: 12px;
-  right: 0;
-  width: 1px;
-  height: 28px;
-  background: #e6edf7;
-  content: '';
-}
+.teknix-orders-localnav-link svg { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.75; }
 
 .teknix-orders-localnav-link:hover {
-  color: #1d5eff;
-  background: #f4f7ff;
+  color: #111827;
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .teknix-orders-localnav-link.active {
-  margin: 2px;
-  min-height: 50px;
-  background: #1d5eff;
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 6px 12px rgba(29, 94, 255, 0.24);
+  background: #ffffff;
+  color: #1D5EFF;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-.teknix-orders-localnav-link.active::after,
-.teknix-orders-localnav-link:has(+ .teknix-orders-localnav-link.active)::after {
-  display: none;
+@media (max-width: 640px) {
+  .teknix-orders-localnav-links {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .teknix-orders-localnav-link {
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .teknix-orders-localnav-link svg {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 /* ── Breadcrumb ── */
@@ -493,7 +490,7 @@
 
 .stepper-fill {
   height: 100%;
-  background: var(--tkn-green, #b5f500);
+  background: var(--tkn-green, #2454E8);
   transition: width 0.4s ease;
 }
 
@@ -522,7 +519,7 @@
 
 .step-node.completed .step-dot {
   border-color: #202020;
-  background: var(--tkn-green, #b5f500);
+  background: var(--tkn-green, #2454E8);
 }
 
 .step-text {
@@ -757,24 +754,27 @@
 
 .detail-col {
   min-width: 0;
-  padding: var(--tkn-space-16);
-  background: #f8f8f8;
+  padding: 20px;
+  background: #f8f9fb;
+  border: 1px solid #eceef2;
   border-radius: 12px;
   display: flex;
   flex-direction: column;
-  gap: var(--tkn-space-8);
+  gap: 8px;
 }
 
 .detail-title {
   display: flex;
   align-items: center;
-  gap: var(--tkn-space-8);
-  font-size: var(--tkn-text-13);
-  font-weight: var(--tkn-weight-medium);
-  color: #000000;
-  margin: 0 0 var(--tkn-space-8) 0;
+  gap: 8px;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #111827;
+  margin: 0 0 10px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eceef2;
   text-transform: none;
-  letter-spacing: 0;
+  letter-spacing: -0.01em;
 }
 
 .detail-text {
@@ -821,10 +821,17 @@
 
 .summary-row.total {
   border-top: 1px solid #e5e5ea;
-  padding-top: var(--tkn-space-8);
-  font-weight: var(--tkn-weight-medium);
-  font-size: var(--tkn-text-14);
-  color: #000000;
+  padding-top: 10px;
+  align-items: baseline;
+  font-weight: 700;
+  font-size: 15px;
+  color: #111827;
+}
+
+.summary-row.total span:last-child {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
 }
 
 .free-badge {
@@ -974,7 +981,7 @@
   justify-content: center;
   min-height: 42px;
   box-sizing: border-box;
-  background: var(--site-accent, #B5F500);
+  background: var(--site-accent, #2454E8);
   color: #000000;
   text-decoration: none;
   padding: 0 var(--tkn-space-20);
@@ -1059,7 +1066,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--site-accent, #B5F500);
+  background: var(--site-accent, #2454E8);
   color: #000000;
   padding: var(--tkn-space-12) var(--tkn-space-24);
   border-radius: 980px;
@@ -1500,7 +1507,7 @@ button.orders-empty-showcase__primary-action { cursor: pointer; }
   display: inline-flex;
   align-items: center;
   gap: var(--tkn-space-8);
-  background: var(--site-accent, #B5F500);
+  background: var(--site-accent, #2454E8);
   color: #000000;
   border: none;
   border-radius: 8px;
@@ -1542,8 +1549,9 @@ button.orders-empty-showcase__primary-action { cursor: pointer; }
 .teknix-orders-page .item-subinfo { font-size: var(--tkn-text-12); color: #777; }
 .teknix-orders-page .item-actions { display: flex; flex-direction: column; align-items: flex-end; gap: var(--tkn-space-16); }
 .teknix-orders-page .item-price { font-size: var(--tkn-text-20); font-weight: var(--tkn-weight-medium); color: #222; margin: 0; white-space: nowrap; }
-.teknix-orders-page .btn-buy-again { background: var(--site-accent, #B5F500); color: #000000; font-weight: 700; border: none; border-radius: 8px; padding: var(--tkn-space-12) var(--tkn-space-16); }
-.teknix-orders-page .btn-buy-again:hover { background: #a2e000; color: #000000; }
+.teknix-orders-page .btn-buy-again { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #1D5EFF; color: #ffffff !important; font-weight: 600; font-size: 12px; border: none; border-radius: 8px; padding: 7px 12px; white-space: nowrap; box-shadow: none !important; transition: background 0.16s ease, transform 0.16s ease; }
+.teknix-orders-page .btn-buy-again:hover { background: #1549cc; color: #ffffff !important; box-shadow: none !important; transform: translateY(-1px); }
+.teknix-orders-page .item-price { font-weight: 700 !important; }
 .teknix-orders-page .btn-toggle-details { justify-content: flex-start; padding-top: var(--tkn-space-24); }
 .teknix-orders-page .status-banner-content { min-width: 0; }
 .teknix-orders-page .status-banner-tracking, .teknix-orders-page .item-subinfo { flex-wrap: wrap; }
@@ -1797,8 +1805,8 @@ button.orders-empty-showcase__primary-action { cursor: pointer; }
 .tracker-wave-desktop {
   position: relative;
   width: 100%;
-  max-width: 980px;
-  height: 175px;
+  max-width: 960px;
+  height: 188px;
   margin: 0 auto;
 }
 
@@ -1820,14 +1828,14 @@ button.orders-empty-showcase__primary-action { cursor: pointer; }
   text-align: center;
   transform: translateX(-50%);
   z-index: 2;
-  width: 130px;
+  width: 150px;
 }
 
-.d-wave-step.step-1 { left: 7%; top: 18px; }
-.d-wave-step.step-2 { left: 28.5%; top: 58px; }
-.d-wave-step.step-3 { left: 50%; top: 18px; }
-.d-wave-step.step-4 { left: 71.5%; top: 58px; }
-.d-wave-step.step-5 { left: 93%; top: 18px; }
+.d-wave-step.step-1 { left: 10%; top: 20px; }
+.d-wave-step.step-2 { left: 30%; top: 64px; }
+.d-wave-step.step-3 { left: 50%; top: 20px; }
+.d-wave-step.step-4 { left: 70%; top: 64px; }
+.d-wave-step.step-5 { left: 90%; top: 20px; }
 
 .d-wave-bullet {
   width: 54px;
@@ -1846,18 +1854,65 @@ button.orders-empty-showcase__primary-action { cursor: pointer; }
 }
 
 .d-wave-step.completed .d-wave-bullet {
-  background: #b5f500;
-  border-color: #b5f500;
-  color: #111111;
-  box-shadow: 0 4px 16px rgba(181, 245, 0, 0.45);
+  background: #1D5EFF;
+  border-color: #1D5EFF;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(29, 94, 255, 0.28);
 }
 
 .d-wave-bullet.active-halo {
-  background: #b5f500;
-  border: 3.5px solid #d9f99d;
-  color: #111111;
-  box-shadow: 0 0 0 10px rgba(181, 245, 0, 0.25), 0 4px 20px rgba(181, 245, 0, 0.5);
+  background: #1D5EFF !important;
+  border: 3px solid #B5F500 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 8px rgba(181, 245, 0, 0.22), 0 4px 18px rgba(29, 94, 255, 0.32);
   animation: waveHaloPulse 2s infinite;
+}
+
+/* Fix search input padding so magnifying glass never overlaps placeholder */
+.teknix-orders-search-box {
+  position: relative;
+}
+
+.teknix-orders-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #9ca3af;
+}
+
+.teknix-orders-search-input {
+  padding-left: 38px !important;
+  border-radius: 10px !important;
+}
+
+/* Seta de encolher/expandir card do pedido (Accordion exclusivo) */
+.teknix-order-collapse-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.teknix-order-collapse-btn:hover {
+  background: #f5f5f7;
+  border-color: #d1d5db;
+}
+
+.teknix-order-collapse-btn.open svg {
+  transform: rotate(180deg);
+}
+
+.teknix-order-collapse-btn svg {
+  transition: transform 0.2s ease;
 }
 
 .d-wave-bullet.upcoming-bullet {
@@ -1946,14 +2001,14 @@ button.orders-empty-showcase__primary-action { cursor: pointer; }
 }
 
 .wave-step.completed .wave-bullet {
-  background: #b5f500;
-  border-color: #b5f500;
+  background: #2454E8;
+  border-color: #2454E8;
   color: #111111;
   box-shadow: 0 4px 16px rgba(181, 245, 0, 0.45);
 }
 
 .wave-bullet.active-halo {
-  background: #b5f500;
+  background: #2454E8;
   border: 3.5px solid #d9f99d;
   color: #111111;
   box-shadow: 0 0 0 10px rgba(181, 245, 0, 0.25), 0 4px 20px rgba(181, 245, 0, 0.5);
@@ -2004,3 +2059,232 @@ button.orders-empty-showcase__primary-action { cursor: pointer; }
 
 /* Animação do traçado da onda ao carregar */
 .tracker-loading .wave-active-path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trackerWaveDraw 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; } @keyframes trackerWaveDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* ==========================================================================
+   UNSLOP POLISH — ABAS DE FILTRO DE PEDIDOS (.teknix-orders-tabs)
+   ========================================================================== */
+
+.teknix-orders-tabs {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 12px !important;
+  background: #f5f5f7 !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  box-shadow: none !important;
+}
+
+.teknix-orders-tab {
+  height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 8px !important;
+  border: none !important;
+  background: transparent !important;
+  color: #52525b !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.teknix-orders-tab:hover {
+  color: #111827 !important;
+  background: rgba(0, 0, 0, 0.04) !important;
+}
+
+.teknix-orders-tab.active {
+  background: #ffffff !important;
+  color: #111827 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+
+.teknix-orders-tab .order-tab-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06) !important;
+  color: #52525b !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.teknix-orders-tab.active .order-tab-count {
+  background: #1D5EFF !important;
+  color: #ffffff !important;
+}
+
+/* Refino de proporções em /pedidos: pill de status menor + título do item mais elegante */
+.teknix-orders-page .status-pill {
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+  gap: 5px !important;
+  border-radius: 999px !important;
+}
+
+.teknix-orders-page .status-pill svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.teknix-orders-page .item-title {
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  max-width: 480px !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: balance;
+}
+
+/* Distribuição equilibrada no cabeçalho do card de pedido + fonte unificada */
+.teknix-orders-page .teknix-order-card-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 24px !important;
+}
+
+.teknix-orders-page .teknix-order-card-meta {
+  flex: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 24px !important;
+  padding-right: 24px;
+}
+
+.teknix-orders-page .meta-value,
+.teknix-orders-page .meta-value.total-highlight,
+.teknix-orders-page .meta-value.id-code {
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #111827 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.teknix-orders-page .teknix-order-card-header {
+  padding-left: 36px !important;
+  padding-right: 36px !important;
+}
+
+.teknix-orders-page .meta-label {
+  font-size: 10px !important;
+}
+
+@media (max-width: 640px) {
+  .teknix-orders-page .teknix-orders-localnav-links {
+    width: 100% !important;
+    min-height: 64px !important;
+    padding: 6px !important;
+    gap: 4px !important;
+  }
+  .teknix-orders-page .teknix-orders-localnav-link {
+    min-height: 54px !important;
+    padding: 8px 6px !important;
+    font-size: 13px !important;
+    gap: 5px !important;
+  }
+  .teknix-orders-page .teknix-orders-localnav-link svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  .teknix-orders-page .teknix-orders-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .teknix-orders-page .teknix-orders-tab {
+    flex: 0 1 auto !important;
+    justify-content: center !important;
+    padding: 6px 6px !important;
+    font-size: 11px !important;
+    gap: 3px !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.02em !important;
+  }
+  .teknix-orders-page .teknix-orders-tab .order-tab-count {
+    min-width: 16px !important;
+    height: 16px !important;
+    padding: 0 4px !important;
+    font-size: 10px !important;
+  }
+  .teknix-orders-page .teknix-order-card-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+  }
+  .teknix-orders-page .teknix-order-card-meta {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    align-items: start !important;
+    gap: 14px 12px !important;
+    padding-right: 0 !important;
+  }
+  .tkn-order-preview-row {
+    grid-column: 1 / -1 !important;
+    order: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-right: 0 !important;
+    border-right: none !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    gap: 12px !important;
+  }
+  .teknix-orders-page .teknix-order-card-meta > .meta-block {
+    order: 1;
+  }
+  .teknix-orders-page .teknix-order-card-meta > .meta-block:has(.id-code) {
+    order: 2;
+  }
+  .teknix-orders-page .teknix-order-card-meta > .meta-block:has(.total-highlight) {
+    grid-column: 1 / -1 !important;
+    order: 3;
+    padding-top: 10px;
+    border-top: 1px solid #f4f4f5;
+  }
+  .teknix-orders-page .meta-value.total-highlight {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: #111827 !important;
+  }
+  .tkn-order-preview-img {
+    width: 64px !important;
+    height: 64px !important;
+    border-radius: 10px !important;
+  }
+  .teknix-orders-page .btn-buy-again {
+    padding: 6px 10px !important;
+    font-size: 11px !important;
+    gap: 5px !important;
+    border-radius: 8px !important;
+  }
+  .teknix-orders-page .teknix-order-card-status-badge-wrap {
+    width: 100% !important;
+    justify-content: space-between !important;
+    padding-top: 12px;
+    border-top: 1px solid #f0f0f0;
+  }
+}

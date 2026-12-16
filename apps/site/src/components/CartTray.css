@@ -26,11 +26,11 @@
   align-items: center;
   gap: var(--tkn-space-8);
   padding: 0 var(--tkn-space-16);
-  border: 1px solid #9edb00;
+  border: 1px solid #2454E8;
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
-  background: #b5f500;
-  color: #102419;
+  background: #2454E8;
+  color: #FFFFFF;
   box-shadow: 0 -4px 12px rgba(15, 23, 42, .12);
   font-size: var(--tkn-text-13);
   font-weight: 700;
@@ -199,8 +199,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--hagor-pc, #B5F500);
-  color: #141414;
+  background: #2454E8;
+  color: #FFFFFF;
   font-size: var(--tkn-text-14);
   font-weight: 700;
   min-width: 190px;

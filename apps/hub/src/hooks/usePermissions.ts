@@ -23,6 +23,18 @@ export function usePermissions() {
         setPermissions({})
         return
       }
+
+      const MASTER_OWNER_EMAILS = new Set(['alisonsilvathiago@gmail.com'])
+      if (MASTER_OWNER_EMAILS.has(email.toLowerCase())) {
+        setRole('MASTER')
+        setIsMaster(true)
+        const allGranted: Record<string, boolean> = {}
+        HUB_PERMISSIONS_CATALOG.forEach(p => {
+          allGranted[p.code] = true
+        })
+        setPermissions(allGranted)
+        return
+      }
       const collaborators = await PermissionsService.getCollaborators()
       const currentProfile = collaborators.find(c => c.email.toLowerCase() === email.toLowerCase())
 
@@ -51,13 +63,11 @@ export function usePermissions() {
           setPermissions(merged)
         }
       } else {
-        setRole('ADMIN')
-        setIsMaster(true)
-        const allGranted: Record<string, boolean> = {}
-        HUB_PERMISSIONS_CATALOG.forEach(p => {
-          allGranted[p.code] = true
-        })
-        setPermissions(allGranted)
+        // Default deny: uma conta autenticada sem perfil no banco não pode
+        // receber permissões de ADMIN/MASTER por fallback.
+        setRole('VIEWER')
+        setIsMaster(false)
+        setPermissions({})
       }
     } catch (e) {
       console.warn('[usePermissions] Erro ao carregar permissões:', e)

@@ -16,6 +16,7 @@ import {
   type MegaMenuDepartmentData
 } from '../services/categories'
 import { getCustomerByUserId, type Customer } from '../services/customer'
+import { getProducts } from '../services/products'
 import CepDeliveryModal from './CepDeliveryModal'
 import './CasasBahiaHeader.css'
 import './StorefrontResponsive.css'
@@ -372,15 +373,46 @@ export default function TambliHeader() {
   const featuredBg = (!rawBg || rawBg === '#e6f9f0' || rawBg.toLowerCase() === 'rgb(230, 249, 240)') ? '#b5f500' : rawBg
   const featuredColor = (!rawColor || rawColor === '#059669' || rawColor.toLowerCase() === 'rgb(5, 150, 105)') ? '#102419' : rawColor
 
-  let baseDeptList = [
-    { label: 'Telefonia', url: '/produtos?q=telefonia' },
-    { label: 'Eletrodomésticos', url: '/produtos?q=eletrodomesticos' },
-    { label: 'Tvs e Vídeo', url: '/produtos?q=tv' },
-    { label: 'Móveis', url: '/produtos?q=moveis' },
-    { label: 'Eletroportáteis', url: '/produtos?q=eletroportateis' },
-    { label: 'Informática', url: '/produtos?q=informatica' },
-    { label: 'Ferramentas', url: '/produtos?q=ferramentas' }
-  ]
+  const [activeProductDepts, setActiveProductDepts] = useState<Array<{ label: string; url: string }>>([])
+
+  useEffect(() => {
+    let mounted = true
+    getProducts({ limit: 120 })
+      .then((prods) => {
+        if (!mounted || !Array.isArray(prods)) return
+        const seen = new Map<string, string>()
+        const parentPrefixes = new Set<string>()
+        const rawCats: string[] = []
+        for (const p of prods) {
+          const rawCat = String((p as any).category_name || (p as any).category || '').trim()
+          if (!rawCat) continue
+          rawCats.push(rawCat)
+          const parts = rawCat.split('>').map((s) => s.trim()).filter(Boolean)
+          if (parts.length > 1) {
+            parts.slice(0, -1).forEach((parent) => parentPrefixes.add(parent.toLowerCase()))
+          }
+        }
+        for (const rawCat of rawCats) {
+          const parts = rawCat.split('>').map((s) => s.trim()).filter(Boolean)
+          const cleanLabel = parts[parts.length - 1] || rawCat
+          const key = cleanLabel.toLowerCase()
+          // Evita duplicar categoria-pai genérica (ex: "Ferramentas Elétricas") quando já existem subcategorias específicas dela
+          if (parts.length === 1 && parentPrefixes.has(key)) continue
+          if (!seen.has(key)) {
+            seen.set(key, cleanLabel)
+          }
+        }
+        const list = Array.from(seen.values()).map((label) => ({
+          label,
+          url: `/produtos?q=${encodeURIComponent(label.toLowerCase())}`
+        }))
+        setActiveProductDepts(list)
+      })
+      .catch(() => {})
+    return () => { mounted = false }
+  }, [])
+
+  let baseDeptList = activeProductDepts
 
   if (deptSource === 'custom' && Array.isArray(deptContent.items) && deptContent.items.length > 0) {
     baseDeptList = deptContent.items
@@ -429,8 +461,12 @@ export default function TambliHeader() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (searchTerm.trim()) {
-      navigate(`/busca?q=${encodeURIComponent(searchTerm.trim())}`)
+    const trimmed = searchTerm.trim()
+    if (trimmed) {
+      try {
+        localStorage.setItem('tambli_last_search', trimmed)
+      } catch {}
+      navigate(`/busca?q=${encodeURIComponent(trimmed)}`)
     }
   }
 
@@ -602,8 +638,8 @@ export default function TambliHeader() {
 
               {/* Cápsula Cinza: Acesse sua Conta */}
               <Editable as="div" widgetId="chrome:header:account-group" globalKey="chrome:header:account-group" label="Grupo da conta" widgetType="container" editorKind="container" className="dsvia-account-menu" ref={accountPopoverRef} renderContent={false} style={{ display: (headerEdit?.schema as any)?.hide_account ? 'none' : undefined }}>
-                <Editable as={Link} widgetId="chrome:header:account" globalKey="chrome:header:account" widgetType="button" label="Acesso à conta" renderContent={false}
-                  to={user ? '/conta' : '/login'}
+                <Editable as={user ? 'button' : Link} widgetId="chrome:header:account" globalKey="chrome:header:account" widgetType="button" label="Acesso à conta" renderContent={false}
+                  {...(user ? { type: 'button' } : { to: '/login' })}
                   className="dsvia-account-capsule"
                   onClick={(event: any) => {
                     const isMobile = typeof window !== 'undefined' && (window.innerWidth <= 1024 || window.matchMedia('(max-width: 1024px)').matches)
@@ -615,19 +651,67 @@ export default function TambliHeader() {
                     }
                     if (user) {
                       event.preventDefault()
+                      event.stopPropagation()
                       setIsAccountOpen(open => !open)
                     }
                   }}
                   aria-expanded={user ? isAccountOpen : undefined}
                 >
                   {account.avatarUrl ? (
-                    <span className="dsvia-account-avatar-frame">
+                    <span className="dsvia-account-avatar-frame" style={{ position: 'relative', overflow: 'visible' }}>
                       <img className="dsvia-account-avatar" src={account.avatarUrl} alt="Foto de perfil" referrerPolicy="no-referrer" />
-                      <span className="dsvia-account-online-dot" aria-label="Online" title="Online" />
+                      {user && (user.email_confirmed_at || user.user_metadata?.email_verified) ? (
+                        <span
+                          title="Conta verificada"
+                          style={{
+                            position: 'absolute',
+                            bottom: -3,
+                            right: -3,
+                            width: 16,
+                            height: 16,
+                            borderRadius: '999px',
+                            background: '#ffffff',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 2,
+                          }}
+                        >
+                          <svg width="15" height="15" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Conta verificada">
+                            <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z" />
+                            <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                          </svg>
+                        </span>
+                      ) : (
+                        <span className="dsvia-account-online-dot" aria-label="Online" title="Online" />
+                      )}
                     </span>
                   ) : user ? (
-                    <div className="dsvia-account-initials-badge">
+                    <div className="dsvia-account-initials-badge" style={{ position: 'relative', overflow: 'visible' }}>
                       {account.firstName.charAt(0).toUpperCase()}
+                      {(user.email_confirmed_at || user.user_metadata?.email_verified) && (
+                        <span
+                          title="Conta verificada"
+                          style={{
+                            position: 'absolute',
+                            bottom: -3,
+                            right: -3,
+                            width: 16,
+                            height: 16,
+                            borderRadius: '999px',
+                            background: '#ffffff',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 2,
+                          }}
+                        >
+                          <svg width="15" height="15" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Conta verificada">
+                            <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z" />
+                            <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                          </svg>
+                        </span>
+                      )}
                     </div>
                   ) : accountEdit?.content?.icon ? (
                     renderDynamicIcon(String(accountEdit.content.icon), Number(accountEdit.content.icon_size) || 18, String(accountEdit.content.icon_color || 'currentColor'))
@@ -654,19 +738,232 @@ export default function TambliHeader() {
                 </Editable>
 
                 {user && isAccountOpen && (
-                  <div className="dsvia-account-popover" role="menu">
-                    <div style={{ padding: '8px 12px 10px', borderBottom: '1px solid #f0f0f0', marginBottom: '6px' }}>
-                      <div style={{ fontWeight: 600, fontSize: '13px', color: '#1d1d1f', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {account.fullName}
+                  <div
+                    className="dsvia-account-popover"
+                    role="menu"
+                    style={{
+                      width: 312,
+                      padding: 0,
+                      borderRadius: 10,
+                      background: '#ffffff',
+                      border: '1px solid rgba(0, 0, 0, 0.08)',
+                      boxShadow: '0 12px 36px rgba(0, 0, 0, 0.16)',
+                      color: '#111827',
+                      overflow: 'visible',
+                      position: 'absolute',
+                    }}
+                  >
+                    {/* Seta branca apontando para o botão no header */}
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        top: -6,
+                        right: 28,
+                        width: 12,
+                        height: 12,
+                        background: '#ffffff',
+                        transform: 'rotate(45deg)',
+                        borderTop: '1px solid rgba(0, 0, 0, 0.08)',
+                        borderLeft: '1px solid rgba(0, 0, 0, 0.08)',
+                      }}
+                    />
+
+                    {/* 1. Cabeçalho de Identidade */}
+                    <Link
+                      to="/conta"
+                      role="menuitem"
+                      onClick={() => setIsAccountOpen(false)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '16px 20px',
+                        borderBottom: '1px solid #eeeeee',
+                        textDecoration: 'none',
+                        color: '#111827',
+                        borderRadius: '10px 10px 0 0',
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: 'relative',
+                          width: 44,
+                          height: 44,
+                          borderRadius: '999px',
+                          background: '#1D5EFF',
+                          color: '#ffffff',
+                          fontSize: 16,
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {(account.fullName || user.email || 'T').slice(0, 2).toUpperCase()}
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: -4,
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            fontSize: 8,
+                            fontWeight: 800,
+                            letterSpacing: '0.03em',
+                            background: '#B5F500',
+                            color: '#0f172a',
+                            padding: '1px 5px',
+                            borderRadius: 999,
+                            lineHeight: 1.2,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          TAMBLI
+                        </span>
+                      </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 700, fontSize: 15, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {account.fullName}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
+                          {user.email}
+                        </div>
                       </div>
-                      <div style={{ fontSize: '11px', color: '#86868b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {user.email}
-                      </div>
+                      <span style={{ color: '#6b7280', fontSize: 16 }}>⌄</span>
+                    </Link>
+
+                    {/* 2. Pílulas de Ecossistema (Tambli+ e Tambli Play) */}
+                    <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid #eeeeee' }}>
+                      <Link
+                        to="/conta"
+                        role="menuitem"
+                        onClick={() => setIsAccountOpen(false)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '10px 14px',
+                          borderRadius: 999,
+                          background: 'linear-gradient(90deg, #1D5EFF 0%, #1444cc 100%)',
+                          color: '#ffffff',
+                          textDecoration: 'none',
+                          fontSize: 12,
+                          fontWeight: 600,
+                        }}
+                      >
+                        <span>
+                          <strong style={{ fontWeight: 800, marginRight: 6 }}>tambli+</strong>
+                          Frete grátis e benefícios
+                        </span>
+                        <span style={{ fontSize: 15, lineHeight: 1 }}>›</span>
+                      </Link>
+                      <Link
+                        to="/pedidos"
+                        role="menuitem"
+                        onClick={() => setIsAccountOpen(false)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '10px 14px',
+                          borderRadius: 999,
+                          background: '#f5f5f7',
+                          color: '#111827',
+                          textDecoration: 'none',
+                          fontSize: 13,
+                          fontWeight: 600,
+                        }}
+                      >
+                        <span>Tambli Play</span>
+                        <span style={{ color: '#6b7280', fontSize: 14 }}>⌄</span>
+                      </Link>
                     </div>
-                    <Link to="/conta" role="menuitem" onClick={() => setIsAccountOpen(false)}>Minha conta</Link>
-                    <Link to="/pedidos" role="menuitem" onClick={() => setIsAccountOpen(false)}>Meus pedidos</Link>
-                    <Link to="/conta/dados-cadastrais" role="menuitem" onClick={() => setIsAccountOpen(false)}>Dados cadastrais</Link>
-                    <button type="button" role="menuitem" onClick={handleSignOut}>Sair da conta</button>
+
+                    {/* 3. Grupo: Compras & Atividade */}
+                    <div style={{ padding: '8px 0', borderBottom: '1px solid #eeeeee' }}>
+                      <Link to="/pedidos" role="menuitem" onClick={() => setIsAccountOpen(false)} style={{ display: 'block', padding: '10px 20px', fontSize: 14, fontWeight: 400, color: '#111827', textDecoration: 'none' }}>
+                        Compras
+                      </Link>
+                      <Link to="/itens-salvos" role="menuitem" onClick={() => setIsAccountOpen(false)} style={{ display: 'block', padding: '10px 20px', fontSize: 14, fontWeight: 400, color: '#111827', textDecoration: 'none' }}>
+                        Favoritos
+                      </Link>
+                      <Link to="/conta/downloads" role="menuitem" onClick={() => setIsAccountOpen(false)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', fontSize: 14, fontWeight: 400, color: '#111827', textDecoration: 'none' }}>
+                        <span>Downloads e digitais</span>
+                        <span style={{ fontSize: 10, fontWeight: 700, color: '#ffffff', background: '#00a650', padding: '2px 8px', borderRadius: 999 }}>IMEDIATO</span>
+                      </Link>
+                    </div>
+
+                    {/* 4. Grupo: Conta & Segurança */}
+                    <div style={{ padding: '8px 0', borderBottom: '1px solid #eeeeee' }}>
+                      <Link to="/conta/dados-cadastrais" role="menuitem" onClick={() => setIsAccountOpen(false)} style={{ display: 'block', padding: '10px 20px', fontSize: 14, fontWeight: 400, color: '#111827', textDecoration: 'none' }}>
+                        Dados cadastrais
+                      </Link>
+                      <Link to="/conta/enderecos" role="menuitem" onClick={() => setIsAccountOpen(false)} style={{ display: 'block', padding: '10px 20px', fontSize: 14, fontWeight: 400, color: '#111827', textDecoration: 'none' }}>
+                        Endereços
+                      </Link>
+                      <Link to="/conta/seguranca" role="menuitem" onClick={() => setIsAccountOpen(false)} style={{ display: 'block', padding: '10px 20px', fontSize: 14, fontWeight: 400, color: '#111827', textDecoration: 'none' }}>
+                        Segurança
+                      </Link>
+                    </div>
+
+                    {/* 5. Atalhos Administrativos (Exclusivo para conta MASTER: HUB + FLOW) */}
+                    {(
+                      user?.app_metadata?.is_master === true ||
+                      String(user?.app_metadata?.role || '').toUpperCase() === 'MASTER' ||
+                      user?.user_metadata?.is_master === true ||
+                      String(user?.user_metadata?.role || '').toUpperCase() === 'MASTER' ||
+                      (user?.email || '').toLowerCase() === 'alisonsilvathiago@gmail.com'
+                    ) && (
+                      <div style={{ padding: '8px 0', borderBottom: '1px solid #eeeeee' }}>
+                        <a
+                          href={window.location.hostname === 'localhost' ? 'http://localhost:5174' : 'https://hub.teknixbrasil.com.br'}
+                          target="_blank"
+                          rel="noreferrer"
+                          role="menuitem"
+                          onClick={() => setIsAccountOpen(false)}
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', fontSize: 14, fontWeight: 400, color: '#111827', textDecoration: 'none' }}
+                        >
+                          <span>Ir para o Tambli HUB</span>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: '#ffffff', background: '#1D5EFF', padding: '2px 8px', borderRadius: 999 }}>HUB</span>
+                        </a>
+                        <a
+                          href={window.location.hostname === 'localhost' ? 'http://localhost:3000' : 'https://flow.teknixbrasil.com.br'}
+                          target="_blank"
+                          rel="noreferrer"
+                          role="menuitem"
+                          onClick={() => setIsAccountOpen(false)}
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', fontSize: 14, fontWeight: 400, color: '#111827', textDecoration: 'none' }}
+                        >
+                          <span>Ir para o Tambli FLOW</span>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: '#0f172a', background: '#B5F500', padding: '2px 8px', borderRadius: 999 }}>FLOW</span>
+                        </a>
+                      </div>
+                    )}
+
+                    {/* 6. Rodapé: Sair */}
+                    <div style={{ padding: '8px 0' }}>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleSignOut}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '10px 20px',
+                          fontSize: 14,
+                          fontWeight: 400,
+                          color: '#111827',
+                          background: 'transparent',
+                          border: 'none',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Sair
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -972,7 +1269,27 @@ export default function TambliHeader() {
           </Editable>
           </EditableFlow>
         </div>
-        {!isHome && <div className="dsvia-bottom-green-line" aria-hidden="true" />}
+        {!isHome && (
+          <>
+            <style>{`
+              @keyframes tambliHeaderLineFlow {
+                0% { background-position: 200% 0; }
+                100% { background-position: 0% 0; }
+              }
+            `}</style>
+            <div
+              className="dsvia-bottom-green-line"
+              aria-hidden="true"
+              style={{
+                height: '5px',
+                width: '100%',
+                background: 'linear-gradient(90deg, #2454e8 0%, #3479ff 18%, #ffffff 34%, #b8f66a 50%, #cefb33 66%, #ffffff 82%, #2454e8 100%)',
+                backgroundSize: '200% 100%',
+                animation: 'tambliHeaderLineFlow 6s linear infinite',
+              }}
+            />
+          </>
+        )}
       </Editable>
 
       {/* ── DRAWER MENU LATERAL ── */}
@@ -985,176 +1302,131 @@ export default function TambliHeader() {
             aria-modal="true"
             role="dialog"
           >
-            {/* Topo: Título + Botão Fechar */}
-            <div className="tkn-drawer-top">
-              <div className="tkn-drawer-title-wrap">
-                <Link to="/" className="tkn-drawer-logo" onClick={() => setIsMenuOpen(false)} aria-label="Página inicial Tambli">
-                  <img src="/tambli-logo-marca.svg" alt="Tambli" style={{ height: 22, objectFit: 'contain' }} />
-                </Link>
+            {/* Banner moderno de conta Tambli */}
+            <div className="tkn-menu-hero-card">
+              <div className="tkn-menu-hero-left" role="button" tabIndex={0} onClick={() => { setIsMenuOpen(false); navigate(user ? '/conta' : '/login') }} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { setIsMenuOpen(false); navigate(user ? '/conta' : '/login') } }}>
+                <div className="tkn-menu-hero-avatar" style={{ position: 'relative', overflow: 'visible' }}>
+                  {account.avatarUrl ? (
+                    <img src={account.avatarUrl} alt="Foto de perfil" referrerPolicy="no-referrer" style={{ borderRadius: '999px' }} />
+                  ) : user ? (
+                    <span>{account.firstName.charAt(0).toUpperCase()}</span>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  )}
+                  {user && (user.email_confirmed_at || user.user_metadata?.email_verified) && (
+                    <span
+                      title="Conta verificada"
+                      style={{
+                        position: 'absolute',
+                        bottom: -3,
+                        right: -3,
+                        width: 24,
+                        height: 24,
+                        borderRadius: '999px',
+                        background: '#ffffff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <svg width="22" height="22" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Conta verificada">
+                        <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z" />
+                        <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                      </svg>
+                    </span>
+                  )}
+                </div>
+                <div className="tkn-menu-hero-copy">
+                  <strong>{user ? `Olá, ${account.firstName}` : 'Olá'}</strong>
+                  <span>{user ? 'Gerencie pedidos e favoritos' : 'Acesse sua conta Tambli'}</span>
+                </div>
               </div>
-              <button
-                type="button"
-                className="tkn-drawer-close-btn"
-                onClick={() => setIsMenuOpen(false)}
-                aria-label="Fechar o menu lateral"
-              >
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Banner rápido de usuário / Login */}
-            <div className="tkn-drawer-user-strip">
-              <div className="tkn-drawer-user-meta tkn-drawer-user-meta-clickable" role="button" tabIndex={0} onClick={() => navigate(user ? '/conta' : '/login')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') navigate(user ? '/conta' : '/login') }}>
-                {account.avatarUrl ? <img className="tkn-drawer-user-avatar" src={account.avatarUrl} alt="Foto de perfil" referrerPolicy="no-referrer" /> : user ? <span className="tkn-drawer-user-initials">{account.firstName.charAt(0).toUpperCase()}</span> : <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>}
-                <span>{user ? account.fullName : 'Sua conta'}</span>
-              </div>
-              <Link
-                to={user ? '/conta' : '/login'}
-                className="tkn-drawer-user-action"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                {user ? 'Acessar conta →' : 'Entrar →'}
+              <Link to={user ? '/conta' : '/login'} className="tkn-menu-hero-cta" onClick={() => setIsMenuOpen(false)}>
+                {user ? 'Conta →' : 'Entrar →'}
               </Link>
             </div>
 
-            {/* Conteúdo rolável dinâmico com dados reais do HUB / Supabase */}
-            <div className="tkn-drawer-scroll-body">
-              {/* Seção 1: Departamentos Oficiais (Segmentos cadastrados no HUB) */}
-              {dbSegments && dbSegments.filter(s => s.status === 'active').length > 0 && (
-                <div className="tkn-drawer-section tkn-drawer-category-section">
-                  <div className="tkn-drawer-section-header">
-                    <h3 className="tkn-drawer-section-title">Departamentos</h3>
-                    <span className="tkn-drawer-section-badge">Segmentos</span>
-                  </div>
-                  <ul className="tkn-drawer-list">
-                    {dbSegments.filter(s => s.status === 'active').map(segment => (
-                      <li key={segment.id} className="tkn-drawer-item">
-                        <Link to={`/${segment.slug}`} className="tkn-drawer-link" onClick={() => setIsMenuOpen(false)}>
-                          <span className="tkn-drawer-icon-wrap">
-                            {getCategoryIcon(segment.slug, segment.name)}
-                          </span>
-                          <span className="tkn-drawer-item-text">{segment.name}</span>
-                          <svg className="tkn-drawer-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="9 18 15 12 9 6" />
-                          </svg>
-                        </Link>
-                      </li>
+            {/* Corpo enxuto e visual */}
+            <div className="tkn-drawer-scroll-body tkn-menu-v2-body">
+              {/* 4 Atalhos com ícones */}
+              <div className="tkn-menu-shortcuts-4">
+                <Link to="/pedidos" className="tkn-menu-shortcut-tile" onClick={() => setIsMenuOpen(false)}>
+                  <span className="tkn-menu-tile-icon is-blue">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                      <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                      <line x1="12" y1="22.08" x2="12" y2="12" />
+                    </svg>
+                  </span>
+                  <span>Meus pedidos</span>
+                </Link>
+                <Link to="/itens-salvos" className="tkn-menu-shortcut-tile" onClick={() => setIsMenuOpen(false)}>
+                  <span className="tkn-menu-tile-icon is-rose">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                    </svg>
+                  </span>
+                  <span>Favoritos</span>
+                </Link>
+                <Link to="/sacola" className="tkn-menu-shortcut-tile" onClick={() => setIsMenuOpen(false)}>
+                  <span className="tkn-menu-tile-icon is-indigo">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                      <line x1="3" y1="6" x2="21" y2="6" />
+                      <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
+                  </span>
+                  <span>Sacola</span>
+                </Link>
+                <Link to="/ajuda" className="tkn-menu-shortcut-tile" onClick={() => setIsMenuOpen(false)}>
+                  <span className="tkn-menu-tile-icon is-green">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                      <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                    </svg>
+                  </span>
+                  <span>Ajuda</span>
+                </Link>
+              </div>
+
+              {/* Departamentos em Cards 2x2 (sincronizado 1:1 com categorias ativas que têm produtos) */}
+              {visibleDeptItems.length > 0 && (
+                <div className="tkn-menu-depts-block">
+                  <h3 className="tkn-menu-depts-heading">Departamentos</h3>
+                  <div className="tkn-menu-depts-grid">
+                    {visibleDeptItems.slice(0, 4).map((dept) => (
+                      <Link
+                        key={dept.label}
+                        to={dept.url}
+                        className="tkn-menu-dept-card"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        <div className="tkn-menu-dept-info">
+                          <strong>{dept.label}</strong>
+                          <span>Ver produtos</span>
+                        </div>
+                      </Link>
                     ))}
-                  </ul>
+                  </div>
                 </div>
               )}
 
-              {/* Seção 2: Todas as Categorias Reais do Catálogo (store_categories) */}
-              <div className="tkn-drawer-section tkn-drawer-all-departments">
-                <div className="tkn-drawer-section-header">
-                  <h3 className="tkn-drawer-section-title">Categorias</h3>
-                  <span className="tkn-drawer-section-badge">
-                    {dbCategories.length > 0 ? `${dbCategories.length}` : 'Catálogo'}
-                  </span>
-                </div>
-                <ul className="tkn-drawer-list">
-                  {dbCategories.map(category => (
-                    <li key={category.id} className="tkn-drawer-item">
-                      <Link to={`/categoria/${category.slug}`} className="tkn-drawer-link" onClick={() => setIsMenuOpen(false)}>
-                        <span className="tkn-drawer-icon-wrap">{getCategoryIcon(category.slug, category.name)}</span>
-                        <span className="tkn-drawer-item-text">{category.name}</span>
-                        <svg className="tkn-drawer-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="9 18 15 12 9 6" />
-                        </svg>
-                      </Link>
-                    </li>
-                  ))}
-                  <li className="tkn-drawer-item tkn-drawer-all-card-item">
-                    <Link to="/produtos" className="tkn-drawer-all-card-link" onClick={() => setIsMenuOpen(false)}>
-                      <div className="tkn-drawer-all-card-content">
-                        <span className="tkn-drawer-icon-wrap tkn-drawer-all-icon">
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                            <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                            <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                          </svg>
-                        </span>
-                        <span>Ver todo o catálogo</span>
-                      </div>
-                      <svg className="tkn-drawer-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Seção 2: Minha Conta & Atalhos Essenciais */}
-              <div className="tkn-drawer-section">
-                <div className="tkn-drawer-section-header">
-                  <h3 className="tkn-drawer-section-title">Navegação Rápida</h3>
-                </div>
-                <ul className="tkn-drawer-list">
-                  <li className="tkn-drawer-item">
-                    <Link to="/pedidos" className="tkn-drawer-link" onClick={() => setIsMenuOpen(false)}>
-                      <span className="tkn-drawer-icon-wrap">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                          <line x1="12" y1="22.08" x2="12" y2="12" />
-                        </svg>
-                      </span>
-                      <span className="tkn-drawer-item-text">Meus Pedidos</span>
-                      <svg className="tkn-drawer-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </Link>
-                  </li>
-                  <li className="tkn-drawer-item">
-                    <Link to="/itens-salvos" className="tkn-drawer-link" onClick={() => setIsMenuOpen(false)}>
-                      <span className="tkn-drawer-icon-wrap">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                        </svg>
-                      </span>
-                      <span className="tkn-drawer-item-text">Itens Salvos</span>
-                      <svg className="tkn-drawer-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </Link>
-                  </li>
-                  <li className="tkn-drawer-item">
-                    <Link to="/sacola" className="tkn-drawer-link" onClick={() => setIsMenuOpen(false)}>
-                      <span className="tkn-drawer-icon-wrap">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                          <line x1="3" y1="6" x2="21" y2="6" />
-                          <path d="M16 10a4 4 0 0 1-8 0" />
-                        </svg>
-                      </span>
-                      <span className="tkn-drawer-item-text">Sacola de Compras</span>
-                      <svg className="tkn-drawer-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </Link>
-                  </li>
-                  <li className="tkn-drawer-item">
-                    <Link to="/contato" className="tkn-drawer-link" onClick={() => setIsMenuOpen(false)}>
-                      <span className="tkn-drawer-icon-wrap">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                        </svg>
-                      </span>
-                      <span className="tkn-drawer-item-text">Atendimento &amp; Suporte</span>
-                      <svg className="tkn-drawer-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </Link>
-                  </li>
-                </ul>
-              </div>
+              {/* Botão principal full-width */}
+              <Link to="/produtos" className="tkn-menu-catalog-cta" onClick={() => setIsMenuOpen(false)}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  </svg>
+                  <span>Ver todo o catálogo</span>
+                </span>
+                <span aria-hidden="true">→</span>
+              </Link>
             </div>
 
             {/* Rodapé Resumido e Direto */}
@@ -1163,6 +1435,7 @@ export default function TambliHeader() {
                 <button
                   type="button"
                   className="tkn-drawer-btn-primary"
+                  style={{ background: '#ffffff', color: '#111827', border: '1px solid #e5e7eb', boxShadow: 'none' }}
                   onClick={async () => { await signOut(); setIsMenuOpen(false); navigate('/') }}
                 >
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

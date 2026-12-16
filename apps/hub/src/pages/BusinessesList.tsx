@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Building2, RefreshCw, Eye, ShieldCheck, Clock, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { Building2, RefreshCw, Eye, ShieldCheck, Clock, AlertTriangle } from 'lucide-react'
 import { HubDataTable, type HubColumn } from '../components/ui/HubDataTable'
+import MarketplaceSellersPanel from '../components/MarketplaceSellersPanel'
 import { BusinessAdminService, type BusinessWithStats } from '../services/businessAdminService'
-import { usePermissions } from '../hooks/usePermissions'
 
 const STATUS_BADGES: Record<string, { label: string; bg: string; color: string }> = {
   active: { label: 'Ativa', bg: '#dcfce7', color: '#15803d' },
@@ -21,7 +21,6 @@ const KYC_BADGES: Record<string, { label: string; bg: string; color: string }> =
 
 export default function BusinessesList() {
   const navigate = useNavigate()
-  const { can } = usePermissions()
   const [businesses, setBusinesses] = useState<BusinessWithStats[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -48,6 +47,14 @@ export default function BusinessesList() {
     if (statusFilter === 'all') return businesses
     return businesses.filter(b => b.status === statusFilter)
   }, [businesses, statusFilter])
+
+  const businessStats = useMemo(() => {
+    const active = businesses.filter((b) => b.status === 'active').length
+    const pending = businesses.filter((b) => b.status === 'pending').length
+    const restricted = businesses.filter((b) => b.status === 'suspended' || b.status === 'blocked').length
+    const kycVerified = businesses.filter((b) => b.kyc_status === 'verified').length
+    return { total: businesses.length, active, pending, restricted, kycVerified }
+  }, [businesses])
 
   const columns: HubColumn<BusinessWithStats>[] = [
     {
@@ -157,22 +164,13 @@ export default function BusinessesList() {
       render: (b) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button
-            onClick={() => navigate(`/hub/negocios/${b.id}`)}
-            className="hub-btn-icon"
-            title="Ver Ficha da Empresa"
-            style={{
-              padding: '6px 10px',
-              borderRadius: 6,
-              border: '1px solid #e2e8f0',
-              background: '#fff',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              fontSize: 12,
-              fontWeight: 600,
-              color: '#334155'
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              navigate(`/hub/negocios/${b.id}`)
             }}
+            className="mkp-btn-ghost"
+            title="Ver Ficha da Empresa"
           >
             <Eye size={14} /> Ficha
           </button>
@@ -182,81 +180,103 @@ export default function BusinessesList() {
   ]
 
   return (
-    <HubDataTable<BusinessWithStats>
-      title="Empresas & Negócios"
-      description="Control Center de negócios do ecossistema Tambli: gerenciamento de contas, membros e capacidades."
-      headerActions={
-        <button
-          onClick={fetchBusinesses}
-          className="hub-btn hub-btn-secondary"
-          disabled={loading}
-          style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-        >
-          <RefreshCw size={14} className={loading ? 'spin' : ''} /> Atualizar
-        </button>
-      }
-      headerTopActions={
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
-          {error && (
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 8,
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
-              color: '#b91c1c',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontSize: 13,
-              fontWeight: 600
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <AlertTriangle size={16} />
-                <span>{error}</span>
-              </div>
-              <button
-                onClick={fetchBusinesses}
-                className="hub-btn-secondary"
-                style={{ padding: '4px 10px', fontSize: 12, cursor: 'pointer' }}
-              >
-                Tentar novamente
+    <MarketplaceSellersPanel
+      businessesSlot={
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <section className="mkp-context-summary" aria-label="Resumo de Empresas e Negócios">
+            <div className="mkp-context-summary-copy">
+              <span>Empresas &amp; Negócios</span>
+              <p>Control Center de negócios do ecossistema Tambli: gerenciamento de contas, KYC e módulos ativos.</p>
+            </div>
+            <div className="mkp-context-summary-metrics">
+              <button type="button" className="mkp-context-summary-metric" onClick={() => setStatusFilter('all')}>
+                <strong className="mkp-context-summary-value mkp-context-summary-value--default">{businessStats.total}</strong>
+                <span>empresas cadastradas</span>
+              </button>
+              <button type="button" className="mkp-context-summary-metric" onClick={() => setStatusFilter('active')}>
+                <strong className="mkp-context-summary-value mkp-context-summary-value--success">{businessStats.active}</strong>
+                <span>ativas</span>
+              </button>
+              <button type="button" className="mkp-context-summary-metric" onClick={() => setStatusFilter('pending')}>
+                <strong className="mkp-context-summary-value mkp-context-summary-value--warning">{businessStats.pending}</strong>
+                <span>em análise</span>
+              </button>
+              <button type="button" className="mkp-context-summary-metric" onClick={() => setStatusFilter('suspended')}>
+                <strong className="mkp-context-summary-value mkp-context-summary-value--danger">{businessStats.restricted}</strong>
+                <span>suspensas / bloqueadas</span>
               </button>
             </div>
-          )}
-          <div style={{ display: 'flex', gap: 8 }}>
-          {[
-            { id: 'all', label: 'Todas as Empresas' },
-            { id: 'active', label: 'Ativas' },
-            { id: 'pending', label: 'Pendentes' },
-            { id: 'suspended', label: 'Suspensas' },
-            { id: 'blocked', label: 'Bloqueadas' },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setStatusFilter(tab.id)}
-              style={{
-                padding: '6px 14px',
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 600,
-                border: '1px solid',
-                borderColor: statusFilter === tab.id ? '#0284c7' : '#e2e8f0',
-                background: statusFilter === tab.id ? '#e0f2fe' : '#fff',
-                color: statusFilter === tab.id ? '#0369a1' : '#64748b',
-                cursor: 'pointer'
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
+          </section>
+
+          <HubDataTable<BusinessWithStats>
+            title="Base de Empresas"
+            description="Clique em uma empresa para abrir a ficha completa, membros e módulos."
+            headerActions={
+              <button
+                type="button"
+                onClick={fetchBusinesses}
+                className="mkp-btn-ghost"
+                disabled={loading}
+              >
+                <RefreshCw size={14} className={loading ? 'spin' : ''} /> Atualizar
+              </button>
+            }
+            headerTopActions={
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
+                {error && (
+                  <div style={{
+                    padding: '10px 14px',
+                    borderRadius: 8,
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#b91c1c',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    fontSize: 13,
+                    fontWeight: 600
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <AlertTriangle size={16} />
+                      <span>{error}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={fetchBusinesses}
+                      className="mkp-btn-ghost"
+                    >
+                      Tentar novamente
+                    </button>
+                  </div>
+                )}
+                <div className="mkp-tabs" style={{ width: 'fit-content' }}>
+                  {[
+                    { id: 'all', label: 'Todas as Empresas' },
+                    { id: 'active', label: 'Ativas' },
+                    { id: 'pending', label: 'Pendentes' },
+                    { id: 'suspended', label: 'Suspensas' },
+                    { id: 'blocked', label: 'Bloqueadas' },
+                  ].map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setStatusFilter(tab.id)}
+                      className={`mkp-tab-btn${statusFilter === tab.id ? ' active' : ''}`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            }
+            columns={columns}
+            rows={filteredBusinesses}
+            loading={loading}
+            onRowClick={(b) => navigate(`/hub/negocios/${b.id}`)}
+            searchPlaceholder="Buscar por nome da empresa ou documento..."
+          />
         </div>
-      </div>
       }
-      columns={columns}
-      rows={filteredBusinesses}
-      loading={loading}
-      onRowClick={(b) => navigate(`/hub/negocios/${b.id}`)}
-      searchPlaceholder="Buscar por nome da empresa ou documento..."
     />
   )
 }

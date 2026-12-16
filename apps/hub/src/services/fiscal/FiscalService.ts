@@ -168,17 +168,17 @@ export class FiscalService {
   }
 
   /**
-   * Busca todos os eventos de auditoria de um pedido.
+   * Busca todos os eventos de auditoria de uma nota/pedido na tabela oficial fiscal_audit_logs.
    */
   static async getAuditEvents(orderId: string): Promise<FiscalAuditEvent[]> {
     try {
       const { data, error } = await supabase
-        .from('fiscal_audit_events')
+        .from('fiscal_audit_logs')
         .select('*')
-        .eq('order_id', orderId)
+        .eq('invoice_id', orderId)
         .order('created_at', { ascending: false })
 
-      if (!error && data) return data as FiscalAuditEvent[]
+      if (!error && data) return data as unknown as FiscalAuditEvent[]
       return []
     } catch {
       return []
@@ -186,17 +186,18 @@ export class FiscalService {
   }
 
   /**
-   * Emite NF-e no servidor através da API Central TEKNIX (Focus NFe).
+   * Emite NF-e no servidor através do Motor Fiscal Central do Tambli FLOW (/api/fiscal/sefaz/emit).
    */
   static async emitNfe(orderId: string, environment: 'homologacao' | 'producao' = 'homologacao'): Promise<any> {
-    const apiBase = 'https://api.teknixbrasil.com.br'
+    const apiBase = (import.meta as unknown as { env?: Record<string, string> })?.env?.VITE_FLOW_API_URL || 'http://localhost:3000'
 
-    const res = await fetch(`${apiBase}/api/fiscal/emit`, {
+    const res = await fetch(`${apiBase}/api/fiscal/sefaz/emit`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ orderId, environment }),
+      body: JSON.stringify({ orderId, channel: 'site', environment }),
     })
 
     const data = await res.json()
@@ -207,17 +208,18 @@ export class FiscalService {
   }
 
   /**
-   * Cancela NF-e com justificativa formal na SEFAZ via API Central.
+   * Cancela NF-e com justificativa formal na SEFAZ-SP via Motor Fiscal Central do FLOW (/api/fiscal/sefaz/events).
    */
-  static async cancelNfe(reference: string, justification: string): Promise<any> {
-    const apiBase = 'https://api.teknixbrasil.com.br'
+  static async cancelNfe(invoiceId: string, justificativa: string): Promise<any> {
+    const apiBase = (import.meta as unknown as { env?: Record<string, string> })?.env?.VITE_FLOW_API_URL || 'http://localhost:3000'
 
-    const res = await fetch(`${apiBase}/api/fiscal/cancel`, {
+    const res = await fetch(`${apiBase}/api/fiscal/sefaz/events`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ reference, justification }),
+      body: JSON.stringify({ eventType: 'cancel', invoiceId, justificativa }),
     })
 
     const data = await res.json()

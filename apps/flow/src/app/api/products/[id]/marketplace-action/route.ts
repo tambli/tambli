@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
+import { requireStaff } from '@/lib/require-staff'
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const access = await requireStaff()
+    if ('response' in access) return access.response
+
     const { id } = await context.params
     const body = await request.json()
     const { action } = body // 'pause' | 'activate' | 'block' | 'unblock' | 'lock' | 'unlock' | 'sync'

@@ -1,15 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { requireWebhookSignature } from '@/lib/webhook-signature'
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json()
+    const rawBody = await req.text()
+
+    // Shopee assina `url|body` com HMAC-SHA256 em base64 no header Authorization.
+    const rejected = requireWebhookSignature(req, rawBody, {
+      secretEnv: 'SHOPEE_WEBHOOK_SECRET',
+      header: 'authorization',
+      encoding: 'base64',
+      prefix: `${req.url}|`,
+    })
+    if (rejected) return rejected
+
+    const body = JSON.parse(rawBody)
     console.log('[Shopee Webhook] Received payload:', body)
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co'
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    if (!serviceRoleKey) {
-      console.error('[Shopee Webhook] SUPABASE_SERVICE_ROLE_KEY não configurada no ambiente.')
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('[Shopee Webhook] Configuração do Supabase ausente no ambiente.')
       return NextResponse.json({ error: 'Configuração do servidor incompleta' }, { status: 500 })
     }
     const supabase = createClient(supabaseUrl, serviceRoleKey)
@@ -33,6 +45,14 @@ export async function POST(req: NextRequest) {
         type: 'ORDER',
         metadata: { order_number: orderNumber, channel: 'Shopee' }
       })
+    }
+
+    // Automação fiscal: emite/cancela automaticamente quando o payload for completo
+    try {
+      const { handleMarketplaceWebhookFiscal } = await import('@/lib/fiscal/marketplaceWebhookFiscal')
+      await handleMarketplaceWebhookFiscal('shopee', body, { supabase })
+    } catch (fiscalErr) {
+      console.error('[Shopee Webhook] Aviso no fluxo fiscal automático:', fiscalErr)
     }
 
     return NextResponse.json({ message: 'Success' }, { status: 200 })

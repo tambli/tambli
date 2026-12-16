@@ -24,8 +24,8 @@ export default function MercadoPagoSettings({ onDeactivate }: MercadoPagoSetting
   const [showAccessToken, setShowAccessToken] = useState(false)
 
   const [settings, setSettings] = useState({
-    public_key: 'APP_USR-6ef8f3db-6d35-4701-86f7-8199378ec0c7',
-    access_token: 'APP_USR-7441647214-081912-abcdef1234567890',
+    public_key: '',
+    access_token: '',
     enable_pix: true,
     pix_discount_percent: 5,
     enable_credit_card: true,
@@ -35,20 +35,6 @@ export default function MercadoPagoSettings({ onDeactivate }: MercadoPagoSetting
 
   useEffect(() => {
     let mounted = true
-
-    // Restore saved credentials & settings from localStorage if present
-    try {
-      const savedCreds = localStorage.getItem('hub_mp_credentials')
-      if (savedCreds) {
-        const parsed = JSON.parse(savedCreds)
-        setSettings(current => ({
-          ...current,
-          ...parsed
-        }))
-      }
-    } catch (e) {
-      console.warn('[Mercado Pago] Falha ao ler credenciais locais:', e)
-    }
 
     const loadSettings = async () => {
       let data = null
@@ -135,12 +121,9 @@ export default function MercadoPagoSettings({ onDeactivate }: MercadoPagoSetting
       if (!anonRes.error) savedDb = true
     }
 
-    // Persiste todas as preferências e credenciais localmente de forma ininterrupta
+    // Mantém no navegador apenas preferências que não são segredos.
     try {
-      localStorage.setItem('hub_mp_credentials', JSON.stringify({
-        ...settings,
-        updated_at: new Date().toISOString()
-      }))
+      localStorage.removeItem('hub_mp_credentials')
       const storeSettingsStr = localStorage.getItem('store_payment_settings')
       const currentStoreSettings = storeSettingsStr ? JSON.parse(storeSettingsStr) : {}
       localStorage.setItem('store_payment_settings', JSON.stringify({

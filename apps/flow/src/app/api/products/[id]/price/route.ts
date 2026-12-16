@@ -1,8 +1,12 @@
 import { NextRequest } from 'next/server'
 import { updateListingPrice, updateSitePrice } from '@/services/catalog/priceService'
 import { withApiHandler, flowSuccess, flowError, HttpStatus, validateRequest, Rules } from '@/lib/api-handler'
+import { requireStaff } from '@/lib/require-staff'
 
 export const POST = withApiHandler(async (request: NextRequest, ctx) => {
+  const access = await requireStaff()
+  if ('response' in access) return access.response!
+
   const productId = ctx.params?.id
   if (!productId) {
     return flowError('ID do produto não informado na rota', HttpStatus.NOT_FOUND, ctx)

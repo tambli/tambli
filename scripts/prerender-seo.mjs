@@ -6,8 +6,23 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co'
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrZ3ByZnpmbmZmb29xbWZiZW94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NDM3OTEsImV4cCI6MjEwMjUxOTc5MX0.DQ-4lHwbyMW2umWSGmxfB2JUthUTKujGmZ-IACtFCIY'
+function readEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return {}
+  return Object.fromEntries(fs.readFileSync(filePath, 'utf-8')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith('#') && line.includes('='))
+    .map(line => {
+      const separator = line.indexOf('=')
+      const key = line.slice(0, separator).trim()
+      const value = line.slice(separator + 1).trim().replace(/^['"]|['"]$/g, '')
+      return [key, value]
+    }))
+}
+
+const siteEnv = readEnvFile(path.resolve(__dirname, '../apps/site/.env'))
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || siteEnv.VITE_SUPABASE_URL || ''
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || siteEnv.VITE_SUPABASE_ANON_KEY || ''
 
 const SITE_URL = 'https://tambli.com.br'
 const SITE_NAME = 'Tambli Ferramentas'
@@ -116,42 +131,39 @@ async function main() {
   }
 
   const baseHtml = fs.readFileSync(templatePath, 'utf-8')
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-
-  try {
-    await supabase.auth.signInWithPassword({
-      email: 'teste@teste.com',
-      password: '123456'
-    })
-  } catch (err) {
-    console.warn('⚠️ Falha de auth no catálogo (tentando leitura anônima):', err.message)
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error('VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY são obrigatórias para pré-renderizar catálogo e SEO.')
   }
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
   let totalGenerated = 0
 
   // 1. PRODUTOS (URLs NA RAIZ: /{slug})
-  try {
-    const { data: storeMetas, error: metaErr } = await supabase
-      .from('product_store_metadata')
+  {
+    // The public Site is deliberately restricted to this sanitized view; the
+    // build must use the same source instead of bypassing RLS on raw tables.
+    const { data: storefrontRows, error: storefrontErr } = await supabase
+      .from('storefront_products')
       .select('*')
-      .eq('published', true)
 
-    if (metaErr) throw metaErr
+    if (storefrontErr) throw storefrontErr
 
-    if (storeMetas && storeMetas.length > 0) {
-      const productIds = storeMetas.map(m => m.product_id).filter(Boolean)
-      const { data: products } = await supabase
-        .from('products')
-        .select('*')
-        .in('id', productIds)
-
-      const productMap = new Map()
-      products?.forEach(p => productMap.set(p.id, p))
-
-      for (const meta of storeMetas) {
+    if (storefrontRows && storefrontRows.length > 0) {
+      for (const row of storefrontRows) {
+        // A view pode ser canônica ({ product, store_meta }) ou achatada.
+        const isCanonical = row.product && typeof row.product === 'object'
+        const p = isCanonical ? row.product : row
+        const meta = isCanonical
+          ? (row.store_meta || {})
+          : {
+              slug: row.slug,
+              sale_price: row.site_price,
+              promotional_price: row.promo_price,
+              store_description: row.description,
+              short_description: row.description,
+            }
         if (!meta.slug) continue
-        const p = productMap.get(meta.product_id)
-        if (!p || p.status === 'inactive') continue
+        if (!p || String(p.status || '').toLowerCase() === 'inactive') continue
 
         const slug = meta.slug
         const url = `${SITE_URL}/${slug}`
@@ -179,13 +191,6 @@ async function main() {
           url,
           sku: p.sku || p.id,
           brand: { '@type': 'Brand', name: brandName },
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: '4.9',
-            reviewCount: 18,
-            bestRating: '5',
-            worstRating: '1'
-          },
           offers: {
             '@type': 'Offer',
             url,
@@ -207,44 +212,13 @@ async function main() {
         ]
       }
 
-      const faqSchema = {
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: [
-          {
-            '@type': 'Question',
-            name: `O ${p.name} possui garantia oficial?`,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: `Sim, o ${p.name} conta com garantia oficial de fábrica, suporte técnico autorizado e emissão de nota fiscal eletrônica Tambli.`
-            }
-          },
-          {
-            '@type': 'Question',
-            name: `Qual é o prazo de entrega de ${p.name}?`,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: `O despacho é imediato para todo o Brasil com código de rastreamento enviado via e-mail e WhatsApp.`
-            }
-          },
-          {
-            '@type': 'Question',
-            name: `Quais as formas de pagamento disponíveis?`,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: `Aceitamos Pix com aprovação instantânea e condições exclusivas, além de parcelamento no cartão de crédito em até 12x.`
-            }
-          }
-        ]
-      }
-
       const head = generateHeadTags({
         title,
         description: desc,
         url,
         image,
         ogType: 'product',
-        schemas: [productSchema, breadcrumbSchema, faqSchema]
+        schemas: [productSchema, breadcrumbSchema]
       })
 
       const semanticFallback = `
@@ -263,17 +237,6 @@ async function main() {
             <div style="font-size: 16px; line-height: 1.6; color: #333; margin-bottom: 30px;">
               <p>${escapeHtml(p.description || desc)}</p>
             </div>
-            <section style="margin-top: 40px; border-top: 1px solid #e5e5e5; padding-top: 30px;">
-              <h2 style="font-size: 22px; font-weight: 600; margin-bottom: 20px;">Perguntas Frequentes sobre este Produto</h2>
-              <details style="margin-bottom: 12px; padding: 12px; background: #fbfbfd; border-radius: 8px;">
-                <summary style="font-weight: 600; cursor: pointer;">O produto possui garantia oficial?</summary>
-                <p style="margin-top: 8px; color: #555;">Sim, garantia oficial de fábrica com nota fiscal eletrônica e suporte técnico Tambli.</p>
-              </details>
-              <details style="margin-bottom: 12px; padding: 12px; background: #fbfbfd; border-radius: 8px;">
-                <summary style="font-weight: 600; cursor: pointer;">Como é feito o envio?</summary>
-                <p style="margin-top: 8px; color: #555;">Despacho rápido com seguro de carga e código de rastreamento completo para todo o Brasil.</p>
-              </details>
-            </section>
           </article>
         </main>
       `
@@ -284,16 +247,15 @@ async function main() {
     }
     }
     console.log(`✅ ${totalGenerated} produtos pré-renderizados em dist/[slug]/index.html`)
-  } catch (err) {
-    console.warn('⚠️ Erro ao pré-renderizar produtos:', err.message)
   }
 
   // 2. CATEGORIAS (/categoria/[slug])
-  try {
-    const { data: categories } = await supabase
+  {
+    const { data: categories, error } = await supabase
       .from('store_categories')
       .select('id, name, slug, parent_id, status')
       .eq('status', 'active')
+    if (error) throw new Error(`Falha ao consultar categorias: ${error.message}`)
 
     const parentMap = new Map()
     categories?.forEach(c => parentMap.set(c.id, c.slug))
@@ -352,8 +314,6 @@ async function main() {
       catCount++
     }
     console.log(`✅ ${catCount} categorias pré-renderizadas em dist/categoria/...`)
-  } catch (err) {
-    console.warn('⚠️ Erro ao pré-renderizar categorias:', err.message)
   }
 
   // 3. PÁGINAS PRINCIPAIS (Home, Marcas, Lojas, Blog)

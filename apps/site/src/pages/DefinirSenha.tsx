@@ -58,16 +58,22 @@ export default function DefinirSenha() {
         })
 
         if (signUpError) {
-          // Se já existe no auth, tenta login direto ou redefinição
+          // Se já existe no auth (ex: conta Google ou cadastro anterior), tenta login ou envia link de definição de senha
           const { error: signInError } = await supabase.auth.signInWithPassword({
             email: email.trim().toLowerCase(),
             password
           })
           if (signInError) {
-            const { error: updateError } = await supabase.auth.updateUser({ password })
-            if (updateError) {
-              throw new Error('Não foi possível definir a senha. Se você já tem uma conta, utilize a recuperação de senha.')
+            const cleanEmail = email.trim().toLowerCase()
+            const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+              redirectTo: `${window.location.origin}/redefinir-senha`
+            })
+            if (resetErr) {
+              throw new Error('Esta conta já existe. Utilize "Esqueceu a senha?" ou "Continuar com o Google" no login.')
             }
+            setErrorMsg(`Esta conta já existe! Enviamos um link de confirmação para ${cleanEmail}. Abra o e-mail para definir sua nova senha.`)
+            setLoading(false)
+            return
           }
         }
       }

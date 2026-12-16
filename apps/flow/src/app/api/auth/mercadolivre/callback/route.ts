@@ -12,8 +12,13 @@ export async function GET(request: Request) {
   }
 
   const clientId = process.env.MERCADOLIVRE_CLIENT_ID || process.env.MERCADOLIVRE_APP_ID || '8874323668438382'
-  const clientSecret = process.env.MERCADOLIVRE_CLIENT_SECRET || 'JQrkHL7X2ieJdxPpevL9b9PX3iffwfFm'
+  const clientSecret = process.env.MERCADOLIVRE_CLIENT_SECRET
   const redirectUri = process.env.MERCADOLIVRE_REDIRECT_URI || `${getBaseUrl()}/api/auth/mercadolivre/callback`
+
+  if (!clientSecret) {
+    console.error('[ML Callback] MERCADOLIVRE_CLIENT_SECRET não configurado no ambiente.')
+    return NextResponse.redirect(new URL('/marketplaces?error=missing_config', request.url))
+  }
 
   try {
     // 1. Get code_verifier from cookies if PKCE is active
@@ -75,10 +80,13 @@ export async function GET(request: Request) {
     }
 
     // 3. Supabase admin client
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('[ML Callback] Configuração do Supabase ausente no servidor.')
+      return NextResponse.redirect(new URL('/marketplaces?error=missing_config', request.url))
+    }
+    const supabase = createSupabaseClient(supabaseUrl, serviceRoleKey)
 
     const expiresAt = new Date(Date.now() + (expires_in || 21600) * 1000).toISOString()
 

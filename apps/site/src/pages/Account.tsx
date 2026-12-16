@@ -316,15 +316,59 @@ export default function Account() {
   }
   if (!user) return <Navigate to={`/login?redirect=${encodeURIComponent(pathname || '/conta')}`} replace />
   if (accountError) return <div className="cb-account-wrapper" role="alert">{accountError} <Link to="/conta">Voltar à conta</Link></div>
-  if (activeModal === 'enderecos' && addressError) return <div className="cb-account-wrapper" role="alert">{addressError} <Link to="/conta">Voltar à conta</Link></div>
+
+  const userInitials = (profileName || user.email || 'T')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p: string) => p[0]?.toUpperCase() || '')
+    .join('') || 'T'
 
   return (
-    <div className="cb-account-wrapper">
-      {/* ── NAVEGAÇÃO DA CONTA ── */}
+    <div className={`cb-account-wrapper ${isOverview ? 'tkn-account-hub-layout' : ''}`}>
+      {/* ── NAVEGAÇÃO LATERAL (EXIBIDA APENAS EM SUB-PÁGINAS INTERNAS) ── */}
+      {!isOverview && (
       <aside className="cb-account-sidebar">
-        <div className="cb-account-greeting">
-          <Editable as="p" widgetId="account-1" className="cb-account-greeting-prefix">Boas-vindas,</Editable>
-          <Editable content={{}} as="h2" widgetId="account-2" className="cb-account-greeting-name">{profileName}</Editable>
+        <div className="cb-account-greeting" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ position: 'relative', flexShrink: 0 }}>
+            <div
+              className="cb-profile-avatar"
+              aria-hidden="true"
+              style={{ width: 56, height: 56, fontSize: 18 }}
+            >
+              {user?.user_metadata?.avatar_url ? (
+                <img src={user.user_metadata.avatar_url} alt={profileName} />
+              ) : (
+                userInitials
+              )}
+            </div>
+            {(user?.email_confirmed_at || user?.user_metadata?.email_verified) && (
+              <span
+                title="Conta verificada"
+                style={{
+                  position: 'absolute',
+                  bottom: -2,
+                  right: -2,
+                  width: 22,
+                  height: 22,
+                  borderRadius: '999px',
+                  background: '#ffffff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <svg width="19" height="19" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Conta verificada">
+                  <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z" />
+                  <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                </svg>
+              </span>
+            )}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <Editable as="p" widgetId="account-1" className="cb-account-greeting-prefix">Boas-vindas,</Editable>
+            <Editable content={{}} as="h2" widgetId="account-2" className="cb-account-greeting-name">{profileName}</Editable>
+          </div>
         </div>
 
         <nav className="cb-account-nav-list" aria-label="Minha conta">
@@ -429,107 +473,149 @@ export default function Account() {
           </button>
         </div>
       </aside>
+      )}
 
-      {/* ── ÁREA PRINCIPAL DIREITA ── */}
-      {isOverview && <Editable content={{}} as="section" widgetId="account-3" className="cb-account-main" aria-labelledby="account-title">
-        <Editable as="h1" widgetId="account-4" id="account-title" className="cb-account-main-title">Minha conta</Editable>
-        <Editable as="p" widgetId="account-5" className="cb-account-main-subtitle">Pedidos, dados e preferências.</Editable>
-
-        {/* ── GRID DE CARDS PRINCIPAIS ── */}
-        <div className="cb-account-cards-grid">
-          {/* Card 1: Meus Pedidos */}
-          <Link to="/pedidos" className="cb-account-card">
-            <div className="cb-account-card-icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                <line x1="12" y1="22.08" x2="12" y2="12" />
-              </svg>
+      {/* ── HUB PRINCIPAL DA CONTA (DIAGRAMAÇÃO EDITORIAL ASSIMÉTRICA — UNSLOP TAMBLI) ── */}
+      {isOverview && <Editable content={{}} as="section" widgetId="account-3" className="tkn-account-hub" aria-labelledby="account-title">
+        <div className="tkn-account-editorial-grid">
+          {/* LINHA 1 — ESQUERDA (5 COLS): CARTÃO PASSAPORTE TAMBLI (ONE BRIGHT ELEMENT) */}
+          <header className="tkn-passport-card">
+            <div className="tkn-passport-top">
+              <div className="tkn-passport-avatar" style={{ position: 'relative' }} aria-hidden="true">
+                {userInitials}
+                {(user?.email_confirmed_at || user?.user_metadata?.email_verified) && (
+                  <span
+                    title="Conta verificada"
+                    style={{
+                      position: 'absolute',
+                      bottom: -3,
+                      right: -3,
+                      width: 22,
+                      height: 22,
+                      borderRadius: '999px',
+                      background: '#1D5EFF',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <svg width="19" height="19" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Conta verificada">
+                      <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z" />
+                      <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter" />
+                    </svg>
+                  </span>
+                )}
+              </div>
+              <span className="tkn-passport-status">
+                <span className="tkn-passport-dot" aria-hidden="true" />
+                Conta verificada
+              </span>
             </div>
-            <div className="cb-account-card-content">
-              <Editable as="h3" widgetId="account-6" className="cb-account-card-title">Meus pedidos</Editable>
-              <Editable as="p" widgetId="account-7" className="cb-account-card-desc">Detalhes, status e histórico.</Editable>
+            <div className="tkn-passport-body">
+              <Editable as="h1" widgetId="account-4" id="account-title" className="tkn-passport-name">{profileName}</Editable>
+              <Editable as="p" widgetId="account-5" className="tkn-passport-email">{user.email || 'Conta Tambli'}</Editable>
+            </div>
+            <div className="tkn-passport-footer">
+              <span className="tkn-passport-brand">Tambli ID</span>
+              <button type="button" className="tkn-passport-logout" onClick={handleLogout}>
+                Sair
+              </button>
+            </div>
+          </header>
+
+          {/* LINHA 1 — DIREITA (7 COLS): CARD FEATURED MEUS PEDIDOS */}
+          <Link to="/pedidos" className="tkn-bento-card tkn-bento-featured">
+            <div className="tkn-bento-head">
+              <div className="tkn-bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                  <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
+              </div>
+              <span className="tkn-bento-index">01</span>
+            </div>
+            <div className="tkn-bento-featured-copy">
+              <Editable as="h3" widgetId="account-6" className="tkn-bento-title tkn-bento-title--lg">Meus pedidos</Editable>
+              <Editable as="p" widgetId="account-7" className="tkn-bento-desc">Acompanhe entregas em tempo real, notas fiscais e todo o histórico de compras.</Editable>
+            </div>
+            <div className="tkn-bento-cta">
+              <span>Acompanhar entregas</span>
+              <span className="tkn-bento-arrow" aria-hidden="true">→</span>
             </div>
           </Link>
 
-          {/* Card 2: Dados Cadastrais */}
-          <Link to="/conta/dados-cadastrais" className="cb-account-card">
-            <div className="cb-account-card-icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+          {/* LINHA 2 (4 + 4 + 4 COLS) */}
+          <Link to="/conta/dados-cadastrais" className="tkn-bento-card tkn-bento-col-4">
+            <div className="tkn-bento-head">
+              <div className="tkn-bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </div>
+              <span className="tkn-bento-index">02</span>
             </div>
-            <div className="cb-account-card-content">
-              <Editable as="h3" widgetId="account-8" className="cb-account-card-title">Dados cadastrais</Editable>
-              <Editable as="p" widgetId="account-9" className="cb-account-card-desc">Atualize suas informações pessoais.</Editable>
-            </div>
+            <Editable as="h3" widgetId="account-8" className="tkn-bento-title">Dados cadastrais</Editable>
+            <Editable as="p" widgetId="account-9" className="tkn-bento-desc">Nome, documento, telefone e informações da conta.</Editable>
           </Link>
 
-          {/* Card 3: Endereços */}
-          <Link to="/conta/enderecos" className="cb-account-card">
-            <div className="cb-account-card-icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
+          <Link to="/conta/enderecos" className="tkn-bento-card tkn-bento-col-4">
+            <div className="tkn-bento-head">
+              <div className="tkn-bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </div>
+              <span className="tkn-bento-index">03</span>
             </div>
-            <div className="cb-account-card-content">
-              <Editable as="h3" widgetId="account-10" className="cb-account-card-title">Endereços</Editable>
-              <Editable as="p" widgetId="account-11" className="cb-account-card-desc">Cadastre ou altere seu endereço.</Editable>
-            </div>
+            <Editable as="h3" widgetId="account-10" className="tkn-bento-title">Endereços</Editable>
+            <Editable as="p" widgetId="account-11" className="tkn-bento-desc">Cadastre ou altere seus endereços de entrega.</Editable>
           </Link>
 
-          {/* Card 4: Segurança */}
-          <Link to="/conta/seguranca" className="cb-account-card">
-            <div className="cb-account-card-icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
+          <Link to="/conta/seguranca" className="tkn-bento-card tkn-bento-col-4">
+            <div className="tkn-bento-head">
+              <div className="tkn-bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <span className="tkn-bento-index">04</span>
             </div>
-            <div className="cb-account-card-content">
-              <Editable as="h3" widgetId="account-12" className="cb-account-card-title">Segurança</Editable>
-              <Editable as="p" widgetId="account-13" className="cb-account-card-desc">Senha, dispositivos e biometria.</Editable>
-            </div>
+            <Editable as="h3" widgetId="account-12" className="tkn-bento-title">Segurança</Editable>
+            <Editable as="p" widgetId="account-13" className="tkn-bento-desc">Senha, sessões ativas e proteção de acesso.</Editable>
           </Link>
 
-          {/* Card 5: Produtos Digitais e Downloads */}
-          <Link to="/conta/downloads" className="cb-account-card" style={{ gridColumn: 'span 2' }}>
-            <div className="cb-account-card-icon-box" style={{ color: '#059669' }}>
-              <Download size={26} />
+          {/* LINHA 3 (7 + 5 COLS) */}
+          <Link to="/conta/downloads" className="tkn-bento-card tkn-bento-col-7">
+            <div className="tkn-bento-head">
+              <div className="tkn-bento-icon is-green">
+                <Download size={18} strokeWidth={1.75} />
+              </div>
+              <div className="tkn-bento-head-right">
+                <span className="tkn-bento-pill">Acesso imediato</span>
+                <span className="tkn-bento-index">05</span>
+              </div>
             </div>
-            <div className="cb-account-card-content">
-              <h3 className="cb-account-card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                Produtos digitais e downloads
-                <span style={{ fontSize: '0.72rem', background: '#ecfdf5', color: '#059669', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
-                  Acesso Imediato
-                </span>
-              </h3>
-              <p className="cb-account-card-desc">
-                Acesse e baixe novamente seus softwares, arquivos, apostilas e licenças adquiridas.
-              </p>
+            <h3 className="tkn-bento-title">Downloads e digitais</h3>
+            <p className="tkn-bento-desc">Arquivos, softwares, apostilas e licenças adquiridas disponíveis a qualquer momento.</p>
+          </Link>
+
+          <Link to="/itens-salvos" className="tkn-bento-card tkn-bento-col-5">
+            <div className="tkn-bento-head">
+              <div className="tkn-bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+              </div>
+              <span className="tkn-bento-index">06</span>
             </div>
+            <h3 className="tkn-bento-title">Itens salvos</h3>
+            <p className="tkn-bento-desc">Seus produtos favoritos reunidos em um só lugar.</p>
           </Link>
         </div>
-
-        {/* ── LINHA DIVISÓRIA ── */}
-        <div className="cb-account-divider" />
-
-        {/* ── SEÇÃO ATENDIMENTO ── */}
-        <Editable as="section" widgetId="account-14" className="cb-account-support-section">
-          <div>
-            <Editable as="h2" widgetId="account-15">Precisa de ajuda?</Editable>
-            <Editable as="p" widgetId="account-16" className="cb-account-support-desc">Conte com a gente para tirar suas dúvidas.</Editable>
-          </div>
-          <button
-            type="button"
-            className="cb-account-support-btn"
-            onClick={() => setActiveModal('help')}
-          >
-            Falar com atendimento
-          </button>
-        </Editable>
       </Editable>}
 
       {!isOverview && <Editable content={{}} as="section" widgetId="account-17" className="cb-account-detail">
@@ -1027,16 +1113,9 @@ export default function Account() {
                 <h3 style={{ fontSize: '1rem', color: '#1e293b', fontWeight: 700, margin: '0 0 6px 0' }}>
                   Nenhum produto digital encontrado
                 </h3>
-                <p style={{ fontSize: '0.82rem', color: '#94a3b8', maxWidth: 340, margin: '0 auto 18px', lineHeight: 1.45 }}>
+                <p style={{ fontSize: '0.82rem', color: '#94a3b8', maxWidth: 340, margin: '0 auto', lineHeight: 1.45 }}>
                   Compre na loja e seus downloads aparecerão aqui.
                 </p>
-                <Link
-                  to="/produtos"
-                  className="cb-btn-save"
-                  style={{ textDecoration: 'none', display: 'inline-block', padding: '9px 22px', fontSize: '0.85rem' }}
-                >
-                  Explorar loja
-                </Link>
               </div>
             )}
 

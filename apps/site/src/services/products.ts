@@ -17,9 +17,10 @@ import {
 import { supabase } from '../lib/supabase'
 
 type StorefrontRow = {
-  product: Record<string, unknown>
-  store_meta: Record<string, unknown> | null
-  created_at: string | null
+  product?: Record<string, unknown> | null
+  store_meta?: Record<string, unknown> | null
+  created_at?: string | null
+  [key: string]: unknown
 }
 
 // Compatibilidade temporária para telas legadas. Não cria sessão de catálogo
@@ -27,8 +28,29 @@ type StorefrontRow = {
 export const storeClient = supabase
 export async function ensureCatalogAuth() {}
 
+/**
+ * A view `storefront_products` pode existir em dois formatos:
+ *  - canônico (migrations 025/030): `{ product, store_meta, created_at }`
+ *  - achatado (view aplicada em ambientes legados): colunas diretas do produto
+ * Normalizamos os dois para o mesmo objeto antes de mapear.
+ */
 function storefrontProduct(row: StorefrontRow) {
-  return { ...row.product, store_meta: row.store_meta || undefined }
+  if (row.product && typeof row.product === 'object') {
+    return { ...(row.product as Record<string, unknown>), store_meta: row.store_meta || undefined }
+  }
+
+  const { product: _product, store_meta, ...flat } = row as Record<string, any>
+  const meta = store_meta && typeof store_meta === 'object'
+    ? store_meta
+    : {
+        slug: flat.slug,
+        published: flat.is_site_published !== false && String(flat.status || '').toLowerCase() !== 'inactive',
+        specifications: flat.attributes,
+        sale_price: flat.site_price,
+        promotional_price: flat.promo_price,
+      }
+
+  return { ...flat, store_meta: meta }
 }
 
 // Catálogo gerenciado exclusivamente pelo HUB/Supabase — sem produtos hardcoded
@@ -92,7 +114,9 @@ function mapProduct(p: any): Product {
     promo_price: promoPrice && Number(promoPrice) > 0 ? Number(promoPrice) : null,
     // O custo de compra é interno e nunca chega ao catálogo público.
     cost_purchase: 0,
-    stock: p.stock_quantity ?? Math.max(0, (Number(p.stock) || 0) - (Number(p.reserved_stock) || 0)),
+    stock: typeof p.stock === 'number'
+      ? Math.max(0, Number(p.stock) - (Number(p.reserved_stock) || 0))
+      : Math.max(0, Number(p.stock_quantity) || 0),
     sku: p.sku || '',
     ean: p.ean || p.barcode || '',
     barcode: p.ean || p.barcode || '',
@@ -280,67 +304,77 @@ export async function getProducts(options?: {
 }) {
   let dbData: any[] = []
   let unifiedItems: any[] = []
+  const isDev = Boolean((import.meta as any).env?.DEV)
 
-  // 1. Consulta prioritária no Catálogo Unificado (/api/unified-products) — evita 401 de RLS no REST público
+  // 1. Fonte oficial de produção: catálogo publicado no Supabase.
+  //    O JSON dev-only (`/api/unified-products`) NÃO pode ser fonte primária
+  //    em produção — ele não existe no build da Vercel.
   try {
-    unifiedItems = await unifiedCatalogService.getProducts()
+    let query = supabase
+      .from('storefront_products')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (options?.limit) {
+      query = query.range(options.offset || 0, (options.offset || 0) + options.limit - 1)
+    }
+
+    const { data, error } = await query
+
+    if (!error && data && data.length > 0) {
+      dbData = data.map(storefrontProduct)
+    } else if (error) {
+      console.warn('[getProducts] Catálogo Supabase indisponível:', error.message)
+    }
   } catch (err) {
-    console.warn('[getProducts] Erro ao carregar catálogo unificado:', err)
+    console.warn('Erro na consulta do catálogo:', err)
   }
 
-  // 2. Fallback para view pública storefront_products apenas se o catálogo unificado retornar vazio
-  if (unifiedItems.length === 0) {
+  // 2. Fallback exclusivo de desenvolvimento local quando o Supabase está vazio.
+  if (dbData.length === 0 && isDev) {
     try {
-      let query = supabase
-        .from('storefront_products')
-        .select('product, store_meta, created_at')
-        .order('created_at', { ascending: false })
-
-      if (options?.limit) {
-        query = query.range(options.offset || 0, (options.offset || 0) + options.limit - 1)
-      }
-
-      const { data, error } = await query
-
-      if (!error && data && data.length > 0) {
-        dbData = data.map(storefrontProduct)
-      }
+      unifiedItems = await unifiedCatalogService.getProducts()
     } catch (err) {
-      console.warn('Erro na consulta do catálogo:', err)
+      console.warn('[getProducts] Erro ao carregar catálogo unificado (dev):', err)
     }
   }
 
   let mapped = dbData.map(mapProduct)
 
-  // Integração com a Única Fonte da Verdade do Marketplace Tambli
-  const mpItems = marketplaceCoreService.getResolvedItems({
-    onlyActive: options?.onlyPublished !== false,
-    storeSlug: options?.storeSlug,
-    search: options?.search,
-  })
-  const mappedMp = mpItems.map(mapMarketplaceResolvedItem)
+  // 3. Ofertas simuladas do Marketplace (localStorage) só existem em dev.
+  //    Em produção o Marketplace deve ler as ofertas reais do Supabase.
+  if (isDev) {
+    const mpItems = marketplaceCoreService.getResolvedItems({
+      onlyActive: options?.onlyPublished !== false,
+      storeSlug: options?.storeSlug,
+      search: options?.search,
+    })
+    const mappedMp = mpItems.map(mapMarketplaceResolvedItem)
 
-  // Mescla catálogo garantindo prioridade das ofertas ativas do Marketplace
-  const existingKeys = new Set(mapped.map((p) => String(p.sku || p.id).toLowerCase()))
-  for (const mpProd of mappedMp) {
-    const key = String(mpProd.sku || mpProd.id).toLowerCase()
-    if (!existingKeys.has(key)) {
-      mapped.push(mpProd)
-      existingKeys.add(key)
-      if (mpProd.id) existingKeys.add(String(mpProd.id).toLowerCase())
-      if (mpProd.sku) existingKeys.add(String(mpProd.sku).toLowerCase())
+    const existingKeys = new Set(mapped.map((p) => String(p.sku || p.id).toLowerCase()))
+    for (const mpProd of mappedMp) {
+      const key = String(mpProd.sku || mpProd.id).toLowerCase()
+      if (!existingKeys.has(key)) {
+        mapped.push(mpProd)
+        existingKeys.add(key)
+        if (mpProd.id) existingKeys.add(String(mpProd.id).toLowerCase())
+        if (mpProd.sku) existingKeys.add(String(mpProd.sku).toLowerCase())
+      }
     }
   }
 
-  // Mescla produtos do Catálogo Unificado
-  const mappedUnified = unifiedItems.map(mapUnifiedProduct)
-  for (const uProd of mappedUnified) {
-    const key = String(uProd.sku || uProd.id).toLowerCase()
-    if (!existingKeys.has(key)) {
-      mapped.push(uProd)
-      existingKeys.add(key)
-      if (uProd.id) existingKeys.add(String(uProd.id).toLowerCase())
-      if (uProd.sku) existingKeys.add(String(uProd.sku).toLowerCase())
+  // 4. Mescla produtos do Catálogo Unificado (apenas fallback de dev).
+  if (unifiedItems.length > 0) {
+    const existingKeys = new Set(mapped.map((p) => String(p.sku || p.id).toLowerCase()))
+    const mappedUnified = unifiedItems.map(mapUnifiedProduct)
+    for (const uProd of mappedUnified) {
+      const key = String(uProd.sku || uProd.id).toLowerCase()
+      if (!existingKeys.has(key)) {
+        mapped.push(uProd)
+        existingKeys.add(key)
+        if (uProd.id) existingKeys.add(String(uProd.id).toLowerCase())
+        if (uProd.sku) existingKeys.add(String(uProd.sku).toLowerCase())
+      }
     }
   }
 
@@ -447,34 +481,13 @@ export async function getProductById(id: string) {
 
   const cleanId = id.trim()
   const cleanSlug = slugify(cleanId)
-
-  // 0. Consulta em tempo real no Catálogo Unificado (Hub 5174 e Marketplace 5177)
-  try {
-    const unifiedProd = await unifiedCatalogService.getProductBySkuOrId(cleanId)
-    if (unifiedProd) {
-      return mapUnifiedProduct(unifiedProd)
-    }
-  } catch (err) {
-    console.warn('[getProductById] Erro no catálogo unificado:', err)
-  }
-
-  // 1. Consulta em tempo real na Única Fonte da Verdade do Marketplace
-  const directMp = marketplaceCoreService.getResolvedItemBySkuOrId(cleanId)
-  if (directMp) {
-    return mapMarketplaceResolvedItem(directMp)
-  }
-
-  const allMp = marketplaceCoreService.getResolvedItems({ onlyActive: false })
-  const foundMp = allMp.find((i) => slugify(i.product.title) === cleanSlug || i.product.sku.toLowerCase() === cleanId.toLowerCase())
-  if (foundMp) {
-    return mapMarketplaceResolvedItem(foundMp)
-  }
+  const isDev = Boolean((import.meta as any).env?.DEV)
 
   try {
     // A view pública remove custos e demais campos operacionais antes da resposta.
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId)
     const { data: rows, error: rowsErr } = await supabase.from('storefront_products')
-      .select('product, store_meta, created_at')
+      .select('*')
       .limit(200)
 
     let allProds: any[] = []
@@ -508,6 +521,24 @@ export async function getProductById(id: string) {
   } catch (err) {
     console.warn('[getProductById] Erro ao buscar produto:', err)
   }
+
+  // Fallbacks exclusivos de desenvolvimento local (dados simulados).
+  if (isDev) {
+    try {
+      const unifiedProd = await unifiedCatalogService.getProductBySkuOrId(cleanId)
+      if (unifiedProd) return mapUnifiedProduct(unifiedProd)
+    } catch (err) {
+      console.warn('[getProductById] Erro no catálogo unificado (dev):', err)
+    }
+
+    const directMp = marketplaceCoreService.getResolvedItemBySkuOrId(cleanId)
+    if (directMp) return mapMarketplaceResolvedItem(directMp)
+
+    const allMp = marketplaceCoreService.getResolvedItems({ onlyActive: false })
+    const foundMp = allMp.find((i) => slugify(i.product.title) === cleanSlug || i.product.sku.toLowerCase() === cleanId.toLowerCase())
+    if (foundMp) return mapMarketplaceResolvedItem(foundMp)
+  }
+
   return null
 }
 

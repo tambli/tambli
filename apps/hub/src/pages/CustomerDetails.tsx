@@ -33,8 +33,11 @@ export default function CustomerDetails() {
   const navigate = useNavigate()
   const [customer, setCustomer] = useState<CustomerDossier | null>(null)
   const [loading, setLoading] = useState(true)
+  const [ordersPage, setOrdersPage] = useState(1)
+  const [ordersPageSize, setOrdersPageSize] = useState(10)
 
   useEffect(() => {
+    setOrdersPage(1)
     fetchCustomer()
   }, [id])
 
@@ -304,40 +307,96 @@ export default function CustomerDetails() {
             <div className="cd-empty-orders">
               <p>Nenhum pedido vinculado a este cliente até o momento.</p>
             </div>
-          ) : (
-            <div className="cd-table-wrap">
-              <table className="cd-table">
-                <thead>
-                  <tr>
-                    <th>Pedido</th>
-                    <th>Data</th>
-                    <th>Itens</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                    <th style={{ width: 36 }}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {customer.orders.map(order => (
-                    <tr key={order.id} onClick={() => navigate(`/hub/pedidos/${order.id}`)}>
-                      <td>
-                        <strong className="cd-order-num">{order.order_number}</strong>
-                      </td>
-                      <td className="cd-order-date">{formatDate(order.created_at)}</td>
-                      <td>{order.items?.length || 0} item(ns)</td>
-                      <td>
-                        <strong className="cd-order-total">{formatPrice(order.total)}</strong>
-                      </td>
-                      <td>{getStatusBadge(order.status)}</td>
-                      <td style={{ textAlign: 'right', color: '#94a3b8' }}>
-                        <ArrowUpRight size={15} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          ) : (() => {
+            const totalOrders = customer.orders.length
+            const totalPages = Math.max(1, Math.ceil(totalOrders / ordersPageSize))
+            const safePage = Math.min(ordersPage, totalPages)
+            const startIdx = (safePage - 1) * ordersPageSize
+            const paginatedOrders = customer.orders.slice(startIdx, startIdx + ordersPageSize)
+
+            return (
+              <>
+                <div className="cd-table-wrap">
+                  <table className="cd-table">
+                    <thead>
+                      <tr>
+                        <th>Pedido</th>
+                        <th>Data</th>
+                        <th>Itens</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th style={{ width: 36 }}></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedOrders.map(order => (
+                        <tr key={order.id} onClick={() => navigate(`/hub/pedidos/${order.id}`)}>
+                          <td>
+                            <strong className="cd-order-num">{order.order_number}</strong>
+                          </td>
+                          <td className="cd-order-date">{formatDate(order.created_at)}</td>
+                          <td>{order.items?.length || 0} item(ns)</td>
+                          <td>
+                            <strong className="cd-order-total">{formatPrice(order.total)}</strong>
+                          </td>
+                          <td>{getStatusBadge(order.status)}</td>
+                          <td style={{ textAlign: 'right', color: '#94a3b8' }}>
+                            <ArrowUpRight size={15} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="hub-table-footer" style={{ padding: '12px 16px', borderTop: '1px solid #f0f0f0' }}>
+                  <div className="hub-footer-left">
+                    <span className="hub-footer-counter">
+                      Mostrando <strong className="hub-footer-strong">{startIdx + 1}</strong>–<strong className="hub-footer-strong">{Math.min(startIdx + ordersPageSize, totalOrders)}</strong> de <strong className="hub-footer-strong">{totalOrders}</strong> pedidos
+                    </span>
+                    <div className="hub-footer-limiter">
+                      <span className="hub-limiter-label">Exibir</span>
+                      <select
+                        className="hub-page-size-select"
+                        aria-label="Pedidos por página"
+                        value={ordersPageSize}
+                        onChange={(e) => {
+                          setOrdersPageSize(Number(e.target.value))
+                          setOrdersPage(1)
+                        }}
+                      >
+                        <option value={5}>5 por pág.</option>
+                        <option value={10}>10 por pág.</option>
+                        <option value={25}>25 por pág.</option>
+                        <option value={50}>50 por pág.</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="hub-pagination">
+                    <button
+                      type="button"
+                      className="hub-page-btn hub-page-btn-text"
+                      disabled={safePage <= 1}
+                      onClick={() => setOrdersPage(p => Math.max(1, p - 1))}
+                    >
+                      Anterior
+                    </button>
+                    <span style={{ fontSize: 12, color: '#64748b', padding: '0 8px', fontWeight: 600 }}>
+                      Página {safePage} de {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      className="hub-page-btn hub-page-btn-text"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setOrdersPage(p => Math.min(totalPages, p + 1))}
+                    >
+                      Próxima
+                    </button>
+                  </div>
+                </div>
+              </>
+            )
+          })()}
         </div>
       </div>
     </div>

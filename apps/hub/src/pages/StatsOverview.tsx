@@ -331,7 +331,7 @@ export default function StatsOverview() {
                 </div>
                 <div>
                    <div className="stat-card-value">—</div>
-                   <div className="stat-card-hint" style={{ marginTop: 4 }}>Fonte de visitas não configurada</div>
+                   <div className="stat-card-hint">Fonte de visitas não configurada</div>
                 </div>
               </div>
 
@@ -342,7 +342,7 @@ export default function StatsOverview() {
                 </div>
                 <div>
                    <div className="stat-card-value">{metrics.orders}</div>
-                   <div className="stat-card-hint" style={{ marginTop: 4 }}>Pedidos aprovados no período</div>
+                   <div className="stat-card-hint">Pedidos aprovados no período</div>
                 </div>
               </div>
 
@@ -353,7 +353,7 @@ export default function StatsOverview() {
                 </div>
                 <div>
                    <div className="stat-card-value">{money(metrics.revenue)}</div>
-                   <div className="stat-card-hint" style={{ marginTop: 4 }}>Receita consolidada de todos os canais</div>
+                   <div className="stat-card-hint">Receita consolidada de todos os canais</div>
                 </div>
               </div>
 
@@ -410,7 +410,7 @@ export default function StatsOverview() {
                   </div>
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--apple-text-secondary, #86868b)', borderTop: '1px solid #f3f4f6', paddingTop: 10 }}>
-                  O sistema de visitas ainda não está conectado; os eventos abaixo representam o fluxo real de pedidos.
+                  O sistema de visitas ainda não está conectado; os eventos acima representam o fluxo real de pedidos.
                 </div>
               </div>
 

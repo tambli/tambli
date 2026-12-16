@@ -20,8 +20,8 @@
   --tkn-radius-md: 18px;
   --tkn-radius-lg: 24px;
   --tkn-radius-xl: 36px;
-  --tkn-font: 'Roboto', Arial, sans-serif;
-  --tkn-font-heading: 'Roboto', Arial, sans-serif;
+  --tkn-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --tkn-font-heading: 'Poppins', Arial, sans-serif;
   --cb-font: 'Roboto', Arial, sans-serif;
   --tkn-max-width: 1200px;
   --tkn-section-pad: 160px;
@@ -66,17 +66,23 @@ body, #root, .app, .site-layout-wrapper {
   letter-spacing: 0;
 }
 
-/* Títulos sóbrios, sem terminais arredondados e com peso leve. */
+/* Títulos sóbrios e limpos — padrão oficial Poppins 500 preto #000000 (igual ao e-mail Tambli) */
 #root :is(h1, h2, h3, h4, h5, h6, .cb-shelf-title, .flash-sale-title) {
   font-family: var(--tkn-font-heading);
-  font-weight: var(--tkn-weight-medium);
-  letter-spacing: -0.015em;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: #000000;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--tkn-font-heading);
-  letter-spacing: -0.01em;
-  color: var(--tkn-text-title, #111111);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: #000000;
+}
+
+p, .pdp-gallery-description-text {
+  font-weight: 400;
 }
 
 h1 {
@@ -226,6 +232,11 @@ img {
 ::selection {
   background: rgba(0, 255, 136, 0.2);
   color: var(--tkn-dark);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--tkn-gray-lighter) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -639,4 +650,17 @@ img {
     max-width: 100%;
     overflow-x: hidden;
   }
+}
+
+
+/* Estrelas e nota dos cards de produto em verde-limão Tambli */
+.ml-card-rating-score,
+.ml-card-stars {
+  color: #84cc16 !important;
+}
+
+
+/* Tag "Frete grátis" dos cards de produto em azul oficial Tambli */
+.ml-shipping-tag {
+  color: #2454e8 !important;
 }

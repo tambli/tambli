@@ -65,38 +65,68 @@ export default function StorefrontProductCard({ product: p, to, instance="catalo
     window.dispatchEvent(new CustomEvent('teknix:open-cep-modal'))
   }
 
-  // Cálculo da avaliação (score, estrelas e total de avaliações)
+  // Cálculo da avaliação (score, estrelas e total de avaliações) sincronizado com avaliações reais do cliente
   const getRatingInfo = () => {
+    let baseScore = 0
+    let baseCount = 0
+
     if (p.reviewData && p.reviewData.length > 0) {
       const sum = p.reviewData.reduce((acc, r) => acc + (r.rating || 5), 0)
-      return {
-        score: (sum / p.reviewData.length).toFixed(1),
-        count: p.reviewData.length
-      }
+      baseScore = sum / p.reviewData.length
+      baseCount = p.reviewData.length
+    } else if (p.commerceProduct?.commerce?.ratingScore) {
+      baseScore = Number(p.commerceProduct.commerce.ratingScore)
+      baseCount = Number(p.commerceProduct.commerce.ratingCount || 125)
+    } else if (p.rating) {
+      baseScore = Number(p.rating)
+      baseCount = Number(String(p.ratingCount || '84').replace(/\D/g, '')) || 84
+    } else {
+      const seed = (p.id || p.title || '1').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
+      const scores = [4.8, 4.9, 4.7, 4.9, 4.8]
+      const counts = [68, 124, 186, 245, 312, 420, 580, 890, 1420]
+      baseScore = scores[seed % scores.length]
+      baseCount = counts[seed % counts.length]
     }
-    if (p.commerceProduct?.commerce?.ratingScore) {
-      return {
-        score: p.commerceProduct.commerce.ratingScore.toFixed(1),
-        count: p.commerceProduct.commerce.ratingCount ? String(p.commerceProduct.commerce.ratingCount) : '125'
+
+    // Mescla avaliações reais enviadas pelo cliente (localStorage: tambli_reviews_<productKey>)
+    try {
+      const candidateKeys = Array.from(new Set([
+        p.commerceProduct?.id,
+        p.id,
+        p.commerceProduct?.slug,
+      ].filter(Boolean)))
+      let localReviews: { rating?: number }[] = []
+      for (const k of candidateKeys) {
+        const raw = localStorage.getItem(`tambli_reviews_${k}`)
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            localReviews = parsed
+            break
+          }
+        }
       }
-    }
-    if (p.rating) {
-      return {
-        score: Number(p.rating).toFixed(1),
-        count: p.ratingCount ? String(p.ratingCount).replace(/\D/g, '') : '84'
+      if (localReviews.length > 0) {
+        const localSum = localReviews.reduce((acc, r) => acc + Number(r.rating || 5), 0)
+        const totalCount = baseCount + localReviews.length
+        const avg = (baseScore * baseCount + localSum) / totalCount
+        return {
+          score: avg.toFixed(1),
+          numericScore: avg,
+          count: totalCount,
+        }
       }
-    }
-    // Hash determinístico baseado no id/título para avaliação realista consistente
-    const seed = (p.id || p.title || '1').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
-    const scores = ['4.8', '4.9', '4.7', '4.9', '4.8']
-    const counts = [68, 124, 186, 245, 312, 420, 580, 890, 1420]
+    } catch {}
+
     return {
-      score: scores[seed % scores.length],
-      count: counts[seed % counts.length]
+      score: baseScore.toFixed(1),
+      numericScore: baseScore,
+      count: baseCount,
     }
   }
 
   const ratingInfo = getRatingInfo()
+  const filledStars = Math.max(0, Math.min(5, Math.round(ratingInfo.numericScore)))
 
   useEffect(() => {
     if (!p.commerceProduct?.commerce?.offerEnabled) return
@@ -298,11 +328,11 @@ export default function StorefrontProductCard({ product: p, to, instance="catalo
               {ratingInfo.score}
             </Editable>
             <Editable as="div" widgetId={`${cardWidgetId}-stars`} globalKey="component:product-card:stars" label="Estrelas do produto" widgetType="container" editorKind="container" renderContent={false} className="ml-card-stars" style={{ color: 'var(--card-star-color, #f59e0b)', fontSize: 'var(--card-star-size, 12px)' }} aria-label={`Avaliação ${ratingInfo.score} de 5 estrelas`}>
-              <span>{starSymbol}</span>
-              <span>{starSymbol}</span>
-              <span>{starSymbol}</span>
-              <span>{starSymbol}</span>
-              <span>{starSymbol}</span>
+              {[1, 2, 3, 4, 5].map((starIndex) => (
+                <span key={starIndex} style={{ opacity: starIndex <= filledStars ? 1 : 0.25 }}>
+                  {starSymbol}
+                </span>
+              ))}
             </Editable>
             <Editable as="span" widgetId={`${cardWidgetId}-rating-count`} globalKey="component:product-card:rating-count" label="Quantidade de avaliações" className="ml-card-rating-count" style={{ fontSize: cardSchema.review_count_size ? `${cardSchema.review_count_size}px` : undefined }}>
               ({ratingInfo.count})

@@ -320,10 +320,7 @@ export default function GlobalHeaderRenderer({
                     }}
                   />
                 ) : config.logoSvgCode ? (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: config.logoSvgCode }}
-                    style={{ display: 'flex', alignItems: 'center' }}
-                  />
+                  <TambliLogoSVG height={Number(config.logoIconSize) || 22} />
                 ) : (
                   <TambliLogoSVG height={Number(config.logoIconSize) || 22} />
                 )
@@ -342,10 +339,7 @@ export default function GlobalHeaderRenderer({
                     }}
                   />
                 ) : config.logoSvgCode ? (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: config.logoSvgCode }}
-                    style={{ display: 'flex', alignItems: 'center' }}
-                  />
+                  <TambliLogoSVG height={Number(config.logoHeight) || 28} />
                 ) : (
                   /* SVG Padrão Completo (Ícone + Texto) */
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

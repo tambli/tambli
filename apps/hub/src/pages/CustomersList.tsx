@@ -116,35 +116,86 @@ export default function CustomersList() {
   async function fetchCustomers() {
     setLoading(true)
     try {
-      const [custRes, ordersRes] = await Promise.all([
+      const [custRes, ordersRes, flowOrdersRes] = await Promise.all([
         supabase.from('customers').select('*').order('created_at', { ascending: false }),
-        supabase.from('store_orders').select('id, customer_id, customer_email, total, status, created_at')
+        supabase.from('store_orders').select('id, customer_id, customer_email, total, status, created_at'),
+        supabase.from('orders').select('id, customer_id, customer_name, customer_phone, total_amount, status, created_at, order_number')
       ])
       if (custRes.error) throw custRes.error
 
       const rawCusts = (custRes.data || []) as any[]
       const allOrders = (ordersRes.data || []) as any[]
+      const flowOrders = (flowOrdersRes.data || []) as any[]
+
+      const matchedFlowIds = new Set<string>()
 
       const enriched: CustomerWithMetrics[] = rawCusts.map(c => {
         const clientOrders = allOrders.filter(
           o => (o.customer_id && o.customer_id === c.id) ||
             (o.customer_email && o.customer_email.toLowerCase() === (c.email || '').toLowerCase())
         )
+        const clientFlowOrders = flowOrders.filter(o => {
+          const match = (o.customer_id && o.customer_id === c.id) ||
+            (o.customer_name && c.name && o.customer_name.trim().toLowerCase() === c.name.trim().toLowerCase())
+          if (match) matchedFlowIds.add(o.id)
+          return match
+        })
+
         const paidOrders = clientOrders.filter(o =>
           ['paid', 'approved', 'preparing', 'shipped', 'delivered'].includes((o.status || '').toLowerCase())
         )
-        const totalSpent = paidOrders.reduce((acc: number, o: any) => acc + Number(o.total || 0), 0)
-        const lastOrder = clientOrders.sort((a: any, b: any) =>
+        const paidFlowOrders = clientFlowOrders.filter(o =>
+          !['CANCELADO', 'DEVOLVIDO'].includes((o.status || '').toUpperCase())
+        )
+
+        const totalSpent =
+          paidOrders.reduce((acc: number, o: any) => acc + Number(o.total || 0), 0) +
+          paidFlowOrders.reduce((acc: number, o: any) => acc + Number(o.total_amount || 0), 0)
+
+        const combinedOrders = [...clientOrders, ...clientFlowOrders]
+        const lastOrder = combinedOrders.sort((a: any, b: any) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )[0]
+
         return {
           ...c,
           document: c.cpf || c.document || '',
-          orders_count: clientOrders.length,
+          orders_count: combinedOrders.length,
           total_spent: totalSpent > 0 ? totalSpent : Number(c.total_spent || 0),
           last_order_date: lastOrder ? lastOrder.created_at : undefined
         }
       })
+
+      // Agrupa compradores de marketplaces (FLOW orders) que ainda não estão em `customers`
+      const mpGroups = new Map<string, any[]>()
+      for (const fo of flowOrders) {
+        if (matchedFlowIds.has(fo.id)) continue
+        const nameKey = String(fo.customer_name || 'Comprador Marketplace').trim()
+        const normKey = nameKey.toLowerCase()
+        if (!mpGroups.has(normKey)) mpGroups.set(normKey, [])
+        mpGroups.get(normKey)!.push(fo)
+      }
+
+      for (const [normKey, list] of mpGroups.entries()) {
+        const first = list[0]
+        const paid = list.filter(o => !['CANCELADO', 'DEVOLVIDO'].includes((o.status || '').toUpperCase()))
+        const totalSpent = paid.reduce((acc, o) => acc + Number(o.total_amount || 0), 0)
+        const lastOrder = [...list].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0]
+        const orderNum = String(first.order_number || '').toUpperCase()
+        const channelLabel = orderNum.startsWith('MLB-') ? 'Mercado Livre' : orderNum.startsWith('SHP-') ? 'Shopee' : 'Marketplace'
+        enriched.push({
+          id: `mp-${normKey}`,
+          name: first.customer_name || 'Comprador Marketplace',
+          email: `${channelLabel} (Protegido)`,
+          phone: first.customer_phone || '',
+          document: '',
+          orders_count: list.length,
+          total_spent: totalSpent,
+          last_order_date: lastOrder?.created_at,
+          created_at: lastOrder?.created_at || new Date().toISOString(),
+        } as CustomerWithMetrics)
+      }
+
       setCustomers(enriched)
     } catch (err) {
       console.error('[CustomersList]', err)

@@ -1,6 +1,7 @@
  
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { requireWebhookSignature } from '@/lib/webhook-signature'
 
 let _supabase: SupabaseClient<any> | null = null
 function getSupabase(): SupabaseClient<any> {
@@ -30,6 +31,10 @@ const MAGALU_WEBHOOK_TOPICS = [
 export async function POST(request: NextRequest) {
   try {
     const body = await request.text()
+
+    const rejected = requireWebhookSignature(request, body, { secretEnv: 'MAGALU_WEBHOOK_SECRET' })
+    if (rejected) return rejected
+
     let payload: Record<string, unknown>
     try {
       payload = JSON.parse(body)
@@ -61,6 +66,14 @@ export async function POST(request: NextRequest) {
     }
 
     console.log(`[Magalu] Received: topic=${topic} tenant=${tenantId} resource=${resourceId}`)
+
+    // Automação fiscal: emite/cancela automaticamente quando o payload for completo
+    try {
+      const { handleMarketplaceWebhookFiscal } = await import('@/lib/fiscal/marketplaceWebhookFiscal')
+      await handleMarketplaceWebhookFiscal('magalu', payload, { supabase })
+    } catch (fiscalErr) {
+      console.error('[Magalu] Aviso no fluxo fiscal automático:', fiscalErr)
+    }
 
     return NextResponse.json({ success: true }, { status: 200 })
   } catch (error) {

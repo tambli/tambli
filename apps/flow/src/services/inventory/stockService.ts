@@ -5,9 +5,9 @@ let _adminClientPromise: Promise<any> | null = null
 async function getAdminClient() {
   if (!_adminClientPromise) {
     _adminClientPromise = (async () => {
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co'
-      const key = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-      if (!key) {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+      if (!supabaseUrl || !key) {
         throw new Error('[StockService] Credencial segura do servidor ausente nas variáveis de ambiente.')
       }
       return createClient(supabaseUrl, key, { auth: { autoRefreshToken: false, persistSession: false } })

@@ -36,16 +36,16 @@ export async function getUserPermissions(): Promise<UserPermissions | null> {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, status')
+    .select('role, status, is_master')
     .eq('id', user.id)
     .single()
 
-  if (!profile || profile.status !== 'ACTIVE') return null
+  if (!profile || String(profile.status || '').toUpperCase() !== 'ACTIVE') return null
 
-  const role = profile.role as string
+  const role = String(profile.role || '').toUpperCase()
 
-  // If ADMIN, grant everything
-  if (role === 'ADMIN') {
+  // If MASTER or ADMIN, grant everything
+  if (profile.is_master === true || role === 'MASTER' || role === 'ADMIN') {
     const { data: allPerms, error } = await supabase.from('permissions').select('code')
     if (allPerms && allPerms.length > 0) {
       return { role, permissions: new Set(allPerms.map(p => p.code)) }

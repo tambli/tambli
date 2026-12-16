@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, Filter, ArrowRight, Package, ShoppingCart, X, TrendingUp } from 'lucide-react'
+import { Eye, EyeOff, Filter, ArrowRight, Package, ShoppingCart, X, TrendingUp, Store } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { sellersAdminStore, type ManagedSeller } from '../../../../packages/core/src/index'
 import './Dashboard.css'
 import './DashboardNew.css'
 
@@ -78,6 +79,8 @@ export default function Dashboard() {
   const [rawOrders, setRawOrders] = useState<any[]>([])
   const [productsCount, setProductsCount] = useState(0)
   const [lowStockCount, setLowStockCount] = useState(0)
+  const [sellers, setSellers] = useState<ManagedSeller[]>(() => sellersAdminStore.list())
+  const [marketplaceAccounts, setMarketplaceAccounts] = useState<Array<{ id: string; account_name: string; status: string }>>([])
 
   useEffect(() => {
     function handleProfileUpdate(e: any) {
@@ -112,15 +115,18 @@ export default function Dashboard() {
   // Carregamento de dados com suporte a Supabase Realtime
   const loadDashboardData = useCallback(async () => {
     try {
-      const [productsRes, storeOrdersRes, lowStockRes] = await Promise.all([
+      const [productsRes, storeOrdersRes, lowStockRes, accountsRes] = await Promise.all([
         supabase.from('products').select('id', { count: 'exact', head: true }),
         supabase.from('store_orders').select('*, items:store_order_items(*)').order('created_at', { ascending: false }),
-        supabase.from('products').select('id', { count: 'exact', head: true }).lte('stock', 3)
+        supabase.from('products').select('id', { count: 'exact', head: true }).lte('stock', 3),
+        supabase.from('marketplace_accounts').select('id, account_name, status')
       ])
 
       setProductsCount(productsRes.count ?? 0)
       setLowStockCount(lowStockRes.count ?? 0)
       setRawOrders(storeOrdersRes.data || [])
+      setMarketplaceAccounts((accountsRes.data || []) as Array<{ id: string; account_name: string; status: string }>)
+      setSellers(sellersAdminStore.list())
     } catch (err) {
       console.error('[Dashboard] Erro ao carregar dados operacionais:', err)
     }
@@ -836,6 +842,111 @@ export default function Dashboard() {
             Ver produtos
           </Link>
         </div>
+      </div>
+
+      {/* ── 6.5. Resumo de Vendedores & Contas ── */}
+      <div className="mp-card" style={{ padding: '20px 24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 14, borderBottom: '1px solid #f0f0f0', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ width: 34, height: 34, borderRadius: 10, background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#111' }}>
+              <Store size={17} />
+            </div>
+            <div>
+              <h2 className="mp-section-title" style={{ margin: 0 }}>Vendedores &amp; Contas</h2>
+              <p style={{ fontSize: 12, color: '#888888', margin: 0 }}>
+                {sellers.filter(s => s.status === 'active').length} vendedores ativos • {sellers.filter(s => s.status === 'pending' || s.status === 'under_review').length} em análise • {marketplaceAccounts.length} conta{marketplaceAccounts.length === 1 ? '' : 's'} conectada{marketplaceAccounts.length === 1 ? '' : 's'}
+              </p>
+            </div>
+          </div>
+          <Link to="/hub/marketplace/vendedores" className="mp-see-all-link">
+            Gerenciar vendedores →
+          </Link>
+        </div>
+
+        {sellers.length === 0 && marketplaceAccounts.length === 0 ? (
+          <p style={{ fontSize: 13, color: '#888888', margin: 0 }}>Nenhum vendedor cadastrado ainda.</p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            {sellers.slice(0, 4).map(seller => {
+              const isActive = seller.status === 'active'
+              const isPending = seller.status === 'pending' || seller.status === 'under_review'
+              return (
+                <div
+                  key={seller.id}
+                  onClick={() => navigate(`/hub/marketplace/vendedor/${seller.id}`)}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 12,
+                    border: '1px solid #ececec',
+                    background: '#fafafa',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#111', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {seller.tradeName}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#777', marginTop: 2 }}>
+                      Comissão {seller.classicCommissionPct}% • {seller.addressCity || 'Brasil'}{seller.addressState ? `/${seller.addressState}` : ''}
+                    </div>
+                  </div>
+                  <span style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    flexShrink: 0,
+                    background: isActive ? '#ecfdf5' : isPending ? '#fffbeb' : '#fef2f2',
+                    color: isActive ? '#15803d' : isPending ? '#b45309' : '#b91c1c'
+                  }}>
+                    {isActive ? 'Ativo' : isPending ? 'Pendente' : 'Suspenso'}
+                  </span>
+                </div>
+              )
+            })}
+            {marketplaceAccounts.slice(0, 2).map(acc => (
+              <div
+                key={acc.id}
+                onClick={() => navigate('/hub/envios')}
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  border: '1px solid #ececec',
+                  background: '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#111', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {acc.account_name}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#777', marginTop: 2 }}>
+                    Conta oficial conectada
+                  </div>
+                </div>
+                <span style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  flexShrink: 0,
+                  background: '#eff6ff',
+                  color: '#1d4ed8'
+                }}>
+                  Conectada
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ── 7. Últimos Pedidos (Linhas Clicáveis para Detalhes) ── */}

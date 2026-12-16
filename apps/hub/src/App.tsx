@@ -1,4 +1,3 @@
-import PageEditor from './pages/PageEditor'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import HubLayout from './components/HubLayout'
@@ -34,7 +33,6 @@ import IntegrationsHub from './pages/IntegrationsHub'
 import IntegrationsAdd from './pages/IntegrationsAdd'
 import IntegrationsApiHub from './pages/IntegrationsApiHub'
 import PlaceholderPage from './pages/PlaceholderPage'
-import PagesList from './pages/PagesList'
 import BlogList from './pages/BlogList'
 import BlogEditor from './pages/BlogEditor'
 import BlogAnalytics from './pages/BlogAnalytics'
@@ -47,6 +45,7 @@ import NotificationsList from './pages/NotificationsList'
 import PaymentCheckoutPage from './pages/PaymentCheckoutPage'
 import BusinessesList from './pages/BusinessesList'
 import BusinessDetails from './pages/BusinessDetails'
+import Seller360Page from './pages/Seller360Page'
 import ModulesGovernanceHub from './pages/ModulesGovernanceHub'
 import { HubNotificationProvider } from './contexts/HubNotificationContext'
 
@@ -99,8 +98,23 @@ function App() {
             <Route path="/hub/entregas" element={<Navigate to="/hub/configuracoes?tab=shipping" replace />} />
             <Route path="/hub/clientes" element={<CustomersList />} />
             <Route path="/hub/clientes/:id" element={<CustomerDetails />} />
-            <Route path="/hub/negocios" element={<BusinessesList />} />
-            <Route path="/hub/negocios/:id" element={<BusinessDetails />} />
+            <Route path="/hub/marketplace" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/vendedores" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/vendedores/:view" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/catalogo" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/catalogo/:view" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/ofertas" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/ofertas/:view" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/pedidos" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/pedidos/:view" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/financeiro" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/financeiro/:view" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/governanca" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/governanca/:view" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/empresas" element={<BusinessesList />} />
+            <Route path="/hub/marketplace/vendedor/:id" element={<Seller360Page />} />
+            {/* URL antiga preservada somente para links já salvos. */}
+            <Route path="/hub/negocios/*" element={<Navigate to="/hub/marketplace" replace />} />
             <Route path="/hub/governanca" element={<ModulesGovernanceHub />} />
             <Route path="/hub/financeiro" element={<FinanceOverview />} />
             <Route path="/hub/pagamentos" element={<PaymentCheckoutPage />} />
@@ -123,10 +137,9 @@ function App() {
             <Route path="/hub/integracoes" element={<IntegrationsHub />} />
             <Route path="/hub/configuracoes" element={<SettingsHub />} />
             <Route path="/hub/estatisticas" element={<StatsOverview />} />
-            <Route path="/hub/editor/:kind/:id?" element={<PageEditor />} />
-            <Route path="/editor/page/:id" element={<PageEditor />} />
-            <Route path="/hub/paginas/editar/:id" element={<PageEditor />} />
-            <Route path="/hub/paginas" element={<PagesList />} />
+            <Route path="/hub/editor/:kind/:id?" element={<Navigate to="/hub" replace />} />
+            <Route path="/editor/page/:id" element={<Navigate to="/hub" replace />} />
+            <Route path="/hub/paginas/*" element={<Navigate to="/hub" replace />} />
             <Route path="/hub/blog" element={<BlogList />} />
             <Route path="/hub/blog/add" element={<BlogEditor />} />
             <Route path="/hub/blog/editar/:id" element={<BlogEditor />} />

@@ -1,0 +1,20 @@
+{
+  "phase": "loja-propria-v1",
+  "updatedAt": "2026-12-14",
+  "productionDomains": {
+    "site": "https://tambli.com.br",
+    "hub": "https://hub.tambli.com.br",
+    "flow": "https://flow.tambli.com.br",
+    "api": "https://api.tambli.com.br",
+    "supabaseProjectRef": "iyfdahsdvmqcwlnygyuc"
+  },
+  "publishEnabled": [
+    { "app": "apps/site", "name": "Tambli SITE", "port": 5173, "productionUrl": "https://tambli.com.br", "status": "ready" },
+    { "app": "apps/hub", "name": "Tambli HUB", "port": 5174, "productionUrl": "https://hub.tambli.com.br", "status": "ready" },
+    { "app": "apps/flow", "name": "Tambli FLOW", "port": 3000, "productionUrl": "https://flow.tambli.com.br", "status": "ready" }
+  ],
+  "isolatedPaused": [
+    { "app": "apps/marketplace", "name": "Portal do Vendedor", "port": 5177, "futureProductionUrl": "https://marketplace.tambli.com.br", "status": "paused_do_not_publish" },
+    { "app": "apps/developers", "name": "Tambli Developers", "port": 5178, "futureProductionUrl": "https://developers.tambli.com.br", "status": "paused_do_not_publish" }
+  ]
+}

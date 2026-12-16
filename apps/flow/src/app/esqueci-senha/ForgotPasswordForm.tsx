@@ -17,7 +17,7 @@ export default function ForgotPasswordForm() {
     setLoading(true)
     const supabase = createClient()
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/redefinir-senha`
+      redirectTo: `${window.location.origin}/auth/callback?next=/redefinir-senha`
     })
     setLoading(false)
     if (resetError) {

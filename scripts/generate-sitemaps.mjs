@@ -6,8 +6,23 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ykgprfzfnffooqmfbeox.supabase.co'
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrZ3ByZnpmbmZmb29xbWZiZW94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NDM3OTEsImV4cCI6MjEwMjUxOTc5MX0.DQ-4lHwbyMW2umWSGmxfB2JUthUTKujGmZ-IACtFCIY'
+function readEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return {}
+  return Object.fromEntries(fs.readFileSync(filePath, 'utf-8')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith('#') && line.includes('='))
+    .map(line => {
+      const separator = line.indexOf('=')
+      const key = line.slice(0, separator).trim()
+      const value = line.slice(separator + 1).trim().replace(/^['"]|['"]$/g, '')
+      return [key, value]
+    }))
+}
+
+const siteEnv = readEnvFile(path.resolve(__dirname, '../apps/site/.env'))
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || siteEnv.VITE_SUPABASE_URL || ''
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || siteEnv.VITE_SUPABASE_ANON_KEY || ''
 
 const SITE_URL = 'https://tambli.com.br'
 const PUBLIC_DIR = path.resolve(__dirname, '../apps/site/public')
@@ -37,15 +52,10 @@ ${entries}
 
 async function main() {
   console.log('🚀 Iniciando geração de Sitemaps Estáticos...')
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  try {
-    await supabase.auth.signInWithPassword({
-      email: 'teste@teste.com',
-      password: '123456'
-    })
-  } catch (err) {
-    console.warn('Aviso: falha na autenticação do catálogo para sitemaps:', err.message)
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error('VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY são obrigatórias para gerar os sitemaps do catálogo.')
   }
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   const today = new Date().toISOString().split('T')[0]
 
   if (!fs.existsSync(PUBLIC_DIR)) {
@@ -61,11 +71,12 @@ async function main() {
     { loc: `${SITE_URL}/blog`, lastmod: today, changefreq: 'daily', priority: '0.7' }
   ]
 
-  try {
-    const { data: pages } = await supabase
+  {
+    const { data: pages, error } = await supabase
       .from('pages')
       .select('slug, type, status, seo_slug, seo_priority, visibility, updated_at')
       .eq('status', 'published')
+    if (error) throw new Error(`Falha ao consultar páginas: ${error.message}`)
 
     for (const p of pages || []) {
       const slug = (p.seo_slug || p.slug || '').replace(/^\//, '')
@@ -77,44 +88,37 @@ async function main() {
         priority: p.type === 'home' ? '1.0' : '0.6'
       })
     }
-  } catch (e) {
-    console.warn('Aviso: páginas não carregadas:', e.message)
   }
-
-  fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap-pages.xml'), buildXmlUrlSet(pageUrls), 'utf-8')
-  console.log(`✅ sitemap-pages.xml gerado com ${pageUrls.length} URLs`)
 
   // 2. Products
   const productUrls = []
-  try {
-    const { data: prods } = await supabase
-      .from('product_store_metadata')
-      .select('slug, published, updated_at')
-      .eq('published', true)
+  {
+    const { data: rows, error } = await supabase
+      .from('storefront_products')
+      .select('*')
+    if (error) throw new Error(`Falha ao consultar produtos: ${error.message}`)
 
-    for (const p of prods || []) {
-      if (!p.slug) continue
+    for (const row of rows || []) {
+      const isCanonical = row.product && typeof row.product === 'object'
+      const meta = isCanonical ? (row.store_meta || {}) : { slug: row.slug }
+      if (!meta.slug) continue
       productUrls.push({
-        loc: `${SITE_URL}/${p.slug}`,
-        lastmod: new Date(p.updated_at || Date.now()).toISOString().split('T')[0],
+        loc: `${SITE_URL}/${meta.slug}`,
+        lastmod: new Date(row.created_at || Date.now()).toISOString().split('T')[0],
         changefreq: 'weekly',
         priority: '0.9'
       })
     }
-  } catch (e) {
-    console.warn('Aviso: produtos não carregados:', e.message)
   }
-
-  fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap-products.xml'), buildXmlUrlSet(productUrls), 'utf-8')
-  console.log(`✅ sitemap-products.xml gerado com ${productUrls.length} URLs`)
 
   // 3. Categories & Subcategories
   const categoryUrls = []
-  try {
-    const { data: categories } = await supabase
+  {
+    const { data: categories, error } = await supabase
       .from('store_categories')
       .select('id, name, slug, parent_id, status, updated_at')
       .eq('status', 'active')
+    if (error) throw new Error(`Falha ao consultar categorias: ${error.message}`)
 
     const parentMap = new Map()
     categories?.forEach(c => parentMap.set(c.id, c.slug))
@@ -139,20 +143,16 @@ async function main() {
         })
       }
     }
-  } catch (e) {
-    console.warn('Aviso: categorias não carregadas:', e.message)
   }
-
-  fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap-categories.xml'), buildXmlUrlSet(categoryUrls), 'utf-8')
-  console.log(`✅ sitemap-categories.xml gerado com ${categoryUrls.length} URLs`)
 
   // 4. Brands
   const brandUrls = []
-  try {
-    const { data: products } = await supabase
+  {
+    const { data: products, error } = await supabase
       .from('products')
       .select('brand')
       .not('brand', 'is', null)
+    if (error) throw new Error(`Falha ao consultar marcas: ${error.message}`)
 
     const distinctBrands = new Set()
     products?.forEach(p => {
@@ -168,31 +168,23 @@ async function main() {
         priority: '0.7'
       })
     }
-  } catch (e) {
-    console.warn('Aviso: marcas não carregadas:', e.message)
   }
 
-  fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap-brands.xml'), buildXmlUrlSet(brandUrls), 'utf-8')
-  console.log(`✅ sitemap-brands.xml gerado com ${brandUrls.length} URLs`)
-
-  // 5. Master sitemap.xml
-  const allUrls = [...pageUrls, ...productUrls, ...categoryUrls, ...brandUrls]
-  fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), buildXmlUrlSet(allUrls), 'utf-8')
-  console.log(`✅ sitemap.xml principal gerado com ${allUrls.length} URLs totais!`)
-
-  // 6. Google Merchant Center Feed (XML / RSS 2.0)
-  try {
-    const { data: storeMetas } = await supabase
+  // 5. Google Merchant Center Feed (XML / RSS 2.0)
+  {
+    const { data: storeMetas, error: storeMetasError } = await supabase
       .from('product_store_metadata')
       .select('product_id, slug, sale_price, promotional_price, short_description, store_description')
       .eq('published', true)
+    if (storeMetasError) throw new Error(`Falha ao consultar produtos do feed: ${storeMetasError.message}`)
 
     if (storeMetas && storeMetas.length > 0) {
       const productIds = storeMetas.map(m => m.product_id)
-      const { data: products } = await supabase
+      const { data: products, error: productsError } = await supabase
         .from('products')
         .select('*')
         .in('id', productIds)
+      if (productsError) throw new Error(`Falha ao consultar detalhes do feed: ${productsError.message}`)
 
       const productMap = new Map()
       products?.forEach(p => productMap.set(p.id, p))
@@ -259,8 +251,20 @@ ${feedItems.join('\n')}
       fs.writeFileSync(path.join(PUBLIC_DIR, 'merchant-feed.xml'), merchantFeedXml, 'utf-8')
       console.log(`✅ merchant-feed.xml gerado com ${feedItems.length} produtos para o Google Shopping!`)
     }
-  } catch (err) {
-    console.warn('Aviso: erro ao gerar merchant-feed:', err.message)
+  }
+
+  // Publish only after every catalog query has succeeded.
+  const allUrls = [...pageUrls, ...productUrls, ...categoryUrls, ...brandUrls]
+  const sitemaps = [
+    ['sitemap-pages.xml', pageUrls],
+    ['sitemap-products.xml', productUrls],
+    ['sitemap-categories.xml', categoryUrls],
+    ['sitemap-brands.xml', brandUrls],
+    ['sitemap.xml', allUrls]
+  ]
+  for (const [filename, urls] of sitemaps) {
+    fs.writeFileSync(path.join(PUBLIC_DIR, filename), buildXmlUrlSet(urls), 'utf-8')
+    console.log(`✅ ${filename} gerado com ${urls.length} URLs`)
   }
 }
 

@@ -1,7 +1,7 @@
  
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
-import crypto from 'crypto'
+import { requireWebhookSignature } from '@/lib/webhook-signature'
 
 let _supabase: SupabaseClient<any> | null = null
 function getSupabase(): SupabaseClient<any> {
@@ -34,33 +34,24 @@ const TIKTOK_EVENT_TYPES = [
   'RECIPIENT_ADDRESS_UPDATE',
 ]
 
-function verifySignature(body: string, authorization: string, appSecret: string): boolean {
-  const expected = crypto
-    .createHmac('sha256', appSecret)
-    .update(body)
-    .digest('hex')
-  return authorization === expected
-}
-
 export async function POST(request: NextRequest) {
   try {
     const body = await request.text()
+
+    // Fail-closed: o TikTok envia HMAC-SHA256 (hex) do corpo cru no header
+    // Authorization. Sem segredo configurado não há como validar a origem.
+    const rejected = requireWebhookSignature(request, body, {
+      secretEnv: 'TIKTOK_SHOP_APP_SECRET',
+      header: 'authorization',
+      encoding: 'hex',
+    })
+    if (rejected) return rejected
+
     let payload: Record<string, unknown>
     try {
       payload = JSON.parse(body)
     } catch {
       payload = { raw: body }
-    }
-
-    const authorization = request.headers.get('authorization') || ''
-    const appSecret = process.env.TIKTOK_SHOP_APP_SECRET || ''
-
-    if (appSecret && authorization) {
-      const isValid = verifySignature(body, authorization, appSecret)
-      if (!isValid) {
-        console.warn('[TikTok] Invalid webhook signature')
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-      }
     }
 
     const supabase = getSupabase()
@@ -90,6 +81,14 @@ export async function POST(request: NextRequest) {
     }
 
     console.log(`[TikTok] Received: event=${eventType} id=${notificationId} shop=${shopId}`)
+
+    // Automação fiscal: emite/cancela automaticamente quando o payload for completo
+    try {
+      const { handleMarketplaceWebhookFiscal } = await import('@/lib/fiscal/marketplaceWebhookFiscal')
+      await handleMarketplaceWebhookFiscal('tiktok', payload, { supabase })
+    } catch (fiscalErr) {
+      console.error('[TikTok] Aviso no fluxo fiscal automático:', fiscalErr)
+    }
 
     return NextResponse.json({}, { status: 200 })
   } catch (error) {

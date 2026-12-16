@@ -5,14 +5,14 @@ import { getPaymentProvider } from '../providers'
 
 interface CreditCardPaymentProps {
   session: PlayCheckoutSession
-  onPaymentConfirmed: (data: any) => void
-  isConfirming: boolean
+  onPaymentConfirmed?: (data: any) => void
+  isConfirming?: boolean
 }
 
 export const CreditCardPayment: React.FC<CreditCardPaymentProps> = ({
   session,
   onPaymentConfirmed,
-  isConfirming
+  isConfirming = false
 }) => {
   const [cardNumber, setCardNumber] = useState('')
   const [cardHolder, setCardHolder] = useState('')
@@ -78,7 +78,7 @@ export const CreditCardPayment: React.FC<CreditCardPaymentProps> = ({
     })
 
     if (res.success) {
-      onPaymentConfirmed(res)
+      onPaymentConfirmed?.(res)
     } else {
       setErrorMsg(res.error || 'Não foi possível autorizar o cartão. Verifique os dados.')
     }

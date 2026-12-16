@@ -243,7 +243,7 @@
 .apple-lookup-submit-btn {
   width: 100%;
   height: 46px;
-  background-color: var(--hagor-pc, #b5f500);
+  background-color: var(--hagor-pc, #2454E8);
   color: #141414;
   border: none;
   border-radius: 10px;
@@ -437,8 +437,8 @@
 }
 
 .quick-test-btn:hover {
-  background: var(--hagor-pc, #b5f500);
-  border-color: var(--hagor-pc, #b5f500);
+  background: var(--hagor-pc, #2454E8);
+  border-color: var(--hagor-pc, #2454E8);
   color: #141414;
   transform: translateY(-1px);
 }
@@ -488,7 +488,7 @@
 .status-dot-pulse {
   width: 8px;
   height: 8px;
-  background: var(--hagor-pc, #b5f500);
+  background: var(--hagor-pc, #2454E8);
   border-radius: 50%;
   box-shadow: 0 0 0 3px rgba(181, 245, 0, 0.4);
   animation: pulseDot 2s infinite;
@@ -1178,7 +1178,7 @@
 }
 
 .apple-overlay-save-btn {
-  background: var(--hagor-pc, #b5f500);
+  background: var(--hagor-pc, #2454E8);
   color: #141414;
   border: none;
   border-radius: 8px;
@@ -1342,7 +1342,7 @@
   width: 100%;
   height: 46px;
   padding: 0 20px;
-  background: #b5f500 !important;
+  background: #2454E8 !important;
   color: #111111 !important;
   border: none !important;
   border-radius: 12px;
@@ -1453,7 +1453,7 @@
   font-weight: 800;
   border-radius: 14px;
   margin-top: 12px;
-  background: var(--hagor-pc, #b5f500) !important;
+  background: var(--hagor-pc, #2454E8) !important;
   color: #141414 !important;
   border: none !important;
   box-shadow: 0 4px 16px rgba(181, 245, 0, 0.4);
@@ -1958,15 +1958,15 @@
 }
 
 .tracker-h-step.completed .tracker-h-bullet {
-  background: var(--hagor-pc, #b5f500);
+  background: var(--hagor-pc, #2454E8);
   color: #141414;
-  box-shadow: 0 0 0 1px var(--hagor-pc, #b5f500);
+  box-shadow: 0 0 0 1px var(--hagor-pc, #2454E8);
 }
 
 .tracker-h-step.active .tracker-h-bullet {
   background: #ffffff;
   box-shadow: 0 0 0 3px rgba(181, 245, 0, 0.4);
-  border: 2px solid var(--hagor-pc, #b5f500);
+  border: 2px solid var(--hagor-pc, #2454E8);
   color: #141414;
 }
 
@@ -1974,7 +1974,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--hagor-pc, #b5f500);
+  background: var(--hagor-pc, #2454E8);
 }
 
 .tracker-h-line {
@@ -1989,7 +1989,7 @@
 }
 
 .tracker-h-line.completed {
-  background: var(--hagor-pc, #b5f500);
+  background: var(--hagor-pc, #2454E8);
 }
 
 .tracker-h-details strong {
@@ -2763,7 +2763,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #b5f500;
+  background: #2454E8;
   box-shadow: 0 0 50px rgba(181, 245, 0, 0.85);
   animation: expandCircleFill 0.7s cubic-bezier(0.4, 0, 0.1, 1) forwards;
 }
@@ -2781,4 +2781,182 @@
     transform: scale(250);
     opacity: 1;
   }
+}
+
+/* Padrão oficial Tambli no botão de busca de /buscar-pedido */
+.apple-lookup-submit-btn.lime-btn {
+  background: #1D5EFF !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  transition: background 0.16s ease !important;
+}
+
+.apple-lookup-submit-btn.lime-btn:hover {
+  background: #1444cc !important;
+  color: #ffffff !important;
+}
+
+/* Fix header top-right alignment on /buscar-pedido (prevent avatar/name/Contato overlap) */
+.apple-lookup-page .tkn-checkout-nav,
+.apple-lookup-page nav[aria-label] {
+  display: flex !important;
+  align-items: center !important;
+  gap: 18px !important;
+  flex-wrap: nowrap !important;
+}
+
+.apple-lookup-page .tkn-checkout-account-menu {
+  position: relative;
+}
+
+.apple-lookup-page .tkn-checkout-account-menu > summary {
+  list-style: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  white-space: nowrap !important;
+  color: #ffffff !important;
+  cursor: pointer;
+}
+
+.apple-lookup-page .tkn-checkout-account-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.apple-lookup-page .tkn-checkout-account-name,
+.apple-lookup-page .tkn-checkout-contact-link,
+.apple-lookup-page .tkn-checkout-login-link {
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+}
+
+.apple-lookup-page .tkn-checkout-avatar {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+/* Fix .apple-lookup-chatnow anchored cleanly at the bottom (rodapé) */
+.apple-lookup-page {
+  min-height: 100vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.apple-lookup-page > .apple-lookup-container:last-of-type {
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+}
+
+.apple-lookup-center-stage {
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+
+.apple-lookup-chatnow {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  border-top: 1px solid #e5e7eb !important;
+  background: #ffffff !important;
+  padding: 14px 24px !important;
+  z-index: 40 !important;
+  box-sizing: border-box !important;
+}
+
+/* Header branco limpo com faixa degradê animada embaixo + alinhamento perfeito */
+.apple-lookup-page .tkn-checkout-top.order-lookup-top {
+  position: relative !important;
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+.apple-lookup-page .tkn-checkout-top.order-lookup-top::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #2454e8 0%, #3479ff 18%, #ffffff 34%, #b8f66a 50%, #cefb33 66%, #ffffff 82%, #2454e8 100%);
+  background-size: 200% 100%;
+  animation: tkn-lookup-bar-flow 6s linear infinite;
+}
+
+@keyframes tkn-lookup-bar-flow {
+  0% { background-position: 200% 0; }
+  100% { background-position: 0% 0; }
+}
+
+.apple-lookup-page .order-lookup-top .tkn-checkout-shell {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  flex-wrap: nowrap !important;
+  min-height: 68px !important;
+}
+
+.apple-lookup-page .order-lookup-top nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.apple-lookup-page .order-lookup-top .tkn-checkout-account-menu summary {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  color: #111827 !important;
+  list-style: none !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+
+.apple-lookup-page .order-lookup-top .tkn-checkout-account-menu summary::-webkit-details-marker {
+  display: none !important;
+}
+
+.apple-lookup-page .order-lookup-top .tkn-checkout-account-name,
+.apple-lookup-page .order-lookup-top .tkn-checkout-contact-link,
+.apple-lookup-page .order-lookup-top .tkn-checkout-login-link {
+  color: #111827 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+}
+
+.apple-lookup-page .order-lookup-top .tkn-checkout-avatar {
+  background: #1d5eff !important;
+  border: none !important;
+  color: #ffffff !important;
 }

@@ -8,7 +8,7 @@ import { supabase, supabaseAdmin } from '../../lib/supabase'
 import { IntegrationConfig, IntegrationLog, HealthCheckResult } from './types'
 
 export const DEFAULT_INTEGRATION_CONFIGS: IntegrationConfig[] = [
-  { id: 'mercado_pago', name: 'Mercado Pago', category: 'payment', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
+  { id: 'mercado_pago', name: 'Mercado Pago', category: 'payment', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'cielo', name: 'Cielo E-commerce', category: 'payment', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'paypal', name: 'PayPal', category: 'payment', status: 'pending_credentials', environment: 'sandbox', enabled: false, has_credentials: false },
   { id: 'asaas', name: 'Asaas', category: 'payment', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
@@ -16,17 +16,17 @@ export const DEFAULT_INTEGRATION_CONFIGS: IntegrationConfig[] = [
   { id: 'pagarme', name: 'Pagar.me', category: 'payment', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'focus_nfe', name: 'Focus NFe', category: 'fiscal', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'bling', name: 'Bling ERP', category: 'fiscal', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
-  { id: 'melhor_envio', name: 'Melhor Envio', category: 'shipping', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
+  { id: 'melhor_envio', name: 'Melhor Envio', category: 'shipping', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'frenet', name: 'Frenet', category: 'shipping', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
-  { id: 'correios', name: 'Correios Oficial', category: 'shipping', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
+  { id: 'correios', name: 'Correios Oficial', category: 'shipping', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'site_teknix', name: 'Loja Própria (SITE)', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'mercadolivre', name: 'Mercado Livre', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'shopee', name: 'Shopee', category: 'channel', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
+  { id: 'mercadolivre', name: 'Mercado Livre', category: 'channel', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
+  { id: 'shopee', name: 'Shopee', category: 'channel', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'amazon', name: 'Amazon Brasil', category: 'channel', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'magalu', name: 'Magazine Luiza', category: 'channel', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
   { id: 'casas_bahia', name: 'Casas Bahia / Via', category: 'channel', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
-  { id: 'brevo', name: 'Brevo (Sendinblue)', category: 'communication', status: 'connected', environment: 'production', enabled: true, has_credentials: true },
-  { id: 'whatsapp', name: 'WhatsApp Business', category: 'communication', status: 'connected', environment: 'production', enabled: true, has_credentials: true }
+  { id: 'brevo', name: 'Brevo (Sendinblue)', category: 'communication', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false },
+  { id: 'whatsapp', name: 'WhatsApp Business', category: 'communication', status: 'pending_credentials', environment: 'production', enabled: false, has_credentials: false }
 ]
 
 export class IntegrationStorage {
@@ -39,8 +39,8 @@ export class IntegrationStorage {
       const { data, error } = await supabase.rpc('fn_get_integration_statuses')
 
       if (!error && data && data.length > 0) {
-        let list = data.map((row: any) => {
-          const hasCreds = Boolean(row.has_credentials) || row.id === 'site_teknix' || (row.id === 'mercado_pago' && row.status === 'connected')
+        const list = data.map((row: any) => {
+          const hasCreds = Boolean(row.has_credentials) || row.id === 'site_teknix'
           const isReal = (row.status === 'connected' || row.status === 'sandbox') && hasCreds && row.enabled !== false
           return {
             ...row,
@@ -50,34 +50,6 @@ export class IntegrationStorage {
             has_credentials: Boolean(hasCreds)
           }
         })
-
-        // Aplica overrides locais se existirem
-        try {
-          const localOverridesStr = typeof window !== 'undefined' ? localStorage.getItem('teknix_integration_overrides') : null
-          if (localOverridesStr) {
-            const overrides = JSON.parse(localOverridesStr)
-            list = list.map((item: any) => {
-              if (overrides[item.id]) {
-                const ov = overrides[item.id]
-                // Se for cielo e não tiver credencial real, não força connected por override antigo
-                if (item.id === 'cielo' && !ov.credentials?.merchantKey && !ov.credentials?.merchantId) {
-                  return { ...item, status: 'pending_credentials', enabled: false, has_credentials: false }
-                }
-                const isReal = (ov.status === 'connected' || ov.status === 'sandbox')
-                  ? Boolean(item.has_credentials || ov.has_credentials || ov.status === 'connected' || item.id === 'site_teknix' || item.id === 'mercado_pago')
-                  : false
-                return {
-                  ...item,
-                  ...ov,
-                  status: isReal ? ov.status : 'pending_credentials',
-                  enabled: isReal ? (ov.enabled !== false) : false,
-                  has_credentials: Boolean(item.has_credentials || ov.has_credentials || isReal)
-                }
-              }
-              return item
-            })
-          }
-        } catch {}
 
         return list
       }
@@ -250,8 +222,11 @@ export class IntegrationStorage {
         if (typeof window !== 'undefined') {
           const localOverridesStr = localStorage.getItem('teknix_integration_overrides')
           const localOverrides = localOverridesStr ? JSON.parse(localOverridesStr) : {}
+          // Nunca persista credenciais no navegador. O cache local contém
+          // apenas metadados de exibição; os segredos ficam no servidor.
+          const { credentials: _credentials, ...safeConfig } = config
           localOverrides[config.id] = {
-            ...config,
+            ...safeConfig,
             status: statusToSet,
             enabled: enabledToSet,
             has_credentials: hasCredsPassed,

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getBaseUrl } from '@/utils/url'
+import { requireStaff } from '@/lib/require-staff'
 import crypto from 'crypto'
 
 function base64UrlEncode(buffer: Buffer): string {
@@ -19,6 +20,9 @@ function generateCodeChallenge(verifier: string): string {
 }
 
 export async function GET(request: Request) {
+  const access = await requireStaff()
+  if ('response' in access) return access.response
+
   const clientId = process.env.MERCADOLIVRE_CLIENT_ID || '8874323668438382'
   const redirectUri = process.env.MERCADOLIVRE_REDIRECT_URI || `${getBaseUrl()}/api/auth/mercadolivre/callback`
 

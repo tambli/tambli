@@ -43,7 +43,7 @@ export function summarizeProductName(fullName: string | null | undefined, maxCha
   if (!fullName) return 'Produto sem título'
   
   // Limpeza de sufixos comuns de marketplace
-  let cleaned = fullName
+  const cleaned = fullName
     .replace(/\s*-\s*Remover dos favoritos\s*$/i, '')
     .replace(/\s*-\s*Mercado Livre.*$/i, '')
     .replace(/\s*-\s*Pronta Entrega.*$/i, '')

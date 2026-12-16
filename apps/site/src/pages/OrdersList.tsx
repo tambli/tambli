@@ -93,6 +93,7 @@ export default function OrdersList() {
   const [activeTab, setActiveTab] = useState<'all' | 'in_transit' | 'delivered' | 'canceled'>('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({})
+  const [openOrderCardId, setOpenOrderCardId] = useState<string | null>(null)
 
   // Modais de Nota Fiscal e Suporte
   const [activeNfeKey, setActiveNfeKey] = useState<string | null>(null)
@@ -372,7 +373,6 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
       <div className="teknix-orders-localnav">
         <div className="teknix-orders-container">
           <div className="teknix-orders-localnav-inner">
-            <Link to="/conta" className="teknix-orders-localnav-title">Minha conta</Link>
             <nav className="teknix-orders-localnav-links" aria-label="Navegação da conta">
               <Link to="/conta" className="teknix-orders-localnav-link">
                 <User size={15} />
@@ -471,43 +471,48 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
               className="orders-empty-showcase__image"
               src="/orders-empty-tambli.webp"
               alt="Ilustração Tambli de pedido e entrega"
+              style={{ filter: 'grayscale(100%)', opacity: 0.35 }}
             />
             <div className="orders-empty-showcase__copy">
-              <Editable as="h2" widgetId="orderslist-5">{emptyStateCopy.title}</Editable>
-            </div>
-            <div className="orders-empty-showcase__actions">
-              <Link to="/produtos" className="orders-empty-showcase__primary-action">
-                Explorar catálogo <ArrowRight size={20} aria-hidden="true" />
-              </Link>
-              <Link to="/ajuda/compras" className="orders-empty-showcase__secondary-action">
-                <CirclePlay size={22} aria-hidden="true" /> Ver como funciona
-              </Link>
-            </div>
-            <div className="orders-empty-showcase__benefits">
-              <div className="orders-empty-showcase__benefit">
-                <span><ShoppingBag size={24} aria-hidden="true" /></span>
-                <p><strong>Compre com segurança</strong><small>Seus pedidos ficam salvos e organizados.</small></p>
-              </div>
-              <div className="orders-empty-showcase__benefit">
-                <span><Truck size={24} aria-hidden="true" /></span>
-                <p><strong>Acompanhe a entrega</strong><small>Veja o status em tempo real.</small></p>
-              </div>
-              <div className="orders-empty-showcase__benefit">
-                <span><Package size={24} aria-hidden="true" /></span>
-                <p><strong>Tudo em um só lugar</strong><small>Histórico, nota fiscal e suporte.</small></p>
-              </div>
+              <Editable as="h2" widgetId="orderslist-5">
+                {activeTab === 'canceled'
+                  ? 'Sem pedidos cancelados'
+                  : activeTab === 'delivered'
+                  ? 'Sem pedidos entregues'
+                  : activeTab === 'in_transit'
+                  ? 'Sem pedidos em transporte'
+                  : emptyStateCopy.title}
+              </Editable>
             </div>
           </section>
         ) : (
           <div className="teknix-orders-list">
             {filteredOrders.map((order) => {
               const isExpanded = expandedOrders[order.id] === true
+              const isCardOpen = openOrderCardId === order.id
 
               return (
-                <article className="teknix-order-card" key={order.id}>
-                  {/* Cabeçalho do Card */}
-                  <div className="teknix-order-card-header">
+                <article className={`teknix-order-card ${isCardOpen ? 'is-open' : 'is-collapsed'}`} key={order.id}>
+                  {/* Cabeçalho do Card (Accordion exclusivo: só 1 aberto por vez) */}
+                  <div
+                    className="teknix-order-card-header"
+                    onClick={() => setOpenOrderCardId((prev) => (prev === order.id ? null : order.id))}
+                    style={{ cursor: 'pointer' }}
+                  >
                     <div className="teknix-order-card-meta">
+                      {!isCardOpen && order.items[0] && (
+                        <div className="tkn-order-preview-row" style={{ display: 'flex', alignItems: 'center', gap: 14, paddingRight: 18, borderRight: '1px solid #f0f0f0', maxWidth: 300 }}>
+                          <img
+                            className="tkn-order-preview-img"
+                            src={order.items[0].img}
+                            alt={order.items[0].title}
+                            style={{ width: 56, height: 56, borderRadius: 10, objectFit: 'cover', border: '1px solid #e5e7eb', flexShrink: 0 }}
+                          />
+                          <span style={{ fontSize: 13, fontWeight: 600, color: '#111827', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                            {order.items[0].title}
+                          </span>
+                        </div>
+                      )}
                       <div className="meta-block">
                         <span className="meta-label">Data</span>
                         <span className="meta-value">{order.date}</span>
@@ -524,7 +529,8 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                             type="button"
                             className="btn-copy-id"
                             title="Copiar número do pedido"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation()
                               navigator.clipboard.writeText(order.orderNumber)
                             }}
                           >
@@ -534,20 +540,33 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                       </div>
                     </div>
 
-                    <div className="teknix-order-card-status-badge-wrap">
+                    <div className="teknix-order-card-status-badge-wrap" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <span className={`status-pill status-${order.status}`}>
                         {order.status === 'delivered' && <CheckCircle2 size={14} />}
                         {order.status === 'in_transit' && <Truck size={14} />}
                         {order.status === 'preparing' && <Clock size={14} />}
                         {order.statusLabel}
                       </span>
+                      <button
+                        type="button"
+                        className={`teknix-order-collapse-btn ${isCardOpen ? 'open' : ''}`}
+                        aria-expanded={isCardOpen}
+                        aria-label={isCardOpen ? 'Encolher pedido' : 'Expandir pedido'}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setOpenOrderCardId((prev) => (prev === order.id ? null : order.id))
+                        }}
+                      >
+                        <ChevronDown size={18} />
+                      </button>
                     </div>
                   </div>
 
-                  {/* Corpo do Card */}
+                  {/* Corpo do Card (Exibido apenas quando expandido) */}
+                  {isCardOpen && (
                   <div className="teknix-order-card-body">
                     {/* Barra de Progresso / Stepper Estilo Apple (NOVA ONDA) */}
-                    <div className="order-stepper-card tracker-loading" style={{ padding: '0 0 24px 0', border: 'none', background: 'transparent', boxShadow: 'none' }}>
+                    <div className="order-stepper-card tracker-loading" style={{ padding: '32px 0 48px 0', border: 'none', background: 'transparent', boxShadow: 'none' }}>
                       {(() => {
                         const isPending = order.status === 'pending';
                         const isPaid = order.status !== 'pending' && order.status !== 'canceled';
@@ -570,13 +589,20 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
 
                         return (
                           <>
-                            {/* DESKTOP: ONDA HORIZONTAL (1:1 COM O SITE) */}
+                            {/* DESKTOP: ONDA HORIZONTAL (DISTRIBUIÇÃO EQUILIBRADA + DEGRADÊ TAMBLI) */}
                             <div className="tracker-wave-desktop desktop-only" aria-label="Linha do tempo do pedido">
-                              <svg className="tracker-wave-desktop-svg" viewBox="0 0 1000 170" fill="none" preserveAspectRatio="none">
+                              <svg className="tracker-wave-desktop-svg" viewBox="0 0 1000 180" fill="none" preserveAspectRatio="none">
+                                <defs>
+                                  <linearGradient id={`tambli-wave-grad-${order.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stopColor="#1D5EFF" />
+                                    <stop offset="50%" stopColor="#FFFFFF" />
+                                    <stop offset="100%" stopColor="#B5F500" />
+                                  </linearGradient>
+                                </defs>
                                 <path
-                                  d="M 70,45 C 177.5,45 177.5,85 285,85 C 392.5,85 392.5,45 500,45 C 607.5,45 607.5,85 715,85 C 822.5,85 822.5,45 930,45"
+                                  d="M 100,48 C 200,48 200,92 300,92 C 400,92 400,48 500,48 C 600,48 600,92 700,92 C 800,92 800,48 900,48"
                                   stroke="#e2e8f0"
-                                  strokeWidth="4"
+                                  strokeWidth="5"
                                   strokeLinecap="round"
                                 />
                                 <path
@@ -584,17 +610,17 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                                   pathLength="1"
                                   d={
                                     isDelivered
-                                      ? "M 70,45 C 177.5,45 177.5,85 285,85 C 392.5,85 392.5,45 500,45 C 607.5,45 607.5,85 715,85 C 822.5,85 822.5,45 930,45"
+                                      ? "M 100,48 C 200,48 200,92 300,92 C 400,92 400,48 500,48 C 600,48 600,92 700,92 C 800,92 800,48 900,48"
                                       : isShipped
-                                      ? "M 70,45 C 177.5,45 177.5,85 285,85 C 392.5,85 392.5,45 500,45 C 607.5,45 607.5,85 715,85"
+                                      ? "M 100,48 C 200,48 200,92 300,92 C 400,92 400,48 500,48 C 600,48 600,92 700,92"
                                       : isPreparing
-                                      ? "M 70,45 C 177.5,45 177.5,85 285,85 C 392.5,85 392.5,45 500,45"
+                                      ? "M 100,48 C 200,48 200,92 300,92 C 400,92 400,48 500,48"
                                       : isPaid
-                                      ? "M 70,45 C 177.5,45 177.5,85 285,85"
-                                      : "M 70,45 C 177.5,45 177.5,45 70,45"
+                                      ? "M 100,48 C 200,48 200,92 300,92"
+                                      : "M 100,48 C 100,48 100,48 100,48"
                                   }
-                                  stroke="#b5f500"
-                                  strokeWidth="4"
+                                  stroke={`url(#tambli-wave-grad-${order.id})`}
+                                  strokeWidth="5"
                                   strokeLinecap="round"
                                 />
                               </svg>
@@ -666,6 +692,13 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                             {/* MOBILE: SERPENTINA ONDULADA CURVA */}
                             <div className="tracker-wave-mobile mobile-only" aria-label="Linha do tempo do pedido">
                               <svg className="tracker-wave-svg" viewBox="0 0 320 530" fill="none" preserveAspectRatio="xMidYMid meet">
+                                <defs>
+                                  <linearGradient id={`tambli-wave-mobile-grad-${order.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stopColor="#1D5EFF" />
+                                    <stop offset="50%" stopColor="#FFFFFF" />
+                                    <stop offset="100%" stopColor="#B5F500" />
+                                  </linearGradient>
+                                </defs>
                                 <path
                                   d="M 45,45 C 45,100 95,100 95,155 C 95,210 45,210 45,265 C 45,320 95,320 95,375 C 95,430 45,430 45,485"
                                   stroke="#e2e8f0"
@@ -686,7 +719,7 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                                       ? "M 45,45 C 45,100 95,100 95,155"
                                       : "M 45,45"
                                   }
-                                  stroke="#b5f500"
+                                  stroke={`url(#tambli-wave-mobile-grad-${order.id})`}
                                   strokeWidth="4"
                                   strokeLinecap="round"
                                 />
@@ -831,11 +864,12 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                     </div>
 
                     {/* Alternador de Detalhes Completo + Devolução/Troca Self-Service */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'nowrap' }}>
                       <button
                         type="button"
                         className="btn-toggle-details"
                         onClick={() => toggleOrder(order.id)}
+                        style={{ width: 'auto', flex: '0 0 auto' }}
                       >
                         <span>{isExpanded ? 'Ocultar detalhes' : 'Ver detalhes'}</span>
                         {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -844,7 +878,7 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                         type="button"
                         className="btn-toggle-details"
                         onClick={() => setReturnOrderModal(order)}
-                        style={{ color: '#2454e8' }}
+                        style={{ color: '#2454e8', width: 'auto', flex: '0 0 auto' }}
                       >
                         <span>Devolver ou trocar</span>
                       </button>
@@ -940,6 +974,7 @@ function mapSellerOrderToDisplay(so: any): OrderDisplay {
                       </div>
                     )}
                   </div>
+                  )}
                 </article>
               )
             })}

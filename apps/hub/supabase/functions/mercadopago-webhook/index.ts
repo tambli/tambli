@@ -17,6 +17,43 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// ==========================================================================
+// Segurança: validação da assinatura HMAC do Mercado Pago (x-signature).
+// Manifest oficial: id:<data.id>;request-id:<x-request-id>;ts:<ts>;
+// Assinatura: HMAC-SHA256(secret, manifest) comparada em tempo constante.
+// ==========================================================================
+async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  )
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))
+  return Array.from(new Uint8Array(signature))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+function parseSignatureHeader(header: string): Record<string, string> {
+  return header
+    .split(',')
+    .map((part) => part.split('='))
+    .filter((pair) => pair.length === 2)
+    .reduce<Record<string, string>>((acc, [key, value]) => {
+      acc[key.trim()] = value.trim()
+      return acc
+    }, {})
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -47,6 +84,48 @@ serve(async (req) => {
     // Detect whether this is an Orders API notification or legacy Payment notification
     const isOrderTopic = rawTopic.startsWith('order') || topicParam === 'order'
     const eventType = rawTopic
+
+    // =========================================================
+    // 0. SEGURANÇA — valida assinatura HMAC do Mercado Pago
+    // =========================================================
+    const webhookSecret = Deno.env.get('MERCADOPAGO_WEBHOOK_SECRET') || ''
+    const allowUnsigned = Deno.env.get('MERCADOPAGO_WEBHOOK_ALLOW_UNSIGNED') === 'true'
+
+    if (!webhookSecret) {
+      if (!allowUnsigned) {
+        console.error('[MP Webhook] MERCADOPAGO_WEBHOOK_SECRET ausente. Requisição rejeitada (fail-closed).')
+        return new Response(JSON.stringify({ success: false, error: 'Webhook secret não configurado.' }), {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
+      console.warn('[MP Webhook] Assinatura ignorada porque MERCADOPAGO_WEBHOOK_ALLOW_UNSIGNED=true (apenas ambiente local).')
+    } else {
+      const signatureHeader = req.headers.get('x-signature') || ''
+      const requestIdHeader = req.headers.get('x-request-id') || ''
+      const signatureParts = parseSignatureHeader(signatureHeader)
+      const timestamp = signatureParts['ts'] || ''
+      const receivedSignature = signatureParts['v1'] || ''
+      const manifestedId = String(resourceId || '').toLowerCase()
+      const manifest = `id:${manifestedId};request-id:${requestIdHeader};ts:${timestamp};`
+
+      if (!timestamp || !receivedSignature) {
+        console.warn('[MP Webhook] Assinatura ausente ou malformada. Requisição rejeitada.')
+        return new Response(JSON.stringify({ success: false, error: 'Assinatura ausente.' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
+
+      const expectedSignature = await hmacSha256Hex(webhookSecret, manifest)
+      if (!safeEqual(expectedSignature, receivedSignature)) {
+        console.warn('[MP Webhook] Assinatura HMAC inválida. Requisição rejeitada.')
+        return new Response(JSON.stringify({ success: false, error: 'Assinatura inválida.' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
+    }
 
     console.log(`[MP Webhook] Evento: ${eventType} | ResourceID: ${resourceId} | IsOrder: ${isOrderTopic}`)
 
@@ -137,11 +216,11 @@ serve(async (req) => {
         console.warn(`[MP Webhook] Falha ao consultar Mercado Pago: ${err.message}`)
       }
     } else {
-      // Mock mode / sem credenciais
-      mpStatus = body?.type === 'payment.approved' || body?.action === 'payment.approved'
-        ? 'paid'
-        : 'pending'
-      orderId = body?.order_id || body?.order_number || body?.external_reference || null
+      // Sem credenciais do Mercado Pago não é possível confirmar o pagamento
+      // server-to-server. Nunca marcamos como pago sem confirmação real.
+      console.warn('[MP Webhook] Token do Mercado Pago ausente: status permanece pendente.')
+      mpStatus = 'pending'
+      orderId = body?.external_reference || body?.order_id || body?.order_number || null
     }
 
     // =========================================================
@@ -193,14 +272,14 @@ serve(async (req) => {
         ;(async () => {
           try {
             const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
-            const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
-            if (supabaseUrl && supabaseAnonKey) {
+            const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+            if (supabaseUrl && serviceKey) {
               await fetch(`${supabaseUrl}/functions/v1/integrations-proxy`, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
-                  'apikey': supabaseAnonKey,
-                  'Authorization': `Bearer ${supabaseAnonKey}`
+                  'apikey': serviceKey,
+                  'Authorization': `Bearer ${serviceKey}`
                 },
                 body: JSON.stringify({
                   provider: 'brevo',

@@ -1,19 +1,9 @@
 /* ==========================================================================
    TAMBLI SITE — CHECKOUT TRANSACTIONAL EMAIL SERVICE
-   Disparo direto e garantido via Brevo SMTP API (CORS habilitado no browser).
+   Todo envio passa por /api/notifications/send-email (BREVO_API_KEY apenas no
+   servidor). Nenhuma chave é embutida no bundle do navegador.
    Templates 100% padrão visual oficial Tambli (Apple inspired).
    ========================================================================== */
-
-const BREVO_API_KEY =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_BREVO_API_KEY) || ''
-
-const SENDER_EMAIL =
-  (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_BREVO_SENDER_EMAIL || import.meta.env?.BREVO_SENDER_EMAIL)) ||
-  'noreply@tambli.com.br'
-
-const SENDER_NAME =
-  (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_BREVO_SENDER_NAME || import.meta.env?.BREVO_SENDER_NAME)) ||
-  'Tambli'
 
 function formatMoney(amount: number): string {
   return new Intl.NumberFormat('pt-BR', {
@@ -36,63 +26,24 @@ async function sendBrevoDirect(params: {
   subject: string
   htmlContent: string
 }): Promise<{ success: boolean; messageId?: string; error?: string }> {
-  // 1. Prioridade: rota server-side (/api/notifications/send-email) usando BREVO_API_KEY do servidor
   try {
     const apiRes = await fetch('/api/notifications/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
     })
-    if (apiRes.ok) {
-      const apiData = await apiRes.json().catch(() => ({}))
-      if (apiData?.success) {
-        console.log(`[checkoutEmail] ✅ E-mail entregue via /api/notifications/send-email para ${params.toEmail}`)
-        return { success: true, messageId: apiData.messageId }
-      }
+
+    const apiData = await apiRes.json().catch(() => ({}))
+    if (apiRes.ok && apiData?.success) {
+      return { success: true, messageId: apiData.messageId }
     }
-  } catch {
-    // fallback para envio direto se estiver em ambiente sem proxy /api
-  }
 
-  if (!BREVO_API_KEY) {
-    console.warn('[checkoutEmail] Chave Brevo não configurada')
-    return { success: false, error: 'Chave Brevo ausente' }
-  }
-
-  try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'api-key': BREVO_API_KEY
-      },
-      body: JSON.stringify({
-        sender: {
-          email: SENDER_EMAIL,
-          name: SENDER_NAME
-        },
-        to: [
-          {
-            email: params.toEmail,
-            name: params.toName || params.toEmail
-          }
-        ],
-        subject: params.subject,
-        htmlContent: params.htmlContent
-      })
-    })
-
-    const data = await res.json().catch(() => ({}))
-    if (res.ok) {
-      console.log(`[checkoutEmail] ✅ E-mail entregue via Brevo para ${params.toEmail} (ID: ${data.messageId})`)
-      return { success: true, messageId: data.messageId }
-    } else {
-      console.warn('[checkoutEmail] ⚠️ Resposta Brevo:', data)
-      return { success: false, error: data.message || 'Falha Brevo' }
+    return {
+      success: false,
+      error: apiData?.error || `Falha ao enviar e-mail (HTTP ${apiRes.status})`,
     }
   } catch (err: any) {
-    console.warn('[checkoutEmail] ⚠️ Erro no fetch Brevo:', err?.message)
-    return { success: false, error: err?.message }
+    return { success: false, error: err?.message || 'Falha de rede ao enviar e-mail' }
   }
 }
 

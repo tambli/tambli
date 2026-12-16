@@ -19,7 +19,9 @@ function errorResponse(status: number, error: string) {
 }
 
 function hasMatchingState(request: Request, state: string | null) {
-  if (!state) return true
+  // State é obrigatório: sem ele não há como garantir que o callback pertence
+  // a um fluxo iniciado por esta aplicação (proteção contra CSRF de OAuth).
+  if (!state) return false
 
   const cookieHeader = request.headers.get('cookie') || ''
   const cookie = cookieHeader.match(/(?:^|;\s*)melhor_envio_oauth_state=([^;]+)/)?.[1]

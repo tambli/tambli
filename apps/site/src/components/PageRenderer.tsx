@@ -12,6 +12,7 @@ import {
   initMotionEffectsRuntime,
 } from '../services/styleEngine'
 import { evaluateDisplayConditions, type DisplayCondition } from '../services/displayConditions'
+import { sanitizeCss } from '../lib/sanitizeHtml'
 
 
 export interface PageData {
@@ -349,7 +350,7 @@ function PageRendererContent({ pageId, product, className, previewData }: PageRe
     <div className={`page-renderer-root ${className || ''}`} style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* ── CONTEÚDO PRINCIPAL DA PÁGINA ── */}
       <main style={{ flex: '1 0 auto' }}>
-        {compiledCSS && <style dangerouslySetInnerHTML={{ __html: compiledCSS }} />}
+        {compiledCSS && <style dangerouslySetInnerHTML={{ __html: sanitizeCss(compiledCSS) }} />}
         {sections.map((section) => {
         const isHideDesktop = section.hide_on_desktop || section.hide_desktop
         const isHideTablet = section.hide_on_tablet || section.hide_tablet

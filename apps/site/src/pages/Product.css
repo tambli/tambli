@@ -644,6 +644,7 @@
 /* ── DESCRIÇÃO ABAIXO DA GALERIA DE IMAGENS (PADRÃO 1:1 MERCADO LIVRE) ── */
 .pdp-gallery-description-block {
   margin-top: 48px;
+  margin-bottom: 96px;
   padding-top: 36px;
   border-top: 1px solid #e5e7eb;
   width: 100%;
@@ -702,7 +703,7 @@
 }
 
 .pdp-tab-collapsible-wrapper.collapsed {
-  max-height: 220px;
+  max-height: 340px;
   overflow: hidden;
 }
 
@@ -2008,6 +2009,7 @@
     order: 3;
     width: 100%;
     margin-top: var(--tkn-space-24);
+    margin-bottom: 64px;
     padding-top: var(--tkn-space-24);
   }
 
@@ -3184,7 +3186,7 @@
 }
 
 .ml-pdp-store-heading { display: flex; align-items: center; gap: 10px; }
-.ml-pdp-store-logo { display: grid; place-items: center; width: 84px; height: 42px; overflow: hidden; border-radius: 8px; background: #b5f500; padding: 6px; box-sizing: border-box; }
+.ml-pdp-store-logo { display: grid; place-items: center; width: 60px; height: 60px; flex-shrink: 0; overflow: hidden; border-radius: 50%; background: #ffffff; border: 1px solid #e5e7eb; padding: 6px; box-sizing: border-box; }
 .ml-pdp-store-logo img { width: 100%; height: 100%; object-fit: contain; }
 .ml-pdp-store-heading strong { display: block; color: #111111; font-size: 14px; }
 .ml-pdp-store-heading span { display: block; margin-top: 3px; color: #666666; font-size: 11px; }
@@ -3193,7 +3195,7 @@
 .ml-pdp-store-actions a, .ml-pdp-store-actions button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 5px; height: 34px; border: 1px solid #287ff0; border-radius: 7px; background: #fff; color: #216fd4; font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .ml-pdp-store-actions a:hover, .ml-pdp-store-actions button:hover { background: #F7F7F7; }
 .ml-pdp-store-meter { height: 7px; margin: 16px 3px 14px; overflow: hidden; border-radius: 99px; background: #d9e1e7; }
-.ml-pdp-store-meter span { display: block; width: 88%; height: 100%; border-radius: inherit; background: #45af23; }
+.ml-pdp-store-meter span { display: block; width: 88%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2454e8 0%, #3479ff 28%, #ffffff 52%, #b8f66a 76%, #cefb33 100%); }
 .ml-pdp-store-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
 .ml-pdp-store-metrics div { display: flex; flex-direction: column; gap: 3px; }
 .ml-pdp-store-metrics b { color: #333333; font-size: 12px; }
@@ -4867,3 +4869,518 @@
 }
 .product-detail-page-root .ml-pdp-buy-box .jet-product-quantity button { flex: 0 0 44px; }
 .product-detail-page-root .ml-pdp-buy-box .jet-product-quantity:focus-within { outline: 2px solid #1748d8; outline-offset: 2px; }
+
+
+/* ── RESPONSIVIDADE MOBILE: SEQUÊNCIA 1:1 MERCADO LIVRE (PERGUNTAS & OPINIÕES APÓS COMPRA) ── */
+.tkn-pdp-reviews-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.tkn-pdp-reviews-mobile-only {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  .tkn-pdp-reviews-desktop-only {
+    display: none !important;
+  }
+
+  .tkn-pdp-reviews-mobile-only {
+    display: block;
+    box-sizing: border-box;
+  }
+
+  .tkn-pdp-reviews-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+
+/* ── SELETOR DE QUANTIDADE FULL-WIDTH + BOTÕES EXTRAS ALINHADOS ── */
+.tkx-qty-stepper {
+  width: 100% !important;
+  max-width: 100% !important;
+  display: grid !important;
+  grid-template-columns: 48px 1fr 48px !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+
+.tkx-qty-stepper button,
+.tkx-qty-stepper input {
+  width: 100% !important;
+  text-align: center !important;
+}
+
+.tkx-extra-actions {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+.tkx-btn-immediate {
+  background: #e8f8ee !important;
+  color: #00a650 !important;
+  border: 1px solid rgba(0, 166, 80, 0.28) !important;
+  border-radius: 8px !important;
+}
+
+.tkx-btn-whatsapp {
+  background: #ffffff !important;
+  border: 1px solid #00a650 !important;
+  color: #00a650 !important;
+  border-radius: 8px !important;
+}
+
+/* ==========================================================================
+   UPGRADES PDP TAMBLI — ZOOM, LIGHTBOX, SHARE, GARANTIAS, HIGHLIGHTS & RELATED
+   ========================================================================== */
+
+.tkn-pdp-share-btn {
+  position: absolute;
+  top: 14px;
+  right: 60px;
+  z-index: 6;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: rgba(255, 255, 255, 0.94);
+  color: #111827;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.tkn-pdp-share-btn:hover {
+  background: #f5f5f7;
+  border-color: #d1d5db;
+}
+
+.tkn-pdp-share-btn.copied {
+  background: #e8f8ee;
+  border-color: rgba(0, 166, 80, 0.35);
+  color: #00a650;
+}
+
+.main-image-frame.is-zoomable {
+  overflow: hidden;
+  cursor: zoom-in;
+  border-radius: 10px;
+}
+
+.main-image-frame.is-zoomable .main-product-img {
+  transition: transform 0.16s ease-out;
+  will-change: transform;
+}
+
+.tkn-pdp-zoom-hint {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.72);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.main-image-frame.is-zoomable:hover .tkn-pdp-zoom-hint {
+  opacity: 1;
+}
+
+/* Lightbox em tela cheia */
+.tkn-pdp-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.tkn-pdp-lightbox-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto 12px;
+}
+
+.tkn-pdp-lightbox-counter {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tkn-pdp-lightbox-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tkn-pdp-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.tkn-pdp-lightbox-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  min-height: 0;
+}
+
+.tkn-pdp-lightbox-img {
+  max-width: 100%;
+  max-height: 82vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 16px;
+}
+
+.tkn-pdp-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tkn-pdp-lightbox-nav.prev { left: 12px; }
+.tkn-pdp-lightbox-nav.next { right: 12px; }
+
+/* Garantias da Buy Box (Padrão Tambli Flat) */
+.tkn-pdp-guarantees {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tkn-pdp-guarantee-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4b5563;
+}
+
+.tkn-pdp-guarantee-item strong {
+  color: #111827;
+  font-weight: 600;
+}
+
+.tkn-pdp-guarantee-icon {
+  color: #1748d8;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Destaques rápidos ("O que você precisa saber") */
+.tkn-pdp-highlights {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.tkn-pdp-highlights-title {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.tkn-pdp-highlights-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4b5563;
+}
+
+.tkn-pdp-highlights-link {
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #1748d8;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tkn-pdp-highlights-link:hover {
+  text-decoration: underline;
+}
+
+/* Produtos Relacionados (Abaixo do conteúdo principal) */
+.tkn-pdp-related-section {
+  padding: 48px 0 56px;
+  border-top: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+
+.tkn-pdp-related-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.tkn-pdp-related-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.01em;
+}
+
+.tkn-pdp-related-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 1024px) {
+  .tkn-pdp-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tkn-pdp-related-section {
+    padding: 36px 16px 40px;
+  }
+  .tkn-pdp-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Seletor de Variações (Padrão Tambli — sem fricção) */
+.tkn-pdp-variants {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tkn-pdp-variant-label {
+  font-size: 13px;
+  color: #4b5563;
+  margin-bottom: 6px;
+}
+
+.tkn-pdp-variant-label strong {
+  color: #111827;
+  font-weight: 600;
+}
+
+.tkn-pdp-variant-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tkn-pdp-variant-pill {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.tkn-pdp-variant-pill:hover {
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.tkn-pdp-variant-pill.active {
+  border-color: #1748d8;
+  background: #eef2ff;
+  color: #1748d8;
+  font-weight: 600;
+}
+
+/* Barra Fixa de Compra ao Rolar (Sticky Buy Bar — Apple/Tambli Glass com produto sobreposto) */
+.tkn-pdp-sticky-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 12px 24px;
+  overflow: visible;
+}
+
+.tkn-pdp-sticky-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: visible;
+}
+
+.tkn-pdp-sticky-product {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  overflow: visible;
+}
+
+.tkn-pdp-sticky-thumb {
+  position: relative;
+  z-index: 10;
+  width: 88px;
+  height: 88px;
+  margin-top: -44px;
+  margin-bottom: -6px;
+  margin-right: 6px;
+  object-fit: contain;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  flex-shrink: 0;
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.18));
+  transition: transform 0.2s ease;
+}
+
+.tkn-pdp-sticky-bar:hover .tkn-pdp-sticky-thumb {
+  transform: translateY(-3px);
+}
+
+.tkn-pdp-sticky-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tkn-pdp-sticky-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 520px;
+}
+
+.tkn-pdp-sticky-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1748d8;
+}
+
+.tkn-pdp-sticky-price small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #00a650;
+}
+
+.tkn-pdp-sticky-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.tkn-pdp-sticky-cart-btn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid #1748d8;
+  background: #ffffff;
+  color: #1748d8;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tkn-pdp-sticky-buy-btn {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 8px;
+  border: none;
+  background: #1748d8;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tkn-pdp-sticky-buy-btn:hover {
+  background: #1034b5;
+}
+
+@media (max-width: 640px) {
+  .tkn-pdp-sticky-title {
+    max-width: 170px;
+    font-size: 13px;
+  }
+  .tkn-pdp-sticky-cart-btn {
+    display: none;
+  }
+}

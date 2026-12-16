@@ -9,7 +9,9 @@ const ROTEIA_BASE_URL =
   'https://api.roteia.ai/v1'
 
 const ROTEIA_API_KEY =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ROTEIA_API_KEY) ||
+  // Chave de IA nunca vai para o bundle público. Em produção o chat deve
+  // passar por uma rota server-side autenticada (api/ai/chat).
+  (typeof process !== 'undefined' && process.env?.ROTEIA_API_KEY) ||
   ''
 
 const ROTEIA_DEFAULT_MODEL =
@@ -48,7 +50,7 @@ export async function createRoteiaChatCompletion(params: {
   temperature?: number
 }): Promise<RoteiaChatCompletion> {
   if (!ROTEIA_API_KEY) {
-    throw new Error('Roteia não configurada: defina VITE_ROTEIA_API_KEY no .env')
+    throw new Error('Roteia não configurada: use a rota server-side com ROTEIA_API_KEY')
   }
 
   const res = await fetch(`${ROTEIA_BASE_URL.replace(/\/$/, '')}/chat/completions`, {

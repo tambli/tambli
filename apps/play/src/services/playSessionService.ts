@@ -34,27 +34,9 @@ export class PlaySessionService {
   }
 
   /**
-   * Confirmação segura de pagamento delegada para o banco (simula o efeito do Webhook do Gateway)
-   * NUNCA é o frontend que ativa o módulo - é o banco de dados que executa a transação atômica.
+   * A confirmação de pagamento é responsabilidade exclusiva do webhook do
+   * gateway (server-side). O frontend nunca marca uma sessão como paga.
    */
-  async confirmPayment(sessionId: string, gateway: string = 'mercadopago', gatewayId?: string): Promise<{ success: boolean; data?: any; error?: string }> {
-    try {
-      const { data, error } = await supabase.rpc('fn_confirm_checkout_payment', {
-        p_session_id: sessionId,
-        p_payment_gateway: gateway,
-        p_gateway_id: gatewayId || `tx_${Date.now()}`,
-        p_gateway_response: { confirmed_via: 'play_gateway_adapter', timestamp: new Date().toISOString() }
-      })
-
-      if (error) {
-        return { success: false, error: error.message }
-      }
-
-      return { success: true, data }
-    } catch (err: any) {
-      return { success: false, error: err.message }
-    }
-  }
 
   /**
    * Cria sessão de teste para Platform Billing (para homologação e contratação SaaS)

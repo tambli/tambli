@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { logActivity } from '@/lib/activity-logger'
+import { requireStaff } from '@/lib/require-staff'
 
 export async function POST(req: NextRequest) {
   try {
+    const access = await requireStaff()
+    if ('response' in access) return access.response
+
     const { orderId, newStatus } = await req.json()
 
     if (!orderId || !newStatus) {

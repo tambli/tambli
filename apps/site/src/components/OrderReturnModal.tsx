@@ -82,7 +82,7 @@ export default function OrderReturnModal({ orderNumber, customerEmail, customerN
         {done ? (
           <div style={{ textAlign: 'center', padding: '16px 8px' }}>
             <CheckCircle2 size={44} color="#00a650" style={{ margin: '0 auto 12px' }} />
-            <h3 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 600 }}>Solicitação registrada!</h3>
+            <h3 style={{ margin: '0 0 8px', fontSize: 20, fontWeight: 600 }}>Solicitação registrada</h3>
             <p style={{ margin: '0 0 20px', fontSize: 14, color: '#555', lineHeight: 1.5 }}>
               Enviamos a confirmação para o seu e-mail. Você receberá o código de postagem gratuita em até 24h úteis.
             </p>
@@ -115,10 +115,10 @@ export default function OrderReturnModal({ orderNumber, customerEmail, customerN
             </select>
 
             <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 }}>Detalhes adicionais (opcional)</label>
-            <textarea rows={3} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Conte brevemente o que aconteceu..." style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #d1d5db', marginBottom: 18, fontSize: 14, boxSizing: 'border-box', fontFamily: 'inherit' }} />
+            <textarea rows={3} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Conte brevemente o que aconteceu…" style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #d1d5db', marginBottom: 18, fontSize: 14, boxSizing: 'border-box', fontFamily: 'inherit' }} />
 
             <button type="submit" disabled={submitting} style={{ width: '100%', height: 46, border: 0, borderRadius: 6, background: '#3483fa', color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer' }}>
-              {submitting ? 'Enviando solicitação...' : 'Confirmar solicitação'}
+              {submitting ? 'Enviando solicitação…' : 'Confirmar solicitação'}
             </button>
           </form>
         )}

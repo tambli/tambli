@@ -69,3 +69,49 @@ export async function loadWhatsappSettings(): Promise<WhatsappSettings> {
     }
   }
 }
+
+export interface FreeShippingSettings {
+  enabled: boolean
+  minOrderValue: number
+}
+
+export const DEFAULT_FREE_SHIPPING_SETTINGS: FreeShippingSettings = {
+  enabled: false,
+  minOrderValue: 199,
+}
+
+const FREE_SHIPPING_KEY = 'free_shipping_settings'
+const FREE_SHIPPING_LOCAL_KEY = 'tambli_free_shipping_settings_v1'
+
+export async function loadFreeShippingSettings(): Promise<FreeShippingSettings> {
+  try {
+    const { data, error } = await supabase
+      .from('marketplace_store_state')
+      .select('payload')
+      .eq('key', FREE_SHIPPING_KEY)
+      .maybeSingle()
+
+    if (!error && data?.payload && typeof data.payload === 'object' && !Array.isArray(data.payload)) {
+      const p = data.payload as Partial<FreeShippingSettings>
+      const resolved: FreeShippingSettings = {
+        enabled: Boolean(p.enabled),
+        minOrderValue: Number(p.minOrderValue) > 0 ? Number(p.minOrderValue) : DEFAULT_FREE_SHIPPING_SETTINGS.minOrderValue,
+      }
+      try { localStorage.setItem(FREE_SHIPPING_LOCAL_KEY, JSON.stringify(resolved)) } catch {}
+      return resolved
+    }
+  } catch {}
+
+  try {
+    const raw = localStorage.getItem(FREE_SHIPPING_LOCAL_KEY)
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<FreeShippingSettings>
+      return {
+        enabled: Boolean(p.enabled),
+        minOrderValue: Number(p.minOrderValue) > 0 ? Number(p.minOrderValue) : DEFAULT_FREE_SHIPPING_SETTINGS.minOrderValue,
+      }
+    }
+  } catch {}
+
+  return DEFAULT_FREE_SHIPPING_SETTINGS
+}

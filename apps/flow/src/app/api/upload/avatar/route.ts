@@ -1,26 +1,32 @@
- 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { requireStaff } from '@/lib/require-staff'
 
 let _supabase: SupabaseClient<any> | null = null
 function getSupabase(): SupabaseClient<any> {
   if (!_supabase) {
-    _supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !key) throw new Error('Configuração segura do Supabase ausente no servidor.')
+    _supabase = createClient(url, key)
   }
   return _supabase
 }
 
 export async function POST(request: NextRequest) {
   try {
+    const access = await requireStaff()
+    if ('response' in access) return access.response
+
+    // O dono do arquivo é sempre o usuário autenticado. Nunca confiar em
+    // userId vindo do FormData (poderia sobrescrever o avatar de outra conta).
+    const userId = access.user.id
+
     const formData = await request.formData()
     const file = formData.get('file') as File | null
-    const userId = formData.get('userId') as string | null
 
-    if (!file || !userId) {
-      return NextResponse.json({ error: 'File and userId are required' }, { status: 400 })
+    if (!file) {
+      return NextResponse.json({ error: 'File is required' }, { status: 400 })
     }
 
     const supabase = getSupabase()

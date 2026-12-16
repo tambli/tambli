@@ -1,15 +1,13 @@
 /* ==========================================================================
    TEKNIX SITE — CLIENT NOTIFICATION DISPATCHER
    Central de despacho de eventos do SITE para o @teknix/core.
-   A chave Brevo é injetada pelo ambiente Vite (VITE_BREVO_API_KEY).
+   O envio de e-mail é delegado para /api/notifications/send-email; nenhuma
+   chave de e-mail é embutida no bundle público.
    ========================================================================== */
 
 import { NotificationService, type EventType } from '../../../../packages/core/src/index'
 
-// Instância local do SITE — chave Brevo injetada do ambiente Vite
-const siteNotificationService = new NotificationService(
-  import.meta.env.VITE_BREVO_API_KEY || ''
-)
+const siteNotificationService = new NotificationService()
 
 /* --------------------------------------------------------------------------
    dispatchSiteNotification — Eventos de pedido e loja

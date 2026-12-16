@@ -1,16 +1,20 @@
 import { NextResponse } from 'next/server'
 import { getValidTokenBySellerId } from '@/services/mercadolivre/client'
 import { createClient } from '@supabase/supabase-js'
+import { requireStaff } from '@/lib/require-staff'
 
 function getSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) throw new Error('Configuração segura do Supabase ausente no servidor.')
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
 }
 
 export async function GET(request: Request) {
   try {
+    const access = await requireStaff()
+    if ('response' in access) return access.response
+
     const { searchParams } = new URL(request.url)
     const orderId = searchParams.get('order_id')
     const sellerId = searchParams.get('seller_id')
@@ -90,6 +94,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const access = await requireStaff()
+    if ('response' in access) return access.response
+
     const body = await request.json()
     const { order_id, text, seller_id, buyer_id } = body
 

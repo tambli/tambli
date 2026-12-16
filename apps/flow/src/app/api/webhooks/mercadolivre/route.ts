@@ -1,10 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
 import { enqueueAndProcessWebhook } from '@/services/mercadolivre/webhookProcessor'
+import { requireWebhookSignature } from '@/lib/webhook-signature'
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json()
+    const rawBody = await req.text()
+
+    // O Mercado Livre não assina o payload nativamente. Se houver um bridge
+    // com segredo compartilhado (MERCADOLIVRE_WEBHOOK_SECRET), exigimos HMAC;
+    // caso contrário o processador confirma o evento server-to-server na API.
+    if (process.env.MERCADOLIVRE_WEBHOOK_SECRET) {
+      const rejected = requireWebhookSignature(req, rawBody, { secretEnv: 'MERCADOLIVRE_WEBHOOK_SECRET' })
+      if (rejected) return rejected
+    }
+
+    const body = JSON.parse(rawBody)
     const { resource, topic, user_id } = body
 
     if (!user_id) {

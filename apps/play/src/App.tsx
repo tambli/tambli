@@ -15,7 +15,6 @@ export const App: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedMethod, setSelectedMethod] = useState<'pix' | 'credit_card'>('pix')
-  const [isConfirming, setIsConfirming] = useState(false)
   const [launchingModule, setLaunchingModule] = useState<string | null>(null)
 
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
@@ -24,6 +23,17 @@ export const App: React.FC = () => {
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   const siteBaseUrl = isLocalHost ? 'http://localhost:5173' : 'https://tambli.com.br'
+
+  // Escuta saída do iframe (quando o cliente clica no logo/sacola/produto dentro do Checkout)
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'TAMBLI_PLAY_EXIT' && typeof event.data?.url === 'string') {
+        window.location.href = event.data.url
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
 
   // Redireciona raiz pura do Play (/) para a Home do Site; remove /checkout se vier na URL
   useEffect(() => {
@@ -109,19 +119,8 @@ export const App: React.FC = () => {
     }
   }, [sessionId])
 
-  // Confirmação de pagamento segura (aciona RPC no banco)
-  const handleConfirmPayment = async () => {
-    if (!session) return
-    setIsConfirming(true)
-    const res = await playSessionService.confirmPayment(session.id, 'mercadopago')
-    setIsConfirming(false)
-
-    if (res.success) {
-      setSession(prev => (prev ? { ...prev, payment_status: 'paid' } : null))
-    } else {
-      alert(`Falha ao confirmar pagamento: ${res.error}`)
-    }
-  }
+  // O pagamento é confirmado exclusivamente pelo webhook server-side do gateway.
+  // O status chega por Realtime no canal `checkout_sessions` acima.
 
   // Criar sessão de teste (para validação do fluxo SaaS)
   const handleCreateTestBilling = async (moduleKey: string) => {
@@ -296,18 +295,9 @@ export const App: React.FC = () => {
 
             {/* Conteúdo do Método Selecionado */}
             {selectedMethod === 'pix' ? (
-              <PixPayment
-                session={session}
-                onPaymentConfirmed={handleConfirmPayment}
-                onSimulateWebhook={handleConfirmPayment}
-                isConfirming={isConfirming}
-              />
+              <PixPayment session={session} />
             ) : (
-              <CreditCardPayment
-                session={session}
-                onPaymentConfirmed={handleConfirmPayment}
-                isConfirming={isConfirming}
-              />
+              <CreditCardPayment session={session} />
             )}
           </div>
 

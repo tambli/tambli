@@ -64,8 +64,10 @@ function HubLayoutContent() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [showUserDropdown, setShowUserDropdown] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
+  const [openMkpMenu, setOpenMkpMenu] = useState<string | null>(null)
   const notifDropdownRef = useRef<HTMLDivElement>(null)
   const userDropdownRef = useRef<HTMLDivElement>(null)
+  const mkpNavRef = useRef<HTMLElement>(null)
   const location = useLocation()
   const navigate = useNavigate()
   const { signOut } = useAuth()
@@ -109,12 +111,17 @@ function HubLayoutContent() {
           setShowUserDropdown(false)
         }
       }
+
+      if (mkpNavRef.current && !mkpNavRef.current.contains(target)) {
+        setOpenMkpMenu(null)
+      }
     }
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setShowNotifications(false)
         setShowUserDropdown(false)
+        setOpenMkpMenu(null)
       }
     }
 
@@ -124,10 +131,13 @@ function HubLayoutContent() {
       document.body.style.overflow = 'hidden'
     }
 
-    const handlePop = () => setShowUserDropdown(false)
+    const handlePop = () => {
+      setShowUserDropdown(false)
+      setOpenMkpMenu(null)
+    }
     window.addEventListener('popstate', handlePop)
 
-    if (showNotifications || showUserDropdown) {
+    if (showNotifications || showUserDropdown || openMkpMenu) {
       document.addEventListener('mousedown', handleDocumentClick)
       document.addEventListener('touchstart', handleDocumentClick)
       document.addEventListener('keydown', handleKeyDown)
@@ -142,7 +152,11 @@ function HubLayoutContent() {
       document.removeEventListener('touchstart', handleDocumentClick)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [showNotifications, showUserDropdown])
+  }, [showNotifications, showUserDropdown, openMkpMenu])
+
+  useEffect(() => {
+    setOpenMkpMenu(null)
+  }, [location.pathname, location.search])
 
   function cleanNotificationText(text: string): string {
     if (!text) return ''
@@ -312,9 +326,9 @@ function HubLayoutContent() {
       ]
     },
     {
-      section: 'Negócios & Ecossistema',
+      section: 'Ecossistema',
       items: [
-        { icon: 'store', label: 'Empresas & Negócios', path: '/hub/negocios', perm: 'businesses.view' },
+        { icon: 'users', label: 'Vendedores', path: '/hub/marketplace', perm: 'businesses.view' },
         { icon: 'template', label: 'Governança de Módulos', path: '/hub/governanca', perm: 'modules.view' },
       ]
     },
@@ -329,7 +343,6 @@ function HubLayoutContent() {
     {
       section: 'Conteúdo',
       items: [
-        { icon: 'layout', label: 'Páginas', path: '/hub/paginas', perm: 'pages.view' },
         { icon: 'blog', label: 'Blog', path: '/hub/blog', perm: 'pages.view' },
         { icon: 'ads', label: 'Ads', path: '/hub/ads', perm: 'pages.view' },
       ]
@@ -517,10 +530,163 @@ function HubLayoutContent() {
 
         {/* ── Desktop Header — título + pill (FLOW 1:1) ── */}
         <header className="hub-header hub-desktop-header">
-          <div className="hub-header-left">
-            <h1 className="hub-page-title">
-              {getPageTitle(location.pathname)}
-            </h1>
+          <div className="hub-header-left" style={{ display: 'flex', alignItems: 'center', gap: 24, minWidth: 0 }}>
+            {!(location.pathname.startsWith('/hub/negocios') || location.pathname.startsWith('/hub/marketplace')) && (
+              <h1 className="hub-page-title">
+                {getPageTitle(location.pathname)}
+              </h1>
+            )}
+            {(location.pathname.startsWith('/hub/negocios') || location.pathname.startsWith('/hub/marketplace')) && (() => {
+              const pathParts = location.pathname.replace(/^\/hub\/(?:negocios|marketplace)\/?/, '').split('/').filter(Boolean)
+              const activeTab = pathParts[0] || 'resumo'
+              const activeView = pathParts[1] || ''
+              const params = new URLSearchParams(location.search)
+              const activeStatus = params.get('status') || 'all'
+              const isSellerDetail = location.pathname.startsWith('/hub/negocios/vendedor/') || location.pathname.startsWith('/hub/marketplace/vendedor/')
+
+              type PopupItem =
+                | { type: 'label'; label: string }
+                | { type: 'link'; label: string; to: string; match: boolean; hint?: string }
+                | { type: 'external'; label: string; href: string }
+                | { type: 'sep' }
+
+              const menus: { id: string; label: string; active: boolean; to?: string; items?: PopupItem[] }[] = [
+                {
+                  id: 'resumo',
+                  label: 'Resumo',
+                  active: !isSellerDetail && activeTab === 'resumo',
+                  to: '/hub/marketplace',
+                },
+                {
+                  id: 'vendedores',
+                  label: 'Vendedores',
+                  active: isSellerDetail || activeTab === 'vendedores' || activeTab === 'empresas',
+                  items: [
+                    { type: 'label', label: 'Contas & KYC' },
+                    { type: 'link', label: 'Todos os vendedores', to: '/hub/marketplace/vendedores', match: activeTab === 'vendedores' && !activeView && activeStatus === 'all' },
+                    { type: 'link', label: 'Aguardando aprovação', to: '/hub/marketplace/vendedores?status=pending', match: activeTab === 'vendedores' && activeStatus === 'pending' },
+                    { type: 'link', label: 'Em revisão', to: '/hub/marketplace/vendedores?status=under_review', match: activeTab === 'vendedores' && activeStatus === 'under_review' },
+                    { type: 'link', label: 'Suspensos', to: '/hub/marketplace/vendedores?status=suspended', match: activeTab === 'vendedores' && activeStatus === 'suspended' },
+                    { type: 'sep' },
+                    { type: 'label', label: 'Qualidade & Empresas' },
+                    { type: 'link', label: 'Reputação & SLA', to: '/hub/marketplace/vendedores/reputacao', match: activeTab === 'vendedores' && activeView === 'reputacao' },
+                    { type: 'link', label: 'Empresas & negócios', to: '/hub/marketplace/empresas', match: activeTab === 'empresas' },
+                  ],
+                },
+                {
+                  id: 'ofertas',
+                  label: 'Ofertas',
+                  active: !isSellerDetail && activeTab === 'ofertas',
+                  items: [
+                    { type: 'link', label: 'Todas as ofertas', to: '/hub/marketplace/ofertas', match: activeTab === 'ofertas' && !activeView },
+                    { type: 'link', label: 'Moderação de anúncios', to: '/hub/marketplace/ofertas/revisao', match: activeTab === 'ofertas' && activeView === 'revisao' },
+                  ],
+                },
+                {
+                  id: 'governanca',
+                  label: 'Governança',
+                  active: !isSellerDetail && activeTab === 'governanca',
+                  items: [
+                    { type: 'link', label: 'Campanhas & promoções', to: '/hub/marketplace/governanca/campanhas', match: activeTab === 'governanca' && activeView === 'campanhas' },
+                    { type: 'link', label: 'Auditoria do marketplace', to: '/hub/marketplace/governanca/auditoria', match: activeTab === 'governanca' && (!activeView || activeView === 'auditoria') },
+                  ],
+                },
+                {
+                  id: 'ecossistema',
+                  label: 'Ecossistema',
+                  active: false,
+                  items: [
+                    { type: 'external', label: 'Portal do vendedor ↗', href: 'http://localhost:5177/painel' },
+                    { type: 'external', label: 'Tambli Developers ↗', href: 'http://localhost:5178' },
+                  ],
+                },
+              ]
+
+              return (
+                <nav ref={mkpNavRef} className="hub-mkp-nav" aria-label="Navegação de vendedores">
+                  {menus.map((menu) => {
+                    const isOpen = openMkpMenu === menu.id
+                    if (!menu.items) {
+                      return (
+                        <button
+                          key={menu.id}
+                          type="button"
+                          onClick={() => {
+                            setOpenMkpMenu(null)
+                            if (menu.to) navigate(menu.to)
+                          }}
+                          className={`hub-mkp-menu-btn${menu.active ? ' active' : ''}`}
+                        >
+                          {menu.label}
+                        </button>
+                      )
+                    }
+
+                    return (
+                      <div key={menu.id} className="hub-mkp-menu-wrap">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-haspopup="menu"
+                          onClick={() => setOpenMkpMenu(isOpen ? null : menu.id)}
+                          className={`hub-mkp-menu-btn${menu.active ? ' active' : ''}${isOpen ? ' open' : ''}`}
+                        >
+                          <span>{menu.label}</span>
+                          <ChevronDown size={13} />
+                        </button>
+
+                        {isOpen && (
+                          <div className="hub-mkp-popup" role="menu">
+                            {menu.items.map((item, idx) => {
+                              if (item.type === 'sep') {
+                                return <div key={`sep-${idx}`} className="hub-mkp-popup-sep" />
+                              }
+                              if (item.type === 'label') {
+                                return (
+                                  <div key={`lbl-${idx}`} className="hub-mkp-popup-label">
+                                    {item.label}
+                                  </div>
+                                )
+                              }
+                              if (item.type === 'external') {
+                                return (
+                                  <a
+                                    key={item.href}
+                                    href={item.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    role="menuitem"
+                                    className="hub-mkp-popup-item"
+                                    onClick={() => setOpenMkpMenu(null)}
+                                  >
+                                    <span>{item.label}</span>
+                                  </a>
+                                )
+                              }
+                              return (
+                                <button
+                                  key={item.to}
+                                  type="button"
+                                  role="menuitem"
+                                  className={`hub-mkp-popup-item${item.match ? ' active' : ''}`}
+                                  onClick={() => {
+                                    setOpenMkpMenu(null)
+                                    navigate(item.to)
+                                  }}
+                                >
+                                  <span>{item.label}</span>
+                                  {item.hint && <span className="hub-mkp-popup-hint">{item.hint}</span>}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </nav>
+              )
+            })()}
           </div>
 
           <div className="hub-header-right">

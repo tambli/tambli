@@ -14,7 +14,7 @@
 
 /* ── NAVEGAÇÃO LATERAL ── */
 .cb-account-sidebar {
-  width: 248px;
+  width: 304px;
   background-color: #f7f7f7;
   color: #242424;
   padding: var(--tkn-space-24) var(--tkn-space-16);
@@ -100,21 +100,22 @@
 .cb-account-logout-btn {
   width: 100%;
   padding: var(--tkn-space-8) 0;
-  background: transparent;
+  background: transparent !important;
   border: 0;
   border-radius: 4px;
-  color: #676767;
+  color: #dc2626 !important;
   text-align: left;
   font-family: inherit;
   font-size: var(--tkn-text-13);
   font-weight: var(--tkn-weight-semibold);
+  text-decoration: none !important;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .cb-account-logout-btn:hover {
-  color: #242424;
-  text-decoration: underline;
+  color: #b91c1c !important;
+  text-decoration: underline !important;
 }
 
 /* ── CONTEÚDO PRINCIPAL DIREITA ── */
@@ -271,7 +272,7 @@
 .cb-account-detail-content { padding: var(--tkn-space-32); border: 1px solid #e6e6e6; border-radius: 16px; background: #fff; }
 .cb-account-detail .cb-modal-header { align-items: flex-start; gap: var(--tkn-space-16); border: 0; margin-bottom: var(--tkn-space-32); padding-bottom: 0; }
 .cb-profile-heading { display:flex; align-items:center; gap:var(--tkn-space-16); min-width:0; }
-.cb-profile-avatar { width:56px; height:56px; display:grid; place-items:center; flex:0 0 auto; overflow:hidden; border-radius:50%; background:#171717; color:#fff; font-size:var(--tkn-text-16); font-weight:var(--tkn-weight-semibold); }
+.cb-profile-avatar { width:56px; height:56px; display:grid; place-items:center; flex:0 0 auto; overflow:hidden; border-radius:50%; background:#1D5EFF; color:#fff; font-size:var(--tkn-text-16); font-weight:var(--tkn-weight-semibold); }
 .cb-profile-avatar img { width:100%; height:100%; object-fit:cover; }
 .cb-profile-avatar-upload { position:relative; display:block; flex:0 0 auto; cursor:pointer; }
 .cb-profile-avatar-upload input { position:absolute; inline-size:1px; block-size:1px; opacity:0; pointer-events:none; }
@@ -548,4 +549,488 @@
   background: rgb(255 255 255 / 80%);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+/* ==========================================================================
+   TAMBLI BENTO ACCOUNT HUB (/conta — PADRÃO APPLE/TAMBLI, SEM SIDEBAR GENÉRICA)
+   ========================================================================== */
+
+.cb-account-wrapper.tkn-account-hub-layout {
+  display: block;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+
+.tkn-account-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.tkn-account-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px 28px;
+  border-radius: 16px;
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.tkn-account-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tkn-account-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: #1D5EFF;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tkn-account-identity-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tkn-account-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: #111827;
+  letter-spacing: -0.02em;
+}
+
+.tkn-account-verified-pill {
+  font-size: 12px;
+  font-weight: 500;
+  color: #059669;
+  background: #ecfdf5;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.tkn-account-email {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #52525b;
+}
+
+.tkn-account-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tkn-account-hero-primary {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: #1D5EFF;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.16s ease;
+}
+
+.tkn-account-hero-primary:hover {
+  background: #1449d6;
+}
+
+.tkn-account-hero-logout {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.tkn-account-hero-logout:hover {
+  background: #f9fafb;
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+/* Bento Grid 3 Colunas */
+.tkn-account-bento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tkn-bento-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  text-decoration: none;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.tkn-bento-card:hover {
+  border-color: transparent;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(135deg, #1D5EFF 0%, #FFFFFF 50%, #B5F500 100%) border-box;
+  transform: translateY(-2px);
+}
+
+.tkn-bento-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tkn-bento-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #f5f5f7;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.tkn-bento-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.tkn-bento-icon.is-green {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.tkn-bento-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #059669;
+  background: #ecfdf5;
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+
+.tkn-bento-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.tkn-bento-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #52525b;
+}
+
+/* Faixa de Atendimento */
+.tkn-account-support-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.tkn-account-support-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.tkn-account-support-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #52525b;
+}
+
+.tkn-account-support-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tkn-account-support-whatsapp {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(5, 150, 105, 0.35);
+  background: #ecfdf5;
+  color: #059669;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tkn-account-support-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tkn-account-support-btn:hover {
+  background: #f5f5f7;
+}
+
+@media (max-width: 900px) {
+  .tkn-account-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .cb-account-wrapper.tkn-account-hub-layout {
+    padding: 24px 16px 48px;
+  }
+  .tkn-account-hero {
+    padding: 20px;
+  }
+  .tkn-account-bento {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   UNSLOP EDITORIAL ASYMMETRIC BENTO (/conta — PASSAPORTE TAMBLI + GRID 12 COL)
+   ========================================================================== */
+
+.tkn-account-editorial-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Cartão Passaporte Tambli (5 cols — One Bright Element em Azul Oficial Tambli #1D5EFF) */
+.tkn-passport-card {
+  grid-column: span 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 236px;
+  padding: 28px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #1D5EFF 0%, #1444cc 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 24px rgba(29, 94, 255, 0.16);
+}
+
+.tkn-passport-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tkn-passport-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.tkn-passport-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.tkn-passport-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #B5F500;
+}
+
+.tkn-passport-body {
+  margin: 24px 0 20px;
+}
+
+.tkn-passport-name {
+  margin: 0 !important;
+  font-size: 24px !important;
+  line-height: 1.15 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.025em !important;
+  color: #ffffff !important;
+}
+
+.tkn-passport-email {
+  margin: 6px 0 0 !important;
+  font-size: 13px !important;
+  color: rgba(255, 255, 255, 0.82) !important;
+}
+
+.tkn-passport-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.tkn-passport-brand {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.tkn-passport-logout {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tkn-passport-logout:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Card Destaque Meus Pedidos (7 cols) */
+.tkn-bento-featured {
+  grid-column: span 7;
+  justify-content: space-between;
+  min-height: 224px;
+  background: #ffffff;
+}
+
+.tkn-bento-col-4 { grid-column: span 4; }
+.tkn-bento-col-5 { grid-column: span 5; }
+.tkn-bento-col-7 { grid-column: span 7; }
+
+.tkn-bento-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.tkn-bento-head .tkn-bento-icon {
+  margin-bottom: 0;
+}
+
+.tkn-bento-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tkn-bento-head-right .tkn-bento-pill {
+  margin-bottom: 0;
+}
+
+.tkn-bento-index {
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #a1a1aa;
+}
+
+.tkn-bento-title--lg {
+  font-size: 20px;
+  letter-spacing: -0.015em;
+}
+
+.tkn-bento-cta {
+  margin-top: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1D5EFF;
+}
+
+.tkn-bento-arrow {
+  transition: transform 0.18s ease;
+}
+
+.tkn-bento-featured:hover .tkn-bento-arrow {
+  transform: translateX(4px);
+}
+
+@media (max-width: 900px) {
+  .tkn-passport-card,
+  .tkn-bento-featured,
+  .tkn-bento-col-7,
+  .tkn-bento-col-5 {
+    grid-column: span 12;
+  }
+  .tkn-bento-col-4 {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 600px) {
+  .tkn-bento-col-4 {
+    grid-column: span 12;
+  }
 }

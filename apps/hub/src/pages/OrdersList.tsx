@@ -1,32 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { RefreshCw, Eye, Trash2, ShoppingBag, DollarSign, CheckCircle2, Clock } from 'lucide-react'
-import { HubDataTable, type HubColumn, useBulkDelete } from '../components/ui/HubDataTable'
+import { RefreshCw, Eye, ShoppingBag, DollarSign, CheckCircle2, Clock } from 'lucide-react'
+import { HubDataTable, type HubColumn } from '../components/ui/HubDataTable'
 import type { SortOption } from '../components/ui/HubDataTable'
 import '../components/ui/HubDataTable/HubKpi.css'
+import { fetchUnifiedOrders, orderChannelLabel, type UnifiedOrder } from '../services/unifiedOperations'
 
-interface StoreOrder {
-  id: string
-  order_number: string
-  customer_name: string | null
-  customer_email: string | null
-  customer_phone: string | null
-  customer_document: string | null
-  subtotal: number
-  shipping_cost: number
-  discount: number
-  total: number
-  status: string
-  payment_method: string | null
-  payment_status: string
-  payment_id: string | null
-  shipping_method: string | null
-  delivery_address: string | null
-  origin: string | null
-  created_at: string
-  updated_at: string
-}
+type StoreOrder = UnifiedOrder
 
 const STATUS_TABS = [
   { id: 'all', label: 'Todos' },
@@ -121,6 +101,47 @@ const COLUMNS: HubColumn<StoreOrder>[] = [
     exportValue: (o) => formatDate(o.created_at),
   },
   {
+    key: 'origin',
+    label: 'Origem',
+    width: '145px',
+    render: (o) => {
+      const logoSrc =
+        o.channel === 'site'
+          ? '/tambli-logo.svg'
+          : o.channel === 'mercadolivre'
+            ? '/logos/mercado-livre.svg'
+            : o.channel === 'shopee'
+              ? '/logos/shopee.svg'
+              : o.channel === 'magalu'
+                ? '/logos/magalu.svg'
+                : o.channel === 'amazon'
+                  ? '/logos/amazon.svg'
+                  : null
+      return (
+        <span
+          title={`Canal de origem: ${orderChannelLabel(o.channel)}`}
+          aria-label={orderChannelLabel(o.channel)}
+          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-start' }}
+        >
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={orderChannelLabel(o.channel)}
+              style={
+                o.channel === 'site'
+                  ? { height: 18, width: 'auto', maxWidth: 68, objectFit: 'contain', flexShrink: 0 }
+                  : { width: 22, height: 22, objectFit: 'contain', flexShrink: 0 }
+              }
+            />
+          ) : (
+            <span className="hub-badge-dot" />
+          )}
+        </span>
+      )
+    },
+    exportValue: (o) => orderChannelLabel(o.channel),
+  },
+  {
     key: 'customer_name',
     label: 'Cliente',
     render: (o) => (
@@ -211,27 +232,10 @@ export default function OrdersList() {
   async function fetchOrders() {
     setLoading(true)
     try {
-      const { data, error } = await supabase
-        .from('store_orders')
-        .select('*')
-        .order('created_at', { ascending: false })
-      if (!error && data) setOrders(data as StoreOrder[])
-      else setOrders([])
+      setOrders(await fetchUnifiedOrders())
     } catch { setOrders([]) }
     finally { setLoading(false) }
   }
-
-  async function handleDeleteOrders(ids: string[]) {
-    try {
-      await supabase.from('store_orders').delete().in('id', ids)
-      setOrders(prev => prev.filter(o => !ids.includes(o.id)))
-    } catch (e) {
-      console.error('Erro ao excluir pedidos:', e)
-      alert('Erro ao excluir pedidos.')
-    }
-  }
-
-  const confirmDelete = useBulkDelete(handleDeleteOrders, 'pedido')
 
   const filteredOrders = orders
     .filter(o => {
@@ -279,7 +283,7 @@ export default function OrdersList() {
       </div>
 
       <HubDataTable
-        title="Pedidos da Loja"
+        title="Pedidos unificados"
         headerActions={
           <>
             <div className="hub-status-tabs">
@@ -312,27 +316,19 @@ export default function OrdersList() {
         columns={COLUMNS}
         rows={filteredOrders}
         loading={loading}
-        onRowClick={(order) => navigate(`/hub/pedidos/${order.id}`)}
+        onRowClick={(order) => navigate(`/hub/pedidos/${order.id}?source=${order.source}`)}
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="Buscar por número, cliente ou e-mail"
         sortOptions={SORT_OPTIONS}
         currentSort={sort}
         onSortChange={setSort}
-        exportTitle="Pedidos da Loja"
+        exportTitle="Pedidos unificados"
         exportFilename="pedidos"
         activeFilters={activeFilters || undefined}
         entityLabel="pedido"
         emptyMessage="Nenhum pedido encontrado."
         emptyDescription={search ? `Nenhum resultado para "${search}"` : 'Não há pedidos com este filtro.'}
-        bulkActions={[
-          {
-            label: 'Excluir',
-            icon: <Trash2 size={13} />,
-            action: confirmDelete,
-            variant: 'danger',
-          },
-        ]}
         toolbarExtra={
           <select
             value={paymentFilter}
@@ -351,19 +347,12 @@ export default function OrdersList() {
         renderRowActions={(order, onClose) => (
           <>
             <Link
-              to={`/hub/pedidos/${order.id}`}
+              to={`/hub/pedidos/${order.id}?source=${order.source}`}
               className="hub-dropdown-item"
               onClick={onClose}
             >
               <Eye size={14} color="#111111" /> Ver detalhes
             </Link>
-            <div className="hub-dropdown-divider" />
-            <button
-              className="hub-dropdown-item delete"
-              onClick={() => { onClose(); confirmDelete([order.id]) }}
-            >
-              <Trash2 size={14} color="#dc2626" /> Excluir pedido
-            </button>
           </>
         )}
       />

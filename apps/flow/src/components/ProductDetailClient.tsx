@@ -241,6 +241,46 @@ function StatBox({ label, value, sub }: { label: string; value: string; sub?: st
 }
 
 function VisaoGeralTab({ product }: { product: ProductDetail }) {
+  const router = useRouter()
+  const [linkingSupplier, setLinkingSupplier] = useState(false)
+  const [suppliersList, setSuppliersList] = useState<Array<{ id: string; name: string }>>([])
+  const [selectedSupplierId, setSelectedSupplierId] = useState(product.supplier?.id || '')
+  const [savingSupplier, setSavingSupplier] = useState(false)
+  const [supplierError, setSupplierError] = useState<string | null>(null)
+
+  const hasSupplier = Boolean(product.supplier?.id && product.supplier?.name && product.supplier.name !== '—')
+
+  const openSupplierLinker = async () => {
+    setLinkingSupplier(true)
+    setSupplierError(null)
+    if (suppliersList.length === 0) {
+      const supabase = createClient()
+      const { data } = await supabase.from('suppliers').select('id, name').order('name')
+      setSuppliersList((data || []) as Array<{ id: string; name: string }>)
+    }
+  }
+
+  const handleSaveSupplier = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedSupplierId) return
+    setSavingSupplier(true)
+    setSupplierError(null)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase
+        .from('products')
+        .update({ supplier_id: selectedSupplierId })
+        .eq('id', product.id)
+      if (error) throw error
+      setLinkingSupplier(false)
+      router.refresh()
+    } catch (err: any) {
+      setSupplierError(err?.message || 'Erro ao vincular fornecedor.')
+    } finally {
+      setSavingSupplier(false)
+    }
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
       <div className="lg:col-span-2 space-y-6">
@@ -312,13 +352,41 @@ function VisaoGeralTab({ product }: { product: ProductDetail }) {
               label="Categoria Mercado Livre"
               value={cleanCategoryDisplay(product.category)}
             />
-            <AttributeCard
-              icon={Building2}
-              label="Fornecedor / Origem"
-              value={product.supplier?.name}
-              link={product.supplier?.id ? `/fornecedores/${product.supplier.id}` : undefined}
-              emptyLabel="Próprio / Não vinculado"
-            />
+            <div className={`transition-all border rounded-xl p-3.5 flex flex-col justify-between min-h-[76px] group ${
+              hasSupplier
+                ? 'bg-slate-50/60 hover:bg-white border-slate-200/80 hover:border-slate-300 hover:shadow-xs'
+                : 'bg-amber-50/70 border-amber-300 hover:border-amber-400'
+            }`}>
+              <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                <span className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 truncate" title="Fornecedor / Origem">
+                  <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  Fornecedor / Origem
+                </span>
+                <button
+                  type="button"
+                  onClick={openSupplierLinker}
+                  className="text-[10.5px] font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer shrink-0"
+                >
+                  {hasSupplier ? 'Alterar' : 'Vincular'}
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2 mt-auto">
+                {hasSupplier ? (
+                  <Link href={`/fornecedores/${product.supplier.id}`} className="text-xs sm:text-[13px] font-bold text-blue-600 hover:text-blue-800 hover:underline truncate">
+                    {product.supplier.name}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={openSupplierLinker}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 hover:text-amber-950 cursor-pointer text-left"
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span>Vínculo obrigatório — Vincular agora</span>
+                  </button>
+                )}
+              </div>
+            </div>
             <AttributeCard
               icon={Calendar}
               label="Data de Sincronização"
@@ -389,7 +457,60 @@ function VisaoGeralTab({ product }: { product: ProductDetail }) {
 
       <div className="space-y-6">
         <div className="bg-white border border-[#e6e6e6] rounded-2xl p-6 sm:p-7 shadow-xs">
-          <SectionTitle>Fornecedor</SectionTitle>
+          <div className="flex items-center justify-between mb-5 pb-2.5 border-b border-[#f0f0f0]">
+            <h3 className="text-base font-bold text-[#111111]">Fornecedor</h3>
+            <button
+              type="button"
+              onClick={openSupplierLinker}
+              className="text-xs font-semibold text-[#0071e3] hover:underline cursor-pointer"
+            >
+              {hasSupplier ? 'Alterar' : 'Vincular agora'}
+            </button>
+          </div>
+          {linkingSupplier ? (
+            <form onSubmit={handleSaveSupplier} className="space-y-3 mb-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <label className="block text-xs font-bold text-[#111]">Selecione o Fornecedor / Origem *</label>
+              <select
+                value={selectedSupplierId}
+                onChange={e => setSelectedSupplierId(e.target.value)}
+                required
+                className="w-full h-9 px-3 rounded-lg border border-[#d1d5db] bg-white text-xs text-[#111] focus:outline-none focus:border-[#1f2328]"
+              >
+                <option value="">Escolha um fornecedor...</option>
+                {suppliersList.map(sup => (
+                  <option key={sup.id} value={sup.id}>{sup.name}</option>
+                ))}
+              </select>
+              {supplierError && <p className="text-xs text-red-600">{supplierError}</p>}
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLinkingSupplier(false)}
+                  className="px-3 py-1.5 rounded-lg border border-[#e2e8f0] bg-white text-xs font-semibold text-[#475569] cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingSupplier || !selectedSupplierId}
+                  className="px-3 py-1.5 rounded-lg bg-[#1f2328] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {savingSupplier ? 'Salvando...' : 'Salvar Vínculo'}
+                </button>
+              </div>
+            </form>
+          ) : !hasSupplier && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2">
+              <span>Produto sem fornecedor vinculado.</span>
+              <button
+                type="button"
+                onClick={openSupplierLinker}
+                className="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold hover:bg-amber-700 cursor-pointer shrink-0"
+              >
+                Vincular
+              </button>
+            </div>
+          )}
           <div className="space-y-1">
             <InfoRow label="Nome" value={product.supplier.name} bold />
             <InfoRow label="CNPJ" value={product.supplier.cnpj} mono />
@@ -403,7 +524,11 @@ function VisaoGeralTab({ product }: { product: ProductDetail }) {
             <InfoRow label="Custo atual" value={formatBRL(product.supplier.cost)} />
           </div>
           <div className="mt-4 pt-2">
-            <Link href={`/fornecedores/${product.supplier.id}`} className="text-xs text-[#1f2328] hover:underline font-bold">Ver fornecedor</Link>
+            {hasSupplier ? (
+              <Link href={`/fornecedores/${product.supplier.id}`} className="text-xs text-[#1f2328] hover:underline font-bold">Ver fornecedor</Link>
+            ) : (
+              <Link href="/fornecedores" className="text-xs text-[#1f2328] hover:underline font-bold">Gerenciar fornecedores</Link>
+            )}
           </div>
         </div>
 

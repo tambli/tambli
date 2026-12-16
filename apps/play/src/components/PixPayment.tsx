@@ -1,24 +1,18 @@
 import React, { useState, useEffect } from 'react'
-import { QrCode, Copy, Check, Clock, ShieldAlert, Sparkles, Loader2 } from 'lucide-react'
+import { QrCode, Copy, Check, Clock, ShieldAlert, Loader2 } from 'lucide-react'
 import { PlayCheckoutSession } from '../types/play'
 import { getPaymentProvider } from '../providers'
 
 interface PixPaymentProps {
   session: PlayCheckoutSession
-  onPaymentConfirmed: (data: any) => void
-  onSimulateWebhook: () => void
-  isConfirming: boolean
 }
 
-export const PixPayment: React.FC<PixPaymentProps> = ({
-  session,
-  onPaymentConfirmed,
-  onSimulateWebhook,
-  isConfirming
-}) => {
+export const PixPayment: React.FC<PixPaymentProps> = ({ session }) => {
   const [copied, setCopied] = useState(false)
   const [copiaECola, setCopiaECola] = useState('')
+  const [qrCodeBase64, setQrCodeBase64] = useState('')
   const [loadingPix, setLoadingPix] = useState(true)
+  const [pixError, setPixError] = useState('')
   const [timeLeft, setTimeLeft] = useState(15 * 60) // 15 minutos
 
   useEffect(() => {
@@ -27,16 +21,23 @@ export const PixPayment: React.FC<PixPaymentProps> = ({
 
     async function initPix() {
       setLoadingPix(true)
+      setPixError('')
+
       const res = await provider.generatePix(session, {
         name: session.customer_snapshot?.name || 'Cliente Tambli',
         email: session.customer_snapshot?.email || 'cliente@tambli.com.br',
-        document: session.customer_snapshot?.document || '000.000.000-00'
+        document: session.customer_snapshot?.document || ''
       })
 
-      if (isMounted && res.success) {
+      if (!isMounted) return
+
+      if (res.success) {
         setCopiaECola(res.qrCodeCopyPaste)
-        setLoadingPix(false)
+        setQrCodeBase64(res.qrCodeBase64 || '')
+      } else {
+        setPixError(res.error || 'Não foi possível gerar a cobrança Pix.')
       }
+      setLoadingPix(false)
     }
 
     initPix()
@@ -89,18 +90,34 @@ export const PixPayment: React.FC<PixPaymentProps> = ({
           <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
           <p className="text-xs text-slate-500">Gerando cobrança Pix segura...</p>
         </div>
+      ) : pixError ? (
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+          <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="text-xs leading-relaxed">
+            <p className="font-semibold">Cobrança Pix indisponível</p>
+            <p className="mt-1">{pixError}</p>
+            <p className="mt-2 text-amber-800/80">
+              Nenhuma cobrança foi gerada. Tente novamente em instantes ou escolha outra forma de pagamento.
+            </p>
+          </div>
+        </div>
       ) : (
         <div className="space-y-6">
           {/* QR Code Container */}
           <div className="flex flex-col sm:flex-row items-center gap-6 justify-center bg-slate-50 rounded-xl p-5 border border-slate-200/80">
-            {/* Imagem Simbolizada do QR Code Dinâmico */}
-            <div className="w-48 h-48 bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center justify-center relative group">
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(copiaECola)}`}
-                alt="QR Code Pix"
-                className="w-full h-full object-contain"
-              />
-              <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-colors pointer-events-none rounded-xl" />
+            <div className="w-48 h-48 bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center justify-center">
+              {qrCodeBase64 ? (
+                <img
+                  src={qrCodeBase64.startsWith('data:') ? qrCodeBase64 : `data:image/png;base64,${qrCodeBase64}`}
+                  alt="QR Code Pix"
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-2 text-slate-400">
+                  <QrCode className="w-12 h-12" />
+                  <span className="text-[11px] text-center px-2">Use o código Pix Copia e Cola ao lado</span>
+                </div>
+              )}
             </div>
 
             <div className="flex-1 text-center sm:text-left space-y-2 max-w-xs">
@@ -161,16 +178,6 @@ export const PixPayment: React.FC<PixPaymentProps> = ({
               </span>
               <span>Aguardando identificação do pagamento...</span>
             </div>
-
-            {/* Simulação segura de Webhook (Disponível em desenvolvimento/teste) */}
-            <button
-              type="button"
-              onClick={onSimulateWebhook}
-              disabled={isConfirming}
-              className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 underline decoration-emerald-400 underline-offset-2 disabled:opacity-50"
-            >
-              {isConfirming ? 'Confirmando no banco...' : 'Confirmar Pagamento'}
-            </button>
           </div>
         </div>
       )}

@@ -79,7 +79,13 @@ export class MelhorEnvioService {
       products
     })
 
-    return Array.isArray(result) ? result : [
+    const quotes = Array.isArray(result?.quotes)
+      ? result.quotes
+      : Array.isArray(result)
+      ? result
+      : []
+
+    return quotes.length > 0 ? quotes : [
       { id: 1, name: 'Correios SEDEX', price: 25.00, delivery_time: 2, company: { name: 'Correios' } },
       { id: 2, name: 'Correios PAC', price: 15.00, delivery_time: 6, company: { name: 'Correios' } }
     ]

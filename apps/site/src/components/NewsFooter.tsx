@@ -6,7 +6,7 @@ export default function NewsFooter() {
     <footer className="page-footer" role="contentinfo">
       <div className="logo_footer">
         <Link className="home-link" to="/news" data-discover="true">
-          <img className="footer-logo-svg" alt="Tambli" src="/tambli-logo.svg" />
+          <img className="footer-logo-svg" alt="Tambli" src="/tambli-logo-azul.svg" />
         </Link>
       </div>
 

@@ -9,13 +9,17 @@ import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getProductBySku, getProductById, getProducts } from '../services/products'
 import { useCart } from '../context/CartContext'
 import { useFavorites } from '../context/FavoritesContext'
+import { useAuth } from '../hooks/useAuth'
 import type { Product as ProductType } from '../types/database'
 import ProductReviewsAndQA from '../components/ProductReviewsAndQA'
 import './Product.css'
 import { Ads } from '../components/Ads'
-import { FileText, ShieldCheck, Truck, RotateCcw, Headphones, Zap, BatteryCharging, Wrench, ChevronDown, ChevronUp, CheckCircle2, Search, ChevronRight, Download } from 'lucide-react'
+import { FileText, ShieldCheck, Truck, RotateCcw, Headphones, Zap, BatteryCharging, Wrench, ChevronDown, ChevronUp, CheckCircle2, Search, ChevronRight, Download, Share2, ZoomIn, X, Check, Award, List } from 'lucide-react'
+import StorefrontProductCard from '../components/StorefrontProductCard'
 import TambliLoader from '../components/TambliLoader'
 import StockNotifyModal from '../components/StockNotifyModal'
+import BuyBoxOffersCard from '../components/BuyBoxOffersCard'
+import { recordOfferView } from '@tambli/core'
 import { productPricing, cleanProductTitle, summarizeBreadcrumbTitle, normalizeShowcase, type ProductEditorialShowcase } from '../../../../packages/core/src/productCommerce'
 import { resolveCategoryDisplayName, resolveCategorySlug } from '../services/categories'
 import { commerceSignals } from '../services/storefrontCommerce'
@@ -134,7 +138,64 @@ export default function Product() {
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [showVideoMain, setShowVideoMain] = useState(false)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [isZooming, setIsZooming] = useState(false)
+  const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 })
+  const [shareCopied, setShareCopied] = useState(false)
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({})
+  const { user } = useAuth()
+  const [showGiftModal, setShowGiftModal] = useState(false)
+  const [liveRating, setLiveRating] = useState<{ score: number; count: number } | null>(null)
+  const [userGiftLists, setUserGiftLists] = useState<Array<{ id: string; name: string; isPublic: boolean; createdAt: string; itemIds: string[] }>>([])
+  const [quickListName, setQuickListName] = useState('')
   const videoRef = useRef<HTMLVideoElement>(null)
+
+  const giftListsKey = user ? `tambli_gift_lists_${user.id}` : 'tambli_gift_lists_guest'
+
+  const openGiftListPicker = () => {
+    if (!user) {
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`)
+      return
+    }
+    try {
+      const raw = localStorage.getItem(giftListsKey)
+      setUserGiftLists(raw ? JSON.parse(raw) : [])
+    } catch {
+      setUserGiftLists([])
+    }
+    setShowGiftModal(true)
+  }
+
+  const toggleProductInGiftList = (listId: string) => {
+    if (!product?.id) return
+    const next = userGiftLists.map((l) => {
+      if (l.id !== listId) return l
+      const exists = l.itemIds.includes(product.id)
+      return {
+        ...l,
+        itemIds: exists ? l.itemIds.filter((id) => id !== product.id) : [...l.itemIds, product.id],
+      }
+    })
+    setUserGiftLists(next)
+    try { localStorage.setItem(giftListsKey, JSON.stringify(next)) } catch {}
+  }
+
+  const createQuickGiftList = (e: React.FormEvent) => {
+    e.preventDefault()
+    const name = quickListName.trim()
+    if (!name || !product?.id) return
+    const created = {
+      id: `lst-${Date.now().toString(36)}`,
+      name,
+      isPublic: true,
+      createdAt: new Date().toLocaleDateString('pt-BR'),
+      itemIds: [product.id],
+    }
+    const next = [created, ...userGiftLists]
+    setUserGiftLists(next)
+    setQuickListName('')
+    try { localStorage.setItem(giftListsKey, JSON.stringify(next)) } catch {}
+  }
 
   const [isMuted, setIsMuted] = useState(true)
 
@@ -157,6 +218,22 @@ export default function Product() {
     setIsMuted(nextMuted)
   }
 
+  const handleShareProduct = async () => {
+    const shareUrl = window.location.href
+    const shareTitle = product?.name || 'Produto Tambli'
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: shareTitle, url: shareUrl })
+        return
+      }
+      await navigator.clipboard.writeText(shareUrl)
+      setShareCopied(true)
+      window.setTimeout(() => setShareCopied(false), 2400)
+    } catch {
+      // Usuário cancelou ou clipboard indisponível
+    }
+  }
+
   useEffect(() => {
     if (!showVideoMain && videoRef.current) {
       videoRef.current.pause()
@@ -164,8 +241,31 @@ export default function Product() {
       setIsVideoPlaying(false)
     }
   }, [showVideoMain])
+
+  // Salva produto no histórico "Vistos recentemente" e registra telemetria real de visualização
+  useEffect(() => {
+    if (!product?.id) return
+    try {
+      const raw = localStorage.getItem('tambli_recently_viewed')
+      const list: string[] = raw ? JSON.parse(raw) : []
+      const next = [product.id, ...list.filter((id) => id !== product.id)].slice(0, 8)
+      localStorage.setItem('tambli_recently_viewed', JSON.stringify(next))
+    } catch {}
+    recordOfferView({
+      sellerId: 'seller-teknix-001',
+      productId: product.id,
+      sku: product.sku || product.id,
+      channel: 'site',
+    }).catch(() => {})
+  }, [product?.id])
   const [quantity, setQuantity] = useState(1)
-  const [cep, setCep] = useState('')
+  const [cep, setCep] = useState(() => {
+    try {
+      return localStorage.getItem('tambli_user_cep') || localStorage.getItem('teknix_user_cep') || ''
+    } catch {
+      return ''
+    }
+  })
   const [freightCalculated, setFreightCalculated] = useState(false)
   const [freightLoading, setFreightLoading] = useState(false)
   const [freightOptions, setFreightOptions] = useState<MelhorEnvioQuote[]>([])
@@ -800,7 +900,29 @@ export default function Product() {
                       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                     </svg>
                   </Editable>
-                  <div className="main-image-frame" style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className={`tkn-pdp-share-btn ${shareCopied ? 'copied' : ''}`}
+                    onClick={handleShareProduct}
+                    title={shareCopied ? 'Link copiado!' : 'Compartilhar produto'}
+                    aria-label="Compartilhar produto"
+                  >
+                    {shareCopied ? <Check size={16} /> : <Share2 size={16} />}
+                  </button>
+                  <div
+                    className={`main-image-frame ${!showVideoMain ? 'is-zoomable' : ''} ${isZooming ? 'is-zooming' : ''}`}
+                    style={{ position: 'relative' }}
+                    onMouseEnter={() => { if (!showVideoMain) setIsZooming(true) }}
+                    onMouseLeave={() => setIsZooming(false)}
+                    onMouseMove={(e) => {
+                      if (showVideoMain) return
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      const x = ((e.clientX - rect.left) / rect.width) * 100
+                      const y = ((e.clientY - rect.top) / rect.height) * 100
+                      setZoomPos({ x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) })
+                    }}
+                    onClick={() => { if (!showVideoMain) setLightboxOpen(true) }}
+                  >
                     {showVideoMain && currentProduct.video_url ? (
                       isDirectVideoUrl(currentProduct.video_url) ? (
                         <div className="product-video-wrapper" style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', maxWidth: '100%' }}>
@@ -883,11 +1005,17 @@ export default function Product() {
                         />
                       ) : null
                     ) : (
-                      <Editable as="img" widgetId={activeImageIndex === 0 ? 'product-3' : `product-photo-${activeImageIndex}`}
-                        src={displayProductImages[activeImageIndex] || displayProductImages[0]}
-                        alt={currentProduct.name}
-                        className="main-product-img"
-                      />
+                      <>
+                        <Editable as="img" widgetId={activeImageIndex === 0 ? 'product-3' : `product-photo-${activeImageIndex}`}
+                          src={displayProductImages[activeImageIndex] || displayProductImages[0]}
+                          alt={currentProduct.name}
+                          className="main-product-img"
+                          style={isZooming ? { transform: 'scale(1.85)', transformOrigin: `${zoomPos.x}% ${zoomPos.y}%` } : undefined}
+                        />
+                        <span className="tkn-pdp-zoom-hint" aria-hidden="true">
+                          <ZoomIn size={14} /> Ampliar
+                        </span>
+                      </>
                     )}
                   </div>
                   <Editable as="button" widgetId="product-control-10"
@@ -1002,37 +1130,41 @@ export default function Product() {
 
                 <div className="pdp-tabs-content">
                   {/* TAB 1: DESCRIÇÃO */}
-                  {activeOverviewTab === 'desc' && (
-                    <div className="pdp-gallery-description-content">
-                      <div className={`pdp-tab-collapsible-wrapper ${!isDescriptionExpanded ? 'collapsed' : ''}`}>
-                        <div className="pdp-gallery-description-text" style={{ whiteSpace: 'pre-wrap' }}>
-                          {currentProduct.description ? currentProduct.description : (
-                            `Experimente a máxima potência e versatilidade! Produto com alto desempenho e qualidade.`
-                          )}
+                  {activeOverviewTab === 'desc' && (() => {
+                    const descText = currentProduct.description || 'Experimente a máxima potência e versatilidade! Produto com alto desempenho e qualidade.'
+                    const isLongDesc = descText.length > 380
+                    return (
+                      <div className="pdp-gallery-description-content">
+                        <div className={`pdp-tab-collapsible-wrapper ${isLongDesc && !isDescriptionExpanded ? 'collapsed' : ''}`}>
+                          <div className="pdp-gallery-description-text" style={{ whiteSpace: 'pre-wrap', color: 'rgba(0,0,0,0.82)', fontSize: '15px', lineHeight: 1.65 }}>
+                            {descText}
+                          </div>
+                          {isLongDesc && !isDescriptionExpanded && <div className="pdp-tab-fade-overlay" />}
                         </div>
-                        {!isDescriptionExpanded && <div className="pdp-tab-fade-overlay" />}
-                      </div>
 
-                      <button
-                        type="button"
-                        className="pdp-tab-toggle-btn"
-                        onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                        aria-expanded={isDescriptionExpanded}
-                      >
-                        {isDescriptionExpanded ? (
-                          <>
-                            <span>Ver menos</span>
-                            <ChevronDown size={14} style={{ transform: 'rotate(180deg)' }} />
-                          </>
-                        ) : (
-                          <>
-                            <span>Ver mais</span>
-                            <ChevronDown size={14} />
-                          </>
+                        {isLongDesc && (
+                          <button
+                            type="button"
+                            className="pdp-tab-toggle-btn"
+                            onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                            aria-expanded={isDescriptionExpanded}
+                          >
+                            {isDescriptionExpanded ? (
+                              <>
+                                <span>Ver menos</span>
+                                <ChevronDown size={14} style={{ transform: 'rotate(180deg)' }} />
+                              </>
+                            ) : (
+                              <>
+                                <span>Ver mais</span>
+                                <ChevronDown size={14} />
+                              </>
+                            )}
+                          </button>
                         )}
-                      </button>
-                    </div>
-                  )}
+                      </div>
+                    )
+                  })()}
 
                   {/* Especificações reais do produto, com o design da tabela comparativa. */}
                   {activeOverviewTab === 'specs' && (
@@ -1095,7 +1227,9 @@ export default function Product() {
                   )}
                 </div>
               </div>
-              <ProductReviewsAndQA productKey={product.sku || product.id || product.slug || 'produto'} productName={product.name || 'este produto'} />
+              <div className="tkn-pdp-reviews-desktop-only">
+                <ProductReviewsAndQA productKey={product.sku || product.id || product.slug || 'produto'} productName={product.name || 'este produto'} baseRatingScore={pricing.commerce.ratingScore ?? 0} baseRatingCount={pricing.commerce.ratingCount ?? 0} onRatingChange={(score, count) => setLiveRating({ score, count })} />
+              </div>
             </div>
 
             {/* LADO DIREITO: INFORMAÇÕES, PREÇOS, QUANTIDADE, BOTÕES E FRETE */}
@@ -1150,15 +1284,15 @@ export default function Product() {
               </div>
 
               {/* 3. Avaliação Estrelas */}
-              {(pricing.commerce.ratingScore ?? 0) > 0 && (
+              {((liveRating?.score ?? pricing.commerce.ratingScore ?? 0) > 0) && (
                 <Editable as="div" widgetId="product-rating" widgetType="productRating" editorKind="widget" renderContent={false} className="ml-pdp-rating-row">
-                  <span className="ml-pdp-rating-num">{(pricing.commerce.ratingScore ?? 0).toFixed(1)}</span>
+                  <span className="ml-pdp-rating-num">{(liveRating?.score ?? pricing.commerce.ratingScore ?? 0).toFixed(1)}</span>
                   <div className="ml-pdp-stars">
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <span key={i} style={{ opacity: i < Math.round(pricing.commerce.ratingScore ?? 0) ? 1 : 0.3 }}>★</span>
+                      <span key={i} style={{ opacity: i < Math.round(liveRating?.score ?? pricing.commerce.ratingScore ?? 0) ? 1 : 0.3 }}>★</span>
                     ))}
                   </div>
-                  <span className="ml-pdp-rating-count">({pricing.commerce.ratingCount})</span>
+                  <span className="ml-pdp-rating-count">({liveRating?.count ?? pricing.commerce.ratingCount})</span>
                 </Editable>
               )}
 
@@ -1267,7 +1401,59 @@ export default function Product() {
               </Editable>
 
               {/* 5. CARD DE COMPRA RESUMIDO & MODERNO */}
+              {(() => {
+                const variantKeys = ['Voltagem', 'Tensão', 'Cor', 'Tamanho', 'Capacidade']
+                const specs = currentProduct.specifications && typeof currentProduct.specifications === 'object' && !Array.isArray(currentProduct.specifications)
+                  ? (currentProduct.specifications as unknown as Record<string, unknown>)
+                  : {}
+                const variantGroups = variantKeys
+                  .map((key) => {
+                    const matchedKey = Object.keys(specs).find((k) => k.toLowerCase() === key.toLowerCase())
+                    if (!matchedKey) return null
+                    const rawVal = String(specs[matchedKey] ?? '').trim()
+                    const options = rawVal.split(/[|,;/]+/).map((s) => s.trim()).filter(Boolean)
+                    if (options.length < 2) return null
+                    return { label: matchedKey, options }
+                  })
+                  .filter(Boolean) as { label: string; options: string[] }[]
+
+                if (variantGroups.length === 0) return null
+                return (
+                  <div className="tkn-pdp-variants" aria-label="Variações do produto">
+                    {variantGroups.map((group) => {
+                      const activeOpt = selectedVariants[group.label] || group.options[0]
+                      return (
+                        <div key={group.label} className="tkn-pdp-variant-group">
+                          <div className="tkn-pdp-variant-label">
+                            {group.label}: <strong>{activeOpt}</strong>
+                          </div>
+                          <div className="tkn-pdp-variant-pills">
+                            {group.options.map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                className={`tkn-pdp-variant-pill ${activeOpt === opt ? 'active' : ''}`}
+                                onClick={() => setSelectedVariants((prev) => ({ ...prev, [group.label]: opt }))}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )
+              })()}
+
               <div className="ml-pdp-buy-box">
+                {availableStock > 0 && (
+                  <div style={{ fontSize: 13, fontWeight: 500, color: availableStock <= 5 ? '#b45309' : '#15803d', marginBottom: 10 }}>
+                    {availableStock <= 5
+                      ? `Últimas ${availableStock} ${availableStock === 1 ? 'unidade disponível' : 'unidades disponíveis'}`
+                      : `Estoque disponível (${availableStock} unidades)`}
+                  </div>
+                )}
                 {/* 1. Botões de Compra (Layout da Plataforma Jet) */}
                 {availableStock > 0 ? (
                   <div className="flex buy-wish" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
@@ -1589,18 +1775,103 @@ export default function Product() {
                     Dúvidas
                   </a>
                 </div>
+
+                {/* 4. Selos de Garantia e Proteção Tambli */}
+                <div className="tkn-pdp-guarantees" aria-label="Garantias da compra">
+                  <div className="tkn-pdp-guarantee-item">
+                    <RotateCcw size={16} className="tkn-pdp-guarantee-icon" />
+                    <div>
+                      <strong>Devolução grátis.</strong> Você tem 30 dias a partir da data de recebimento.
+                    </div>
+                  </div>
+                  <div className="tkn-pdp-guarantee-item">
+                    <ShieldCheck size={16} className="tkn-pdp-guarantee-icon" />
+                    <div>
+                      <strong>Compra Garantida Tambli.</strong> Receba o produto que espera ou devolvemos seu dinheiro.
+                    </div>
+                  </div>
+                  <div className="tkn-pdp-guarantee-item">
+                    <Award size={16} className="tkn-pdp-guarantee-icon" />
+                    <div>
+                      <strong>Garantia de fábrica.</strong> Cobertura oficial com Nota Fiscal Eletrônica (NF-e).
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. Adicionar à Lista de Presentes */}
+                <button
+                  type="button"
+                  onClick={openGiftListPicker}
+                  style={{
+                    marginTop: 14,
+                    width: '100%',
+                    height: 38,
+                    borderRadius: 8,
+                    border: '1px solid #e5e7eb',
+                    background: '#f5f5f7',
+                    color: '#111827',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <List size={15} />
+                  <span>Adicionar a uma lista</span>
+                </button>
               </div>
 
-              <aside className="ml-pdp-store-card" aria-label="Informações da loja Tambli">
+              {/* Destaques rápidos do produto (O que você precisa saber) */}
+              {(() => {
+                const specEntries = currentProduct.specifications && typeof currentProduct.specifications === 'object'
+                  ? Object.entries(currentProduct.specifications)
+                      .filter(([, val]) => val !== null && val !== undefined && String(val).trim() !== '')
+                      .slice(0, 4)
+                  : []
+                const fallbackHighlights = [
+                  currentProduct.brand ? `Marca oficial ${currentProduct.brand}` : null,
+                  'Envio rápido com rastreamento e Nota Fiscal (NF-e)',
+                  'Pagamento seguro com desconto exclusivo no Pix',
+                ].filter(Boolean) as string[]
+                const items = specEntries.length > 0
+                  ? specEntries.map(([k, v]) => `${k}: ${String(v)}`)
+                  : fallbackHighlights
+                if (items.length === 0) return null
+                return (
+                  <div className="tkn-pdp-highlights">
+                    <h3 className="tkn-pdp-highlights-title">O que você precisa saber</h3>
+                    <ul className="tkn-pdp-highlights-list">
+                      {items.map((text, idx) => (
+                        <li key={idx}>{text}</li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      className="tkn-pdp-highlights-link"
+                      onClick={() => {
+                        setActiveOverviewTab('specs')
+                        document.getElementById('pdp-main-description')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      }}
+                    >
+                      Ver especificações completas
+                    </button>
+                  </div>
+                )
+              })()}
+
+              <aside className="ml-pdp-store-card" aria-label={`Informações da loja ${sellerName}`}>
                 <h2>Informações da loja</h2>
                 <div className="ml-pdp-store-heading">
                   <div className="ml-pdp-store-logo" aria-hidden="true">
-                    <img src="/Ativo 33.svg" alt="Logo Tambli" />
+                    <img src="/tambli-icon.svg" alt={`Logo ${sellerName}`} />
                   </div>
                   <div>
-                    <strong>Tambli</strong>
+                    <strong>{sellerName.replace(' Oficial', '')}</strong>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                      Loja Tambli
+                      Loja Oficial
                       <svg width="16" height="16" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-label="Loja verificada" style={{ display: 'inline-block', flexShrink: 0, position: 'relative', top: '-0.5px' }}>
                         <path fill="#2F9BEF" d="M36 5 L29 16 L17 17 L16 29 L6 36 L11 47 L6 59 L16 66 L17 78 L29 79 L36 89 L47 84 L59 89 L66 79 L78 78 L79 66 L89 59 L84 48 L89 36 L79 29 L78 17 L66 16 L59 5 L48 11 Z"/>
                         <path d="M31 48 L42 59 L64 37" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="square" strokeLinejoin="miter"/>
@@ -1617,12 +1888,34 @@ export default function Product() {
                 </div>
                 <div className="ml-pdp-store-meter" aria-label="Reputação excelente"><span /></div>
                 <div className="ml-pdp-store-metrics">
-                  <div><b>+20 mil</b><span>Produtos vendidos</span></div>
+                  <div><b>Verificada</b><span>Loja oficial</span></div>
                   <div><b>Entrega</b><span>No prazo</span></div>
                   <div><b>Atendimento</b><span>Responde rápido</span></div>
                 </div>
-                <Link to="/loja" className="ml-pdp-store-link">Ver mais sobre a loja</Link>
+                <Link to={`/loja/${sellerSlug}`} className="ml-pdp-store-link">Ver mais sobre a loja</Link>
               </aside>
+              <BuyBoxOffersCard
+                productId={product.id}
+                productName={product.name}
+                productEan={(product as any).ean || (product as any).gtin || null}
+                productSku={product.sku || null}
+                onSelectOffer={(rankedOffer) => {
+                  addToCart({
+                    id: `${product.id}__${rankedOffer.offer.id}`,
+                    sku: rankedOffer.offer.sellerSku || product.sku || product.id,
+                    slug: product.slug || undefined,
+                    name: `${product.name} (${rankedOffer.sellerName})`,
+                    price: rankedOffer.effectivePrice,
+                    image: (Array.isArray(product.images) && product.images[0]) || product.image_url || '',
+                    stock: rankedOffer.stock,
+                    quantity: Math.min(quantity, rankedOffer.stock),
+                    seller_id: rankedOffer.offer.sellerId,
+                    seller_name: rankedOffer.sellerName,
+                    offer_id: rankedOffer.offer.id,
+                  })
+                  navigate('/sacola')
+                }}
+              />
               </EditableFlow>
             </Editable>
           </div>
@@ -1667,30 +1960,224 @@ export default function Product() {
 
 
 
+          {/* SEÇÃO 7.5: PRODUTOS RELACIONADOS (PADRÃO TAMBLI — SEM COMPETIR ACIMA DA DESCRIÇÃO) */}
+          {related.length > 0 && (
+            <section className="tkn-pdp-related-section" aria-label="Produtos relacionados">
+              <div className="ui container">
+                <div className="tkn-pdp-related-header">
+                  <h2 className="tkn-pdp-related-title">Produtos relacionados</h2>
+                </div>
+                <div className="tkn-pdp-related-grid">
+                  {related.slice(0, 6).map((relProduct) => {
+                    const relPricing = productPricing(Number(relProduct.price || 0), relProduct.promo_price ?? null, relProduct.specifications)
+                    const relImages = Array.isArray(relProduct.images) && relProduct.images.length > 0
+                      ? relProduct.images
+                      : [relProduct.image_url || '/placeholder.png']
+                    const relItem = {
+                      id: relProduct.id,
+                      title: cleanProductTitle(relProduct.name),
+                      img: relImages[0],
+                      images: relImages,
+                      reviews: relPricing.commerce.ratingCount ? `(${relPricing.commerce.ratingCount})` : '',
+                      rating: relPricing.commerce.ratingScore,
+                      ratingCount: relPricing.commerce.ratingCount,
+                      pricePix: formatMoney(relPricing.pix),
+                      oldPrice: relPricing.discount > 0 ? formatMoney(relPricing.base) : null,
+                      discountBadge: relPricing.discount > 0 ? `${relPricing.discount}% OFF` : null,
+                      commerceProduct: relProduct,
+                      to: `/produto/${relProduct.sku || relProduct.id}`,
+                    }
+                    return <StorefrontProductCard key={relProduct.id} product={relItem} to={relItem.to} />
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* SEÇÃO 8: NOTAS LEGAIS E ISENÇÕES TÉCNICAS (FUNDO CINZA CLARO #F5F5F7) */}
-          <section className="teknix-ref-notes-section">
-            <div className="teknix-ref-container">
-              <h5 className="teknix-ref-notes-heading">NOTAS E ISENÇÕES DE RESPONSABILIDADE:</h5>
-              <ol className="teknix-ref-notes-list">
-                <li>
-                  Os valores nominais de torque e rotação foram aferidos sob condições laboratoriais de teste com baterias totalmente carregadas. O rendimento real pode variar dependendo do material, bitola do parafuso e temperatura ambiente de trabalho.
-                </li>
-                <li>
-                  A durabilidade e autonomia das baterias de íons de lítio 21V dependem dos ciclos de carga e descarga realizados, além da observância das instruções de armazenagem constantes no manual do usuário.
-                </li>
-                <li>
-                  A garantia Tambli cobre eventuais defeitos de fabricação mediante a apresentação da Nota Fiscal Eletrônica (NF-e) emitida no momento da compra.
-                </li>
-                <li>
-                  Imagens meramente ilustrativas para fins de demonstração. As especificações técnicas estão sujeitas a contínuas melhorias de projeto sem aviso prévio.
-                </li>
-              </ol>
-            </div>
-          </section>
+          <div className="ui container tkn-pdp-reviews-mobile-only">
+            <ProductReviewsAndQA productKey={product.sku || product.id || product.slug || 'produto'} productName={product.name || 'este produto'} baseRatingScore={pricing.commerce.ratingScore ?? 0} baseRatingCount={pricing.commerce.ratingCount ?? 0} onRatingChange={(score, count) => setLiveRating({ score, count })} />
+          </div>
 
         </div>
       </Editable>}
 
+
+      {/* MODAL: ADICIONAR À LISTA DE PRESENTES */}
+      {showGiftModal && product && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(15, 23, 42, 0.52)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Adicionar à lista de presentes"
+          onClick={() => setShowGiftModal(false)}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 420,
+              background: '#ffffff',
+              borderRadius: 16,
+              padding: 24,
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.2)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#111827' }}>Adicionar a uma lista</h2>
+              <button
+                type="button"
+                onClick={() => setShowGiftModal(false)}
+                aria-label="Fechar"
+                style={{ width: 32, height: 32, borderRadius: 999, border: 'none', background: '#f5f5f7', color: '#52525b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {userGiftLists.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16, maxHeight: 220, overflowY: 'auto' }}>
+                {userGiftLists.map((list) => {
+                  const isInList = list.itemIds.includes(product.id)
+                  return (
+                    <button
+                      key={list.id}
+                      type="button"
+                      onClick={() => toggleProductInGiftList(list.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '12px 14px',
+                        borderRadius: 10,
+                        border: `1px solid ${isInList ? '#1D5EFF' : '#e5e7eb'}`,
+                        background: isInList ? '#eef2ff' : '#ffffff',
+                        color: '#111827',
+                        fontSize: 14,
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>{list.name} <small style={{ color: '#6b7280' }}>({list.itemIds.length})</small></span>
+                      {isInList ? <Check size={16} color="#1D5EFF" /> : <span style={{ fontSize: 12, color: '#1D5EFF', fontWeight: 600 }}>+ Adicionar</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            <form onSubmit={createQuickGiftList} style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                maxLength={40}
+                placeholder="Nova lista (ex: Aniversário)"
+                value={quickListName}
+                onChange={(e) => setQuickListName(e.target.value)}
+                style={{ flex: 1, height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 13 }}
+              />
+              <button
+                type="submit"
+                disabled={!quickListName.trim()}
+                style={{ height: 40, padding: '0 14px', borderRadius: 8, border: 'none', background: '#1D5EFF', color: '#ffffff', fontSize: 13, fontWeight: 600, cursor: 'pointer', opacity: quickListName.trim() ? 1 : 0.45 }}
+              >
+                Criar
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* BARRA FIXA DE COMPRA AO ROLAR (STICKY BUY BAR — PADRÃO TAMBLI) */}
+      {showStickyNav && availableStock > 0 && (
+        <div className="tkn-pdp-sticky-bar" role="region" aria-label="Compra rápida">
+          <div className="tkn-pdp-sticky-inner">
+            <div className="tkn-pdp-sticky-product">
+              <img
+                src={displayProductImages[0] || '/placeholder.png'}
+                alt={currentProduct.name}
+                className="tkn-pdp-sticky-thumb"
+              />
+              <div className="tkn-pdp-sticky-meta">
+                <strong className="tkn-pdp-sticky-title">{cleanProductTitle(currentProduct.name)}</strong>
+                <span className="tkn-pdp-sticky-price">
+                  {formatMoney(pixPrice)} <small>no Pix</small>
+                </span>
+              </div>
+            </div>
+            <div className="tkn-pdp-sticky-actions">
+              <button type="button" className="tkn-pdp-sticky-cart-btn" onClick={handleAddToCart}>
+                Adicionar
+              </button>
+              <button type="button" className="tkn-pdp-sticky-buy-btn" onClick={handleOneClickBuy}>
+                Comprar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LIGHTBOX EM TELA CHEIA DA GALERIA (PADRÃO TAMBLI) */}
+      {lightboxOpen && displayProductImages.length > 0 && (
+        <div
+          className="tkn-pdp-lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Visualização ampliada da imagem"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <div className="tkn-pdp-lightbox-topbar" onClick={(e) => e.stopPropagation()}>
+            <span className="tkn-pdp-lightbox-counter">
+              {activeImageIndex + 1} / {displayProductImages.length}
+            </span>
+            <button
+              type="button"
+              className="tkn-pdp-lightbox-close"
+              onClick={() => setLightboxOpen(false)}
+              aria-label="Fechar visualização"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          <div className="tkn-pdp-lightbox-stage" onClick={(e) => e.stopPropagation()}>
+            {displayProductImages.length > 1 && (
+              <button
+                type="button"
+                className="tkn-pdp-lightbox-nav prev"
+                onClick={() => setActiveImageIndex((activeImageIndex - 1 + displayProductImages.length) % displayProductImages.length)}
+                aria-label="Imagem anterior"
+              >
+                ‹
+              </button>
+            )}
+            <img
+              src={displayProductImages[activeImageIndex] || displayProductImages[0]}
+              alt={currentProduct.name}
+              className="tkn-pdp-lightbox-img"
+            />
+            {displayProductImages.length > 1 && (
+              <button
+                type="button"
+                className="tkn-pdp-lightbox-nav next"
+                onClick={() => setActiveImageIndex((activeImageIndex + 1) % displayProductImages.length)}
+                aria-label="Próxima imagem"
+              >
+                ›
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
     </EditableFlow></div></PageWidgets>
   )

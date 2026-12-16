@@ -488,7 +488,8 @@
 .stats-dual-grid {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
-  gap: 14px;
+  gap: 16px;
+  align-items: stretch;
 }
 
 @media (max-width: 900px) {
@@ -501,9 +502,9 @@
 .stat-card-large {
   background: #ffffff;
   border: 1px solid #e8ebef;
-  border-radius: 18px;
-  padding: 20px 22px;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+  border-radius: var(--hub-card-radius, 14px);
+  padding: 22px;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -537,5 +538,12 @@
 .stats-stack-right {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
+
+.stats-stack-right > .stat-card {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.stat-card-hint { margin-top: 4px; }

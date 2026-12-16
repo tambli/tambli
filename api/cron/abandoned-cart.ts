@@ -9,17 +9,17 @@ import { renderTambliMasterEmail } from '../../packages/core/src/notifications/m
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const cronSecret = process.env.CRON_SECRET
   const authHeader = req.headers.authorization || ''
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return res.status(401).json({ error: 'Unauthorized' })
   }
 
   const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  const brevoKey = process.env.BREVO_API_KEY || process.env.VITE_BREVO_API_KEY
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const brevoKey = process.env.BREVO_API_KEY
   const senderEmail = process.env.BREVO_SENDER_EMAIL || 'noreply@tambli.com.br'
 
   if (!supabaseUrl || !supabaseKey || !brevoKey) {
-    return res.status(200).json({ ok: false, skipped: true, reason: 'Missing Supabase or Brevo env vars' })
+    return res.status(500).json({ ok: false, error: 'Configuração obrigatória ausente no servidor' })
   }
 
   const supabase = createClient(supabaseUrl, supabaseKey)

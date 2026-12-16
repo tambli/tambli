@@ -222,7 +222,7 @@
 
 .products-table-header {
   display: grid;
-  grid-template-columns: 40px minmax(360px, 1fr) 100px 110px 110px 130px 110px;
+  grid-template-columns: 40px minmax(300px, 1fr) 100px 110px 110px 170px 110px;
   min-height: 64px;
   padding: 20px;
   background: #ffffff;
@@ -237,7 +237,7 @@
 
 .products-table-row {
   display: grid;
-  grid-template-columns: 40px minmax(360px, 1fr) 100px 110px 110px 130px 110px;
+  grid-template-columns: 40px minmax(300px, 1fr) 100px 110px 110px 170px 110px;
   align-items: center;
   /* ── mais espaçamento interno cima/baixo ── */
   padding: 18px 20px;
@@ -269,6 +269,40 @@
   border-bottom: none;
   border-bottom-left-radius: 14px;
   border-bottom-right-radius: 14px;
+}
+
+.product-channel-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.product-channel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 650;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  background: #f8fafc;
+}
+
+.product-channel-badge.active { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+.product-channel-badge.paused { color: #9a6700; background: #fffbeb; border-color: #fde68a; }
+
+.product-channel-logo {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 3px;
 }
 
 /* ── Product Cell ── */

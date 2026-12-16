@@ -5,18 +5,22 @@ import { createClient } from '@supabase/supabase-js'
 // It fetches the latest category tree and fee structure from Mercado Livre
 // and updates the intelligent pricing engine database.
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
-
 export async function GET(request: Request) {
   try {
-    // Basic security for cron
+    // Fail-closed: sem CRON_SECRET configurado ou com header divergente, nega.
+    const cronSecret = process.env.CRON_SECRET
     const authHeader = request.headers.get('authorization')
-    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !serviceKey) {
+      return NextResponse.json({ error: 'Configuração segura do Supabase ausente.' }, { status: 500 })
+    }
+
+    const supabase = createClient(url, serviceKey)
 
     // 1. Get the Mercado Livre marketplace ID
     const { data: mlMarketplace } = await supabase

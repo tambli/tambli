@@ -7,7 +7,7 @@
     "dev": "vite --configLoader runner",
     "sitemaps": "node ../../scripts/generate-sitemaps.mjs",
     "build": "node ../../scripts/generate-sitemaps.mjs && tsc -b && vite build && node ../../scripts/prerender-seo.mjs",
-    "lint": "oxlint",
+    "lint": "oxlint src",
     "preview": "vite preview",
     "analyze": "tsx analyze-db.ts"
   },

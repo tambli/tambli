@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from 'react'
 import ConfigSubLayout, { ConfigSection } from '@/components/ConfigSubLayout'
 import { Plus, Eye, EyeOff, Copy, Trash2, Loader2 } from 'lucide-react'
 import DeleteConfirmationModal from '@/components/DeleteConfirmationModal'
-import { createClient } from '@/utils/supabase/client'
 
 export default function ApiPage() {
   const [showKey, setShowKey] = useState<string | null>(null)
@@ -15,23 +14,23 @@ export default function ApiPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [keyToDelete, setKeyToDelete] = useState<{ id: string, name: string } | null>(null)
 
-  const supabase = createClient()
-
   const fetchKeys = useCallback(async () => {
     setLoading(true)
-    const { data } = await supabase.from('api_keys').select('*').order('created_at', { ascending: false })
-    if (data) {
-      setKeys(data.map(k => ({
+    const response = await fetch('/api/developers/api-keys')
+    const payload = await response.json().catch(() => ({}))
+    if (response.ok) {
+      setKeys((payload.keys || []).map((k: any) => ({
         id: k.id,
         name: k.name,
-        key: k.key_hash, // Using key_hash to store the plain key for the mockup
+        key: `${k.key_prefix}…`,
+        canReveal: false,
         created: new Date(k.created_at).toLocaleDateString('pt-BR'),
         last_used: k.last_used_at ? new Date(k.last_used_at).toLocaleString('pt-BR') : 'Nunca',
         status: k.is_active ? 'ACTIVE' : 'INACTIVE'
       })))
     }
     setLoading(false)
-  }, [supabase])
+  }, [])
 
   useEffect(() => {
     fetchKeys()
@@ -39,24 +38,19 @@ export default function ApiPage() {
 
   const handleCreateKey = async () => {
     setSaving(true)
-    const rawKey = `tk_live_${Math.random().toString(36).substring(2, 15)}${Math.random().toString(36).substring(2, 10)}`
-    
-    const { data: userData } = await supabase.auth.getUser()
-    const userId = userData.user?.id
-    
-    const { data, error } = await supabase.from('api_keys').insert({
-      user_id: userId,
-      name: `Nova Chave API ${keys.length + 1}`,
-      key_hash: rawKey,
-      key_prefix: rawKey.substring(0, 10),
-      is_active: true
-    }).select().single()
-
-    if (data) {
+    const response = await fetch('/api/developers/api-keys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: `Nova Chave API ${keys.length + 1}` })
+    })
+    const payload = await response.json().catch(() => ({}))
+    if (response.ok && payload.key && payload.secret) {
+      const data = payload.key
       setKeys([{
         id: data.id,
         name: data.name,
-        key: data.key_hash,
+        key: payload.secret,
+        canReveal: true,
         created: new Date(data.created_at).toLocaleDateString('pt-BR'),
         last_used: 'Nunca',
         status: 'ACTIVE'
@@ -67,8 +61,8 @@ export default function ApiPage() {
 
   const handleDeleteKey = async () => {
     if (keyToDelete) {
-      await supabase.from('api_keys').delete().eq('id', keyToDelete.id)
-      setKeys(keys.filter(k => k.id !== keyToDelete.id))
+      const response = await fetch(`/api/developers/api-keys?id=${encodeURIComponent(keyToDelete.id)}`, { method: 'DELETE' })
+      if (response.ok) setKeys(keys.filter(k => k.id !== keyToDelete.id))
       setShowDeleteModal(false)
       setKeyToDelete(null)
     }
@@ -110,12 +104,16 @@ export default function ApiPage() {
                   <code className="text-xs font-mono text-[#999] bg-[#f0f0f0] px-2 py-0.5 rounded">
                     {showKey === k.id ? k.key : `${k.key.substring(0, 10)}...${k.key.substring(k.key.length - 4)}`}
                   </code>
-                  <button onClick={() => setShowKey(showKey === k.id ? null : k.id)} className="text-[#ccc] hover:text-[#666]">
-                    {showKey === k.id ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                  </button>
-                  <button onClick={() => handleCopyKey(k.key)} className="text-[#ccc] hover:text-[#666]">
-                    <Copy className="w-3 h-3" />
-                  </button>
+                  {k.canReveal && (
+                    <>
+                      <button onClick={() => setShowKey(showKey === k.id ? null : k.id)} className="text-[#ccc] hover:text-[#666]" aria-label="Mostrar chave recém-criada">
+                        {showKey === k.id ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </button>
+                      <button onClick={() => handleCopyKey(k.key)} className="text-[#ccc] hover:text-[#666]" aria-label="Copiar chave recém-criada">
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-3">

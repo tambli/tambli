@@ -20,6 +20,9 @@ export interface CartItem {
   commerce?: any
   product_type?: 'physical' | 'digital' | string
   digital_download_url?: string
+  seller_id?: string
+  seller_name?: string
+  offer_id?: string
 }
 
 interface CartContextType {

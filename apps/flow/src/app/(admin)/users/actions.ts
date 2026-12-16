@@ -15,15 +15,22 @@ export interface UserWithProfile {
   custom_permissions: Array<{ permission_code: string; granted: boolean }>
 }
 
+function isAdminProfile(profile: { role?: string | null; is_master?: boolean | null } | null): boolean {
+  if (!profile) return false
+  if (profile.is_master === true) return true
+  const role = String(profile.role || '').toUpperCase()
+  return role === 'MASTER' || role === 'ADMIN'
+}
+
 export async function getUsers(): Promise<UserWithProfile[]> {
   const supabase = await createClient()
 
   const { data: { user: currentUser } } = await supabase.auth.getUser()
   if (!currentUser) return []
 
-  // Check if current user is ADMIN
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', currentUser.id).single()
-  if (profile?.role !== 'ADMIN') return []
+  // Check if current user is MASTER or ADMIN
+  const { data: profile } = await supabase.from('profiles').select('role, is_master').eq('id', currentUser.id).single()
+  if (!isAdminProfile(profile)) return []
 
   const { data: profiles } = await supabase
     .from('profiles')
@@ -61,8 +68,8 @@ export async function updateUserRole(userId: string, role: string) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
 
-  const { data: adminProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (adminProfile?.role !== 'ADMIN') throw new Error('Apenas administradores podem alterar perfis')
+  const { data: adminProfile } = await supabase.from('profiles').select('role, is_master').eq('id', user.id).single()
+  if (!isAdminProfile(adminProfile)) throw new Error('Apenas administradores podem alterar perfis')
 
   await supabase.from('profiles').update({ role }).eq('id', userId)
 
@@ -83,8 +90,8 @@ export async function toggleUserActive(userId: string, isActive: boolean) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
 
-  const { data: adminProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (adminProfile?.role !== 'ADMIN') throw new Error('Apenas administradores podem alterar status')
+  const { data: adminProfile } = await supabase.from('profiles').select('role, is_master').eq('id', user.id).single()
+  if (!isAdminProfile(adminProfile)) throw new Error('Apenas administradores podem alterar status')
 
   await supabase.from('profiles').update({ status: isActive ? 'ACTIVE' : 'INACTIVE' }).eq('id', userId)
 
@@ -104,8 +111,8 @@ export async function setUserPermission(userId: string, permissionCode: string, 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
 
-  const { data: adminProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-  if (adminProfile?.role !== 'ADMIN') throw new Error('Apenas administradores podem alterar permissões')
+  const { data: adminProfile } = await supabase.from('profiles').select('role, is_master').eq('id', user.id).single()
+  if (!isAdminProfile(adminProfile)) throw new Error('Apenas administradores podem alterar permissões')
 
   const { error } = await supabase
     .from('user_permissions')
@@ -154,8 +161,8 @@ export async function createUser(formData: FormData) {
   const { data: { user: currentUser } } = await supabase.auth.getUser()
   if (!currentUser) return
 
-  const { data: adminProfile } = await supabase.from('profiles').select('role').eq('id', currentUser.id).single()
-  if (adminProfile?.role !== 'ADMIN') throw new Error('Apenas administradores podem criar usuários')
+  const { data: adminProfile } = await supabase.from('profiles').select('role, is_master').eq('id', currentUser.id).single()
+  if (!isAdminProfile(adminProfile)) throw new Error('Apenas administradores podem criar usuários')
 
   const email = formData.get('email') as string
   const name = formData.get('name') as string

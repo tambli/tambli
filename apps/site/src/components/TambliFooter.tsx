@@ -54,7 +54,41 @@ export default function TambliFooter() {
 
       {/* ── SEÇÃO EXPANSÍVEL: 4 COLUNAS DE LINKS + CERTIFICADOS ── */}
       {isExpanded && (
-        <div className="mgl-footer-expanded-panel">
+        <div className="mgl-footer-expanded-panel" style={{ borderTop: 'none', paddingTop: 0 }}>
+          <div aria-hidden="true" style={{ width: '100%', lineHeight: 0, marginBottom: '56px', overflow: 'hidden' }}>
+            <svg
+              viewBox="0 0 1440 34"
+              width="100%"
+              height="28"
+              preserveAspectRatio="none"
+              xmlns="http://www.w3.org/2000/svg"
+              style={{ display: 'block', width: '100%', height: '28px' }}
+            >
+              <defs>
+                <linearGradient id="tambliFooterWaveGrad" x1="-1440" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#2454e8" />
+                  <stop offset="16%" stopColor="#3479ff" />
+                  <stop offset="25%" stopColor="#ffffff" />
+                  <stop offset="34%" stopColor="#b8f66a" />
+                  <stop offset="50%" stopColor="#cefb33" />
+                  <stop offset="66%" stopColor="#b8f66a" />
+                  <stop offset="75%" stopColor="#ffffff" />
+                  <stop offset="84%" stopColor="#3479ff" />
+                  <stop offset="100%" stopColor="#2454e8" />
+                  <animate attributeName="x1" from="-1440" to="0" dur="6s" repeatCount="indefinite" />
+                  <animate attributeName="x2" from="1440" to="2880" dur="6s" repeatCount="indefinite" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 0,20 L 570,20 C 612,20 628,6 668,6 C 698,6 710,26 720,26 C 730,26 742,6 772,6 C 812,6 828,20 870,20 L 1440,20"
+                fill="none"
+                stroke="url(#tambliFooterWaveGrad)"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
           <div className="mgl-footer-container">
             <div className="mgl-footer-grid">
               {/* Coluna 1: Tambli */}
@@ -112,23 +146,6 @@ export default function TambliFooter() {
               <div className="mgl-footer-col mgl-footer-badges-col">
                 <div className="mgl-cert-card">
                 <p className="mgl-cert-title">Segurança</p>
-                <div className="mgl-cert-seals">
-                  <img
-                    src="/icons/selos/google-rating.webp"
-                    alt="Google Rating"
-                    className="mgl-cert-seal-img"
-                  />
-                  <img
-                    src="/icons/selos/reclame-aqui.webp"
-                    alt="Verificada por Reclame AQUI"
-                    className="mgl-cert-seal-img"
-                  />
-                  <img
-                    src="/icons/selos/site-protegido.webp"
-                    alt="Compra Segura — Site Protegido SSL"
-                    className="mgl-cert-seal-img"
-                  />
-                </div>
               </div>
               </div>
             </div>
@@ -154,40 +171,6 @@ export default function TambliFooter() {
             <Link to="/legal/acessibilidade">Acessibilidade</Link>
             <Link to="/legal/seguranca-privacidade">Segurança e Privacidade</Link>
           </nav>
-
-          {/* Conteúdo Legal + Botão de Chat / Televendas */}
-          <div className="mgl-footer-content" data-testid="footer-content">
-            <div className="mgl-footer-text-col" data-testid="footer-text">
-              <span>
-                Preços e condições de pagamento exclusivos para compras via internet, podendo variar nas lojas físicas ou revendedores. Ofertas válidas até o término dos nossos estoques para internet. Caso os produtos apresentem divergências de valores, o preço válido é o da sacola de compras.
-              </span>
-            </div>
-
-            <div className="mgl-footer-text-col" data-testid="footer-text">
-              <span>
-                A Tambli comercializa ferramentas industriais, máquinas elétricas e equipamentos técnicos com procedência garantida, nota fiscal eletrônica e conformidade integral com a legislação do consumidor e regras de comércio eletrônico no Brasil.
-              </span>
-            </div>
-
-            <div className="mgl-footer-buttons-col" data-testid="footer-buttons">
-              <a
-                href={`https://api.whatsapp.com/send?phone=${whatsappClean.startsWith('55') ? whatsappClean : `55${whatsappClean}`}&text=Ol%C3%A1%2C%20gostaria%20de%20comprar%20pelo%20chat`}
-                target="_blank"
-                rel="noreferrer"
-                className="mgl-btn-outline"
-                data-testid="button"
-              >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                <span>Compre pelo chat</span>
-              </a>
-              <div className="mgl-phone-wrap" data-testid="footer-text">
-                <span>ou compre pelo telefone:</span>
-                <strong>{whatsapp}</strong>
-              </div>
-            </div>
-          </div>
 
           {/* Formas de Pagamento + Redes Sociais */}
           <div className="mgl-footer-bottom-row" data-testid="footer-payments-social">

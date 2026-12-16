@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { loadFreeShippingSettings, saveFreeShippingSettings, DEFAULT_FREE_SHIPPING_SETTINGS, type FreeShippingSettings } from '../services/storeSettings'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { notifyHub } from '../lib/hubNotifications'
@@ -54,16 +55,22 @@ export default function ShippingSettings({ embedded = false }: { embedded?: bool
   })
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null)
+  const [freeShipping, setFreeShipping] = useState<FreeShippingSettings>(DEFAULT_FREE_SHIPPING_SETTINGS)
+
+  useEffect(() => {
+    loadFreeShippingSettings().then(setFreeShipping).catch(() => {})
+  }, [])
 
   function updateConfig(field: keyof ShippingConfig, value: unknown) {
     setConfig(prev => ({ ...prev, [field]: value }))
   }
 
-  function handleSave() {
+  async function handleSave() {
     setSaving(true)
     setMessage(null)
     try {
       localStorage.setItem('teknix:hub:shipping', JSON.stringify(config))
+      await saveFreeShippingSettings(freeShipping)
       setSaving(false)
       setMessage({ type: 'success', text: 'Configurações de entrega salvas com sucesso!' })
       notifyHub('Configurações de entrega salvas com sucesso!')
@@ -120,6 +127,38 @@ export default function ShippingSettings({ embedded = false }: { embedded?: bool
               <h3>Integração Correios</h3>
             </div>
             <div className="card-body">
+              <div className="switches-list" style={{ marginBottom: 16 }}>
+                <div className="switch-item">
+                  <div className="switch-info">
+                    <strong>Frete grátis por valor mínimo (Sacola do Site)</strong>
+                    <span>Exibe aviso e aplica frete grátis quando o pedido atingir o valor abaixo</span>
+                  </div>
+                  <label className="toggle-switch">
+                    <input
+                      type="checkbox"
+                      checked={freeShipping.enabled}
+                      onChange={(e) => setFreeShipping((prev) => ({ ...prev, enabled: e.target.checked }))}
+                    />
+                    <span className="slider round"></span>
+                  </label>
+                </div>
+                {freeShipping.enabled && (
+                  <div className="form-group" style={{ maxWidth: 260, marginTop: 8 }}>
+                    <label>Valor mínimo do pedido (R$)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={freeShipping.minOrderValue}
+                      onChange={(e) =>
+                        setFreeShipping((prev) => ({ ...prev, minOrderValue: Math.max(0, Number(e.target.value) || 0) }))
+                      }
+                      placeholder="Ex: 199"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="divider"></div>
               <div className="switches-list">
                 <div className="switch-item">
                   <div className="switch-info">

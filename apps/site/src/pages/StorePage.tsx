@@ -48,8 +48,12 @@ export default function StorePage() {
     setLoading(true)
 
     async function loadStoreProducts() {
-      // Carrega produtos da loja com filtro pelo storeSlug
-      const all = await getProducts({ limit: 60, storeSlug: mpStore?.slug || storeSlug })
+      // Carrega produtos da loja com filtro pelo storeSlug; para a loja oficial Tambli (ou se vazio), exibe todo o catálogo real
+      const slugToUse = mpStore?.slug || storeSlug
+      let all = await getProducts({ limit: 60, storeSlug: slugToUse === 'tambli' ? undefined : slugToUse })
+      if (!all || all.length === 0) {
+        all = await getProducts({ limit: 60 })
+      }
       setProducts(all)
       setLoading(false)
     }
@@ -109,15 +113,16 @@ export default function StorePage() {
               height: 72,
               minWidth: 72,
               flexShrink: 0,
-              borderRadius: 16,
-              background: '#f4f4f4',
+              borderRadius: '50%',
+              background: '#ffffff',
+              border: '1px solid #e2e8f0',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#ffffff',
+              overflow: 'hidden',
               boxShadow: '0 4px 12px rgba(0,0,0,0.08)'
             }}>
-              <img src={mpStore?.logo_url || '/tambli-wordmark.svg'} alt={`Logo ${storeName}`} style={{ width: 56, height: 40, objectFit: 'contain' }} />
+              <img src={mpStore?.logo_url || '/tambli-icon.svg'} alt={`Logo ${storeName}`} style={{ width: 48, height: 48, objectFit: 'contain' }} />
             </div>
             <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

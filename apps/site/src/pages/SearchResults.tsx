@@ -29,6 +29,7 @@ export default function SearchResults() {
   const [products, setProducts] = useState<ProductType[]>([])
   const [loading, setLoading] = useState(true)
   const [priceRange, setPriceRange] = useState({ min: 0, max: 50000 })
+  const [onlyDiscounted, setOnlyDiscounted] = useState(false)
   const [selectedBrand, setSelectedBrand] = useState(brandFilter)
   const [selectedSort, setSelectedSort] = useState(sortParam)
 
@@ -59,16 +60,28 @@ export default function SearchResults() {
   }, [searchTerm, selectedBrand])
 
   const sortedAndFilteredProducts = useMemo(() => {
-    let result = [...products].filter(
-      (p) => (p.price || 0) >= priceRange.min && (p.price || 0) <= priceRange.max
-    )
+    const getDiscountPct = (p: ProductType) => {
+      const base = Number(p.price || 0)
+      const promo = Number(p.promo_price || 0)
+      return base > 0 && promo > 0 && promo < base ? ((base - promo) / base) * 100 : 0
+    }
+
+    let result = [...products].filter((p) => {
+      const effective = p.promo_price && p.promo_price > 0 && p.promo_price < (p.price || 0) ? p.promo_price : (p.price || 0)
+      if (effective < priceRange.min || effective > priceRange.max) return false
+      if (onlyDiscounted && getDiscountPct(p) <= 0) return false
+      return true
+    })
 
     switch (selectedSort) {
+      case 'discount_desc':
+        result.sort((a, b) => getDiscountPct(b) - getDiscountPct(a))
+        break
       case 'price_asc':
-        result.sort((a, b) => (a.price || 0) - (b.price || 0))
+        result.sort((a, b) => (a.promo_price || a.price || 0) - (b.promo_price || b.price || 0))
         break
       case 'price_desc':
-        result.sort((a, b) => (b.price || 0) - (a.price || 0))
+        result.sort((a, b) => (b.promo_price || b.price || 0) - (a.promo_price || a.price || 0))
         break
       case 'newest':
       default:
@@ -77,7 +90,7 @@ export default function SearchResults() {
     }
 
     return result
-  }, [products, priceRange, selectedSort])
+  }, [products, priceRange, onlyDiscounted, selectedSort])
 
   const uniqueBrands = useMemo(() => {
     const brands = new Set(products.map((p) => p.brand).filter(Boolean))
@@ -218,6 +231,24 @@ export default function SearchResults() {
               </div>
 
               <div className="results-header-sort">
+                <button
+                  type="button"
+                  onClick={() => setOnlyDiscounted((prev) => !prev)}
+                  style={{
+                    height: 34,
+                    padding: '0 12px',
+                    borderRadius: 6,
+                    border: onlyDiscounted ? '1px solid #1d5eff' : '1px solid #e2e8f0',
+                    background: onlyDiscounted ? '#eff6ff' : '#ffffff',
+                    color: onlyDiscounted ? '#1d5eff' : '#334155',
+                    fontSize: 12.5,
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    marginRight: 8,
+                  }}
+                >
+                  Em oferta
+                </button>
                 <span className="results-sort-label">Ordenar:</span>
                 <select
                   value={selectedSort}
@@ -225,6 +256,7 @@ export default function SearchResults() {
                   className="results-sort-select"
                 >
                   <option value="newest">Mais recentes</option>
+                  <option value="discount_desc">Maior desconto</option>
                   <option value="price_asc">Menor preço</option>
                   <option value="price_desc">Maior preço</option>
                 </select>
@@ -257,19 +289,30 @@ export default function SearchResults() {
               </Editable>
             ) : (
               <Editable as="div" widgetId="catalog-empty" label="Catálogo vazio" widgetType="container" editorKind="container" className="no-results-modern" renderContent={false}>
-                <div className="no-results-icon-wrap">
-                  <img
-                    src="/icone-webp_9@216x.webp"
-                    alt="Nenhum produto encontrado"
-                    className="no-results-img"
-                    width={140}
-                    height={100}
-                    loading="eager"
-                  />
+                <div
+                  className="no-results-icon-wrap"
+                  style={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: '50%',
+                    background: '#f5f5f7',
+                    border: '1px solid #e5e7eb',
+                    display: 'grid',
+                    placeItems: 'center',
+                    margin: '0 auto 16px',
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#6b7280" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
                 </div>
                 <Editable as="h2" widgetId="searchresults-8">
                   {searchTerm ? 'Nenhum produto encontrado' : 'Nenhum produto publicado'}
                 </Editable>
+                <p style={{ margin: '6px 0 20px', fontSize: 14, color: '#6b7280', maxWidth: 360 }}>
+                  Tente ajustar os filtros ou explorar todo o catálogo disponível.
+                </p>
                 <Link to="/produtos" className="no-results-action-btn">
                   Ver todo o catálogo
                   <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
