@@ -53,7 +53,8 @@ ${entries}
 async function main() {
   console.log('🚀 Iniciando geração de Sitemaps Estáticos...')
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error('VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY são obrigatórias para gerar os sitemaps do catálogo.')
+    console.warn('⚠️ VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY ausentes; mantendo os sitemaps versionados sem consultar o catálogo.')
+    return
   }
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   const today = new Date().toISOString().split('T')[0]

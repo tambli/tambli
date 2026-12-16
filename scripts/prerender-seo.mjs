@@ -132,7 +132,8 @@ async function main() {
 
   const baseHtml = fs.readFileSync(templatePath, 'utf-8')
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error('VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY são obrigatórias para pré-renderizar catálogo e SEO.')
+    console.warn('⚠️ VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY ausentes; mantendo o build SPA sem pré-renderização de catálogo.')
+    return
   }
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
