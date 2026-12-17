@@ -43,11 +43,16 @@ export default function LiveMonitorDrawer({ open, onClose }: LiveMonitorDrawerPr
   const { data: liveData, loading, refetch } = useSupabaseQuery(async (supabase) => {
     setLastUpdateSeconds(0)
 
-    const [ordersRes, productsRes] = await Promise.all([
+    const [ordersRes, mlOrdersRes, productsRes] = await Promise.all([
       supabase
         .from('orders')
-        .select('*, marketplaces(name, code, logo), order_items(*, products(*))')
+        .select('*, marketplaces(name, code), order_items(*, products(*))')
         .order('created_at', { ascending: false })
+        .limit(30),
+      supabase
+        .from('marketplace_orders')
+        .select('id, marketplace_id, external_order_id, status, total_amount, order_date, raw_data, created_at, updated_at')
+        .order('order_date', { ascending: false, nullsFirst: false })
         .limit(30),
       supabase
         .from('products')
@@ -56,8 +61,40 @@ export default function LiveMonitorDrawer({ open, onClose }: LiveMonitorDrawerPr
         .limit(30)
     ])
 
+    const baseOrders = ordersRes.data || []
+    const seen = new Set(baseOrders.map((o: any) => String(o.order_number || o.id)))
+    const mappedMl = (mlOrdersRes.data || [])
+      .filter((m: any) => !seen.has(`MLB-${m.external_order_id}`) && !seen.has(String(m.external_order_id)))
+      .map((m: any) => {
+        const raw = (m.raw_data && typeof m.raw_data === 'object' ? m.raw_data : {}) as Record<string, any>
+        const buyer = raw.buyer || {}
+        const items = Array.isArray(raw.order_items) ? raw.order_items : []
+        return {
+          id: m.id,
+          order_number: `MLB-${m.external_order_id}`,
+          customer_name: [buyer.first_name, buyer.last_name].filter(Boolean).join(' ').trim() || buyer.nickname || 'Comprador ML',
+          status: String(m.status || '').toLowerCase() === 'cancelled' ? 'CANCELADO' : 'CONCLUIDO',
+          total_amount: Number(m.total_amount || 0),
+          created_at: m.order_date || m.created_at,
+          updated_at: m.updated_at || m.created_at,
+          marketplaces: { name: 'Mercado Livre', code: 'mercadolivre', logo: '/logos/mercado-livre.svg' },
+          order_items: items.map((oi: any) => ({
+            quantity: Number(oi?.quantity || 1),
+            unit_price: Number(oi?.unit_price || m.total_amount || 0),
+            sku: oi?.item?.seller_sku || oi?.item?.id || 'SKU-ML',
+            products: {
+              id: oi?.item?.id || m.id,
+              name: oi?.item?.title || 'Produto Mercado Livre',
+              sku: oi?.item?.seller_sku || oi?.item?.id || 'SKU-ML',
+              image_url: oi?.item?.thumbnail || '',
+              stock: 0,
+            },
+          })),
+        }
+      })
+
     const result = {
-      orders: ordersRes.data || [],
+      orders: [...baseOrders, ...mappedMl],
       products: productsRes.data || []
     }
 
