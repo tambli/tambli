@@ -75,19 +75,21 @@ async function main() {
   {
     const { data: pages, error } = await supabase
       .from('pages')
-      .select('slug, type, status, seo_slug, seo_priority, visibility, updated_at')
+      .select('*')
       .eq('status', 'published')
-    if (error) throw new Error(`Falha ao consultar páginas: ${error.message}`)
-
-    for (const p of pages || []) {
-      const slug = (p.seo_slug || p.slug || '').replace(/^\//, '')
-      if (!slug || slug.includes('login') || slug.includes('checkout') || slug.includes('conta')) continue
-      pageUrls.push({
-        loc: `${SITE_URL}/${slug}`,
-        lastmod: new Date(p.updated_at || Date.now()).toISOString().split('T')[0],
-        changefreq: p.type === 'home' ? 'daily' : 'weekly',
-        priority: p.type === 'home' ? '1.0' : '0.6'
-      })
+    if (error) {
+      console.warn(`⚠️ Falha ao consultar páginas (continuando com rotas estáticas): ${error.message}`)
+    } else {
+      for (const p of pages || []) {
+        const slug = (p.seo_slug || p.slug || '').replace(/^\//, '')
+        if (!slug || slug.includes('login') || slug.includes('checkout') || slug.includes('conta')) continue
+        pageUrls.push({
+          loc: `${SITE_URL}/${slug}`,
+          lastmod: new Date(p.updated_at || Date.now()).toISOString().split('T')[0],
+          changefreq: p.type === 'home' ? 'daily' : 'weekly',
+          priority: p.type === 'home' ? '1.0' : '0.6'
+        })
+      }
     }
   }
 
@@ -270,6 +272,5 @@ ${feedItems.join('\n')}
 }
 
 main().catch(err => {
-  console.error('Erro na geração do sitemap:', err)
-  process.exit(1)
+  console.warn('⚠️ Erro na geração do sitemap (mantendo sitemaps versionados):', err?.message || err)
 })
