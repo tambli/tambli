@@ -73,6 +73,7 @@ export default function FlowFiscalPedidosPage() {
     items?: Array<{ sku: string; descricao: string; ncm: string; quantidade: number; valorUnitario: number }>
   } | null>(null)
   const [emitting, setEmitting] = useState(false)
+  const [emitEnv, setEmitEnv] = useState<'producao' | 'homologacao'>('producao')
   const [emitResult, setEmitResult] = useState<{ ok: boolean; message: string; danfeUrl?: string | null } | null>(null)
 
   useEffect(() => {
@@ -105,6 +106,7 @@ export default function FlowFiscalPedidosPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          environment: emitEnv,
           orderId: selectedOrder.orderId,
           channel: selectedOrder.channel,
           recipient: {
@@ -562,6 +564,44 @@ export default function FlowFiscalPedidosPage() {
                   </div>
                 </div>
               )}
+
+              <div style={{ display: 'grid', gap: 8 }}>
+                <h4 style={{ fontSize: 13, fontWeight: 650, color: '#0f172a', margin: 0 }}>Ambiente de emissão</h4>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setEmitEnv('homologacao')}
+                    style={{
+                      height: 36,
+                      borderRadius: 8,
+                      border: emitEnv === 'homologacao' ? '1.5px solid #1d5eff' : '1px solid #d0d7de',
+                      background: emitEnv === 'homologacao' ? '#eff6ff' : '#fff',
+                      color: emitEnv === 'homologacao' ? '#1d5eff' : '#475569',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Homologação (Teste)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEmitEnv('producao')}
+                    style={{
+                      height: 36,
+                      borderRadius: 8,
+                      border: emitEnv === 'producao' ? '1.5px solid #16a34a' : '1px solid #d0d7de',
+                      background: emitEnv === 'producao' ? '#f0fdf4' : '#fff',
+                      color: emitEnv === 'producao' ? '#15803d' : '#475569',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Produção (Valendo)
+                  </button>
+                </div>
+              </div>
 
               {emitResult && (
                 <div style={{
