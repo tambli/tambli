@@ -17,14 +17,20 @@ export async function GET(req: NextRequest) {
 
     const supabase = getAdminClient()
 
-    const { data: orders, error: ordersError } = await supabase
-      .from('orders')
-      .select('*, marketplaces(id, name, code, logo), order_items(*, products(id, name, sku, image_url, cost_purchase, stock))')
-      .order('created_at', { ascending: false })
+    const [{ data: orders, error: ordersError }, { data: mlOrders }] = await Promise.all([
+      supabase
+        .from('orders')
+        .select('*, marketplaces(id, name, code), order_items(*, products(id, name, sku, image_url, cost_purchase, stock))')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('marketplace_orders')
+        .select('id, marketplace_id, external_order_id, seller_id, status, total_amount, order_date, raw_data, created_at, updated_at')
+        .order('order_date', { ascending: false, nullsFirst: false })
+        .limit(100),
+    ])
 
     if (ordersError) {
-      console.error('Error fetching orders for labels:', ordersError)
-      return NextResponse.json({ error: ordersError.message }, { status: 400 })
+      console.warn('Warning fetching orders for labels (continuing with marketplace_orders):', ordersError.message)
     }
 
     const { data: printLogs } = await supabase
@@ -145,6 +151,51 @@ export async function GET(req: NextRequest) {
         createdAt: o.created_at || new Date().toISOString(),
         updatedAt: o.updated_at || o.created_at,
         shippedAt: o.shipped_at,
+      })
+    }
+
+    // Inclui pedidos sincronizados de marketplaces (Mercado Livre, Shopee, Magalu, Shein)
+    const seenNumbers = new Set(normalizedOrders.map((n) => String(n.orderNumber)))
+    for (const mOrd of mlOrders || []) {
+      const orderNum = `MLB-${mOrd.external_order_id}`
+      if (seenNumbers.has(orderNum) || seenNumbers.has(String(mOrd.external_order_id))) continue
+      seenNumbers.add(orderNum)
+      const raw = (mOrd.raw_data && typeof mOrd.raw_data === 'object' ? mOrd.raw_data : {}) as Record<string, any>
+      const buyer = raw.buyer || {}
+      const firstItem = Array.isArray(raw.order_items) ? raw.order_items[0] : null
+      const itemObj = firstItem?.item || {}
+      const sku = String(itemObj.seller_sku || itemObj.seller_custom_field || itemObj.id || 'SKU-ML')
+      const title = String(itemObj.title || 'Produto Mercado Livre')
+      const qty = Number(firstItem?.quantity || 1)
+      const matched = productBySku.get(sku.toLowerCase()) || productByName.get(title.toLowerCase())
+      const trackingCode = raw.shipping?.id ? String(raw.shipping.id) : ''
+      const isCancelled = String(mOrd.status || '').toLowerCase() === 'cancelled'
+      const labelStatus = isCancelled ? 'UNAVAILABLE' : trackingCode ? 'AVAILABLE' : 'UNAVAILABLE'
+
+      normalizedOrders.push({
+        id: String(mOrd.id),
+        orderNumber: orderNum,
+        customerName: [buyer.first_name, buyer.last_name].filter(Boolean).join(' ').trim() || String(buyer.nickname || 'Comprador Mercado Livre'),
+        customerPhone: '',
+        marketplaceName: 'Mercado Livre',
+        marketplaceCode: 'mercadolivre',
+        marketplaceLogo: '/logos/mercado-livre.svg',
+        accountName: 'TAMBLI',
+        productName: title,
+        productSku: sku,
+        productImage: matched?.image_url || itemObj.thumbnail || '',
+        productStock: Number(matched?.stock ?? 0),
+        itemQuantity: qty,
+        totalItemsCount: Array.isArray(raw.order_items) ? raw.order_items.length : 1,
+        shippingAddress: 'Mercado Envios',
+        trackingCode: trackingCode || 'Aguardando envio',
+        carrier: 'Mercado Envios',
+        totalAmount: Number(mOrd.total_amount || 0),
+        status: isCancelled ? 'CANCELADO' : 'PAGO',
+        labelStatus,
+        createdAt: String(mOrd.order_date || mOrd.created_at),
+        updatedAt: String(mOrd.updated_at || mOrd.created_at),
+        shippedAt: undefined,
       })
     }
 
