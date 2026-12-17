@@ -55,6 +55,103 @@ export default function FlowFiscalPedidosPage() {
   const [pageSize, setPageSize] = useState<10 | 25 | 50>(10)
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedOrder, setSelectedOrder] = useState<QueueOrderItem | null>(null)
+  const [prefillLoading, setPrefillLoading] = useState(false)
+  const [prefillData, setPrefillData] = useState<{
+    customer?: {
+      name?: string
+      doc?: string
+      email?: string
+      cep?: string
+      uf?: string
+      municipio?: string
+      codigoIbge?: string
+      bairro?: string
+      endereco?: string
+      numero?: string
+      complemento?: string
+    }
+    items?: Array<{ sku: string; descricao: string; ncm: string; quantidade: number; valorUnitario: number }>
+  } | null>(null)
+  const [emitting, setEmitting] = useState(false)
+  const [emitResult, setEmitResult] = useState<{ ok: boolean; message: string; danfeUrl?: string | null } | null>(null)
+
+  useEffect(() => {
+    if (!selectedOrder) {
+      setPrefillData(null)
+      setEmitResult(null)
+      return
+    }
+    setPrefillLoading(true)
+    setEmitResult(null)
+    fetch(`/api/fiscal/order-prefill?orderId=${encodeURIComponent(selectedOrder.orderId)}&channel=${encodeURIComponent(selectedOrder.channel)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setPrefillData(data))
+      .catch(() => setPrefillData(null))
+      .finally(() => setPrefillLoading(false))
+  }, [selectedOrder])
+
+  const handleOneClickEmit = async () => {
+    if (!selectedOrder) return
+    setEmitting(true)
+    setEmitResult(null)
+    try {
+      const c = prefillData?.customer || {}
+      const rawItems = prefillData?.items && prefillData.items.length > 0
+        ? prefillData.items
+        : [{ sku: selectedOrder.orderId, descricao: `Pedido ${selectedOrder.orderId}`, ncm: '85181090', quantidade: 1, valorUnitario: selectedOrder.total }]
+
+      const res = await fetch('/api/fiscal/sefaz/emit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: selectedOrder.orderId,
+          channel: selectedOrder.channel,
+          recipient: {
+            nome: c.name || selectedOrder.customerName,
+            documento: (c.doc || selectedOrder.customerDoc || '').replace(/\D/g, ''),
+            email: c.email || undefined,
+            cep: (c.cep || '').replace(/\D/g, ''),
+            uf: c.uf || selectedOrder.customerUf || 'SP',
+            municipio: c.municipio || '',
+            codigoIbge: c.codigoIbge || '',
+            bairro: c.bairro || '',
+            logradouro: c.endereco || '',
+            numero: c.numero || 'S/N',
+            complemento: c.complemento || '',
+          },
+          items: rawItems.map((it) => ({
+            sku: it.sku,
+            descricao: it.descricao,
+            ncm: (it.ncm || '85181090').replace(/\D/g, ''),
+            quantidade: Number(it.quantidade || 1),
+            valorUnitario: Number(it.valorUnitario || selectedOrder.total),
+            origem: '0',
+          })),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && (data.ok || data.authorized || data.invoiceId || data.numero)) {
+        setEmitResult({
+          ok: true,
+          message: `NF-e ${data.numero ? `Nº ${data.numero} ` : ''}autorizada na SEFAZ-SP e enviada para ${selectedOrder.channelLabel}!`,
+          danfeUrl: data.danfeUrl || (data.invoiceId ? `/api/fiscal/sefaz/danfe/${data.invoiceId}` : null),
+        })
+        loadQueue()
+      } else {
+        setEmitResult({
+          ok: false,
+          message: data.error || data.message || 'Não foi possível emitir automaticamente. Verifique os dados do destinatário.',
+        })
+      }
+    } catch (err) {
+      setEmitResult({
+        ok: false,
+        message: err instanceof Error ? err.message : 'Erro de comunicação ao emitir NF-e.',
+      })
+    } finally {
+      setEmitting(false)
+    }
+  }
 
   const loadQueue = useCallback(async () => {
     setLoading(true)
@@ -415,46 +512,123 @@ export default function FlowFiscalPedidosPage() {
               </div>
 
               <div style={{ display: 'grid', gap: 10 }}>
-                <h4 style={{ fontSize: 13, fontWeight: 650, color: '#0f172a', margin: 0 }}>Dados do destinatário</h4>
+                <h4 style={{ fontSize: 13, fontWeight: 650, color: '#0f172a', margin: 0 }}>
+                  Dados do destinatário {prefillLoading && <span style={{ fontWeight: 400, color: '#64748b' }}>(buscando no Mercado Livre...)</span>}
+                </h4>
                 <div style={{ display: 'grid', gap: 8, border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, fontSize: 13 }}>
                   <div>
                     <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>Nome / Razão Social</span>
-                    <strong style={{ color: '#0f172a' }}>{selectedOrder.customerName || 'Não informado'}</strong>
+                    <strong style={{ color: '#0f172a' }}>{prefillData?.customer?.name || selectedOrder.customerName || 'Não informado'}</strong>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px', gap: 10 }}>
                     <div>
                       <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>CPF / CNPJ</span>
-                      <strong style={{ color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>{selectedOrder.customerDoc || 'Pendente'}</strong>
+                      <strong style={{ color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>{prefillData?.customer?.doc || selectedOrder.customerDoc || 'Pendente'}</strong>
                     </div>
                     <div>
                       <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>UF</span>
-                      <strong style={{ color: '#0f172a' }}>{selectedOrder.customerUf || '—'}</strong>
+                      <strong style={{ color: '#0f172a' }}>{prefillData?.customer?.uf || selectedOrder.customerUf || '—'}</strong>
                     </div>
                   </div>
+                  {(prefillData?.customer?.endereco || prefillData?.customer?.cep) && (
+                    <div>
+                      <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>Endereço fiscal</span>
+                      <span style={{ color: '#0f172a', fontSize: 12.5 }}>
+                        {[prefillData?.customer?.endereco, prefillData?.customer?.numero, prefillData?.customer?.bairro, prefillData?.customer?.municipio, prefillData?.customer?.cep].filter(Boolean).join(' · ')}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div style={{ fontSize: 12.5, color: '#475569', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: 12 }}>
-                Se os dados do cliente e valor estiverem corretos, clique em <strong>Continuar para emitir NF-e</strong> para confirmar NCM/CFOP e transmitir à SEFAZ-SP.
-              </div>
+              {prefillData?.items && prefillData.items.length > 0 && (
+                <div style={{ display: 'grid', gap: 8 }}>
+                  <h4 style={{ fontSize: 13, fontWeight: 650, color: '#0f172a', margin: 0 }}>Itens do pedido</h4>
+                  <div style={{ display: 'grid', gap: 8, border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, fontSize: 12.5 }}>
+                    {prefillData.items.map((it, i) => (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                        <span style={{ color: '#0f172a', fontWeight: 500 }}>
+                          {it.quantidade}x {it.descricao} <span style={{ color: '#64748b' }}>({it.sku})</span>
+                        </span>
+                        <strong style={{ color: '#0f172a', whiteSpace: 'nowrap' }}>{fmtBRL(it.valorUnitario * it.quantidade)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {emitResult && (
+                <div style={{
+                  fontSize: 12.5,
+                  color: emitResult.ok ? '#166534' : '#991b1b',
+                  background: emitResult.ok ? '#f0fdf4' : '#fef2f2',
+                  border: `1px solid ${emitResult.ok ? '#bbf7d0' : '#fecaca'}`,
+                  borderRadius: 10,
+                  padding: 12,
+                  display: 'grid',
+                  gap: 6,
+                }}>
+                  <strong>{emitResult.ok ? 'NF-e Emitida com sucesso!' : 'Atenção na emissão'}</strong>
+                  <span>{emitResult.message}</span>
+                  {emitResult.danfeUrl && (
+                    <a href={emitResult.danfeUrl} target="_blank" rel="noreferrer" style={{ color: '#1d5eff', fontWeight: 600, textDecoration: 'none' }}>
+                      Abrir DANFE (PDF) →
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
-            <div style={{ display: 'flex', gap: 10, paddingTop: 18, borderTop: '1px solid #f1f5f9', marginTop: 20 }}>
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                style={{ flex: 1, height: 38, borderRadius: 8, border: '1px solid #d0d7de', background: '#fff', color: '#0f172a', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
-              >
-                Fechar
-              </button>
+            <div style={{ display: 'grid', gap: 8, paddingTop: 18, borderTop: '1px solid #f1f5f9', marginTop: 20 }}>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  style={{ flex: 1, height: 38, borderRadius: 8, border: '1px solid #d0d7de', background: '#fff', color: '#0f172a', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+                >
+                  Fechar
+                </button>
+                <button
+                  type="button"
+                  disabled={emitting || prefillLoading}
+                  onClick={handleOneClickEmit}
+                  style={{ flex: 2, height: 38, borderRadius: 8, border: 0, background: emitting ? '#93c5fd' : '#1d5eff', color: '#fff', fontSize: 13, fontWeight: 600, cursor: emitting ? 'wait' : 'pointer' }}
+                >
+                  {emitting ? 'Emitindo NF-e...' : 'Emitir NF-e agora'}
+                </button>
+              </div>
               <Link
                 href={{ pathname: '/sistema/fiscal/emitir', query: { orderId: selectedOrder.orderId, channel: selectedOrder.channel } }}
-                style={{ flex: 2, height: 38, borderRadius: 8, background: '#1d5eff', color: '#fff', fontSize: 13, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ textAlign: 'center', fontSize: 12, color: '#64748b', textDecoration: 'none', paddingTop: 4 }}
               >
-                Continuar para emitir NF-e →
+                Precisa editar manualmente? Abrir formulário completo →
               </Link>
             </div>
           </aside>
+        </div>
+      )}
+
+      {emitting && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            zIndex: 80,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div style={{ background: '#fff', borderRadius: 16, padding: '28px 32px', maxWidth: 380, width: '100%', textAlign: 'center', display: 'grid', gap: 12, border: '1px solid #e2e8f0' }}>
+            <div style={{ fontSize: 16, fontWeight: 650, color: '#0f172a' }}>Emitindo a NF-e, aguarde...</div>
+            <p style={{ fontSize: 13, color: '#475569', margin: 0 }}>
+              Puxando dados do Mercado Livre, assinando com Certificado A1 e transmitindo à SEFAZ-SP.
+            </p>
+          </div>
         </div>
       )}
     </div>
