@@ -352,6 +352,5 @@ async function main() {
 }
 
 main().catch(err => {
-  console.error('❌ Erro fatal no pré-renderizador de SEO:', err)
-  process.exit(1)
+  console.warn('⚠️ Pré-renderizador de SEO pulado (mantendo build SPA padrão):', err?.message || err)
 })
