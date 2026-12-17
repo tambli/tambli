@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   }> = []
 
   if (channel === 'mercadolivre') {
-    const [{ data: mOrd }, { data: conn }] = await Promise.all([
+    const [{ data: mOrd }, { data: acc }, { data: conn }] = await Promise.all([
       supabase
         .from('marketplace_orders')
         .select('external_order_id, total_amount, raw_data')
@@ -46,7 +46,13 @@ export async function GET(req: NextRequest) {
         .from('marketplace_accounts')
         .select('access_token')
         .eq('marketplace_id', 'mercadolivre')
-        .eq('status', 'ACTIVE')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('marketplace_connections')
+        .select('access_token')
+        .eq('marketplace_id', 'mercadolivre')
         .order('updated_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
@@ -75,7 +81,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Fetch live billing_info + shipment address from Mercado Livre API
-    const token = conn?.access_token
+    const token = acc?.access_token || conn?.access_token
     if (token) {
       try {
         const billRes = await fetch(`https://api.mercadolibre.com/orders/${orderId}/billing_info`, {
@@ -102,6 +108,24 @@ export async function GET(req: NextRequest) {
           if (addr.city_name) municipio = String(addr.city_name)
           if (addr.state?.name) uf = String(addr.state.name).slice(0, 2).toUpperCase()
           if (addr.comment) complemento = String(addr.comment)
+
+          // Also support ML v1 additional_info array format
+          if (Array.isArray(b.additional_info)) {
+            const infoMap = new Map<string, string>()
+            for (const entry of b.additional_info) {
+              if (entry?.type && entry?.value) infoMap.set(String(entry.type).toUpperCase(), String(entry.value))
+            }
+            if (!customerDoc && infoMap.get('DOC_NUMBER')) customerDoc = infoMap.get('DOC_NUMBER')!
+            const v1Name = [infoMap.get('FIRST_NAME'), infoMap.get('LAST_NAME')].filter(Boolean).join(' ').trim()
+            if (v1Name) customerName = v1Name
+            if (!cep && infoMap.get('ZIP_CODE')) cep = infoMap.get('ZIP_CODE')!.replace(/\D/g, '')
+            if (!endereco && infoMap.get('STREET_NAME')) endereco = infoMap.get('STREET_NAME')!
+            if (!numero && infoMap.get('STREET_NUMBER')) numero = infoMap.get('STREET_NUMBER')!
+            if (!bairro && infoMap.get('NEIGHBORHOOD')) bairro = infoMap.get('NEIGHBORHOOD')!
+            if (!municipio && infoMap.get('CITY_NAME')) municipio = infoMap.get('CITY_NAME')!
+            if (infoMap.get('STATE_NAME')) uf = infoMap.get('STATE_NAME')!.slice(0, 2).toUpperCase()
+            if (!complemento && infoMap.get('COMMENT')) complemento = infoMap.get('COMMENT')!
+          }
         }
       } catch {
         // fallback below
