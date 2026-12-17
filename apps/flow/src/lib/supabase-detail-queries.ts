@@ -322,6 +322,60 @@ export async function getOrderDetail(id: string) {
     }
   }
 
+  // 2b. Se não encontrar em orders/sales, busca em marketplace_orders (Mercado Livre, Shopee, etc.)
+  if (!order) {
+    const cleanExternalId = id.replace(/^MLB-/i, '').trim()
+    const { data: mOrd } = await s
+      .from('marketplace_orders')
+      .select('*')
+      .or(`external_order_id.eq.${cleanExternalId},external_order_id.eq.${id}`)
+      .maybeSingle()
+
+    if (mOrd) {
+      const raw = (mOrd.raw_data && typeof mOrd.raw_data === 'object' ? mOrd.raw_data : {}) as Record<string, any>
+      const buyer = raw.buyer || {}
+      const buyerName = [buyer.first_name, buyer.last_name].filter(Boolean).join(' ').trim() || buyer.nickname || 'Comprador Mercado Livre'
+      const rawItems = Array.isArray(raw.order_items) ? raw.order_items : []
+      const mappedItems = rawItems.map((oi: any) => {
+        const it = oi?.item || {}
+        const qty = Number(oi?.quantity || 1)
+        const unitPrice = Number(oi?.unit_price || mOrd.total_amount || 0)
+        return {
+          product_id: it.id || null,
+          sku: it.seller_sku || it.seller_custom_field || it.id || 'SKU-ML',
+          product_name: it.title || 'Produto Mercado Livre',
+          quantity: qty,
+          unit_price: unitPrice,
+          total_price: unitPrice * qty,
+          products: null,
+        }
+      })
+
+      order = {
+        id: mOrd.id,
+        order_number: `MLB-${mOrd.external_order_id}`,
+        marketplaces: { name: 'Mercado Livre', code: 'mercadolivre', logo: '/logos/mercado-livre.svg' },
+        channel: 'Mercado Livre',
+        customer_name: buyerName,
+        customer_email: buyer.email || '',
+        customer_phone: '',
+        customer_cpf: buyer.billing_info?.doc_number || '',
+        created_at: mOrd.order_date || mOrd.created_at,
+        status: String(mOrd.status || '').toLowerCase() === 'cancelled' ? 'CANCELADO' : 'CONCLUIDO',
+        total_amount: Number(mOrd.total_amount || 0),
+        payment_method: raw.payments?.[0]?.payment_method_id || 'Mercado Pago',
+        installments: Number(raw.payments?.[0]?.installments || 1),
+        marketplace_fees: Number(raw.order_items?.[0]?.sale_fee || 0),
+        net_amount: Math.max(0, Number(mOrd.total_amount || 0) - Number(raw.order_items?.[0]?.sale_fee || 0)),
+        shipping_address: '',
+        shipping_method: 'Mercado Envios',
+        shipping_cost: 0,
+        tracking_code: raw.shipping?.id ? String(raw.shipping.id) : '',
+        order_items: mappedItems,
+      }
+    }
+  }
+
   // 3. Se o pedido não foi encontrado no banco, retorna null
   if (!order) {
     return null
