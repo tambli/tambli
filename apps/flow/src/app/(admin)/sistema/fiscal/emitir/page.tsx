@@ -180,17 +180,37 @@ export default function FlowFiscalEmitirManualPage() {
       setCanal(selectedChannel.id)
       setIndPres(selectedChannel.defaultPres)
     }
-    fetch('/api/fiscal/orders-queue', { cache: 'no-store' })
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => {
-        const order = Array.isArray(data?.orders)
-          ? data.orders.find((item: { orderId: string; channel: string }) => item.orderId === orderId && item.channel === channel)
-          : null
-        if (!order) return
-        setDestNome(order.customerName || '')
-        setDestDoc(order.customerDoc || '')
-        setDestUf(order.customerUf || 'SP')
-        if (String(order.customerDoc || '').replace(/\D/g, '').length === 14) setTipoPessoa('J')
+    fetch(`/api/fiscal/order-prefill?orderId=${encodeURIComponent(orderId)}&channel=${encodeURIComponent(channel || 'mercadolivre')}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((prefill) => {
+        if (!prefill) return
+        const c = prefill.customer || {}
+        if (c.name) setDestNome(c.name)
+        if (c.doc) {
+          setDestDoc(c.doc)
+          if (String(c.doc).replace(/\D/g, '').length === 14) setTipoPessoa('J')
+        }
+        if (c.email) setDestEmail(c.email)
+        if (c.cep) setDestCep(c.cep)
+        if (c.uf) setDestUf(c.uf)
+        if (c.municipio) setDestMunicipio(c.municipio)
+        if (c.codigoIbge) setDestCMun(c.codigoIbge)
+        if (c.bairro) setDestBairro(c.bairro)
+        if (c.endereco) setDestLogradouro(c.endereco)
+        if (c.numero) setDestNumero(c.numero)
+        if (c.complemento) setDestComplemento(c.complemento)
+        if (Array.isArray(prefill.items) && prefill.items.length > 0) {
+          setItems(
+            prefill.items.map((it: { sku?: string; descricao?: string; ncm?: string; quantidade?: number; valorUnitario?: number }) => ({
+              sku: it.sku || '',
+              descricao: it.descricao || '',
+              ncm: it.ncm || '',
+              quantidade: Number(it.quantidade || 1),
+              valorUnitario: Number(it.valorUnitario || 0),
+              origem: '0',
+            }))
+          )
+        }
       })
       .catch(() => {})
   }, [])
