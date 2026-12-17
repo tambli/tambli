@@ -377,7 +377,7 @@ export default function FlowFiscalOverviewPage() {
         {[
           { label: 'Faturamento fiscal', value: fmtBRL(totalRevenue), sub: `${activeAuthorizedNotes.length} NF-e autorizadas no filtro` },
           { label: 'Tributos destacados', value: fmtBRL(totalTaxes), sub: 'Sujeito à apuração contábil' },
-          { label: 'Documentos no filtro', value: String(totalNotes), sub: `Série ${config?.serie ?? 1} · Próxima Nº ${config?.nextNumber ?? 9} (retida)` },
+          { label: 'Documentos no filtro', value: String(totalNotes), sub: `Série ${config?.serie ?? 1} · Próxima Nº ${config?.nextNumber ?? 9}` },
           { label: 'Pendentes na fila', value: String(pendingOrdersCount), sub: 'Todos os períodos e canais · inclui testes' },
           { label: 'Rejeitadas / Bloqueadas', value: String(rejectedCount), sub: 'Proteção FiscalGate + SEFAZ' },
         ].map((item, idx) => (
@@ -492,7 +492,7 @@ export default function FlowFiscalOverviewPage() {
                 {typeof config?.certDaysRemaining === 'number' ? ` (${config.certDaysRemaining}d)` : ''}
               </strong>
             </span>
-            <span>Bling travado: Nº 5–8 · Faltam XMLs Nº 1–8</span>
+            <span>Emissor oficial: Tambli FLOW · SEFAZ-SP</span>
           </div>
         </section>
       </div>
