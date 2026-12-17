@@ -11,11 +11,16 @@ export async function GET() {
 
   const supabase = getServiceSupabase()
 
-  const [{ data: storeOrders }, { data: invoices }] = await Promise.all([
+  const [{ data: storeOrders }, { data: marketplaceOrders }, { data: invoices }] = await Promise.all([
     supabase
       .from('store_orders')
       .select('id, order_number, status, payment_status, customer_name, customer_email, customer_document, delivery_address, total, created_at')
       .order('created_at', { ascending: false })
+      .limit(100),
+    supabase
+      .from('marketplace_orders')
+      .select('id, marketplace_id, external_order_id, status, total_amount, order_date, raw_data, created_at')
+      .order('order_date', { ascending: false, nullsFirst: false })
       .limit(100),
     supabase
       .from('fiscal_invoices')
@@ -77,6 +82,39 @@ export async function GET() {
       distributionStatus: linked ? String(linked.distribution_status || 'pending') : 'Aguardando NF-e',
       danfeUrl: linked && linked.xml_authorized ? `/api/fiscal/sefaz/danfe/${linked.id}` : null,
       createdAt: String(ord.created_at),
+    })
+  }
+
+  // 1b. Pedidos sincronizados de marketplaces (Mercado Livre, Shopee, etc.)
+  for (const mOrd of marketplaceOrders || []) {
+    const ordKey = String(mOrd.external_order_id || mOrd.id)
+    if (seenOrders.has(ordKey)) continue
+    const raw = (mOrd.raw_data && typeof mOrd.raw_data === 'object' ? mOrd.raw_data : {}) as Record<string, unknown>
+    const buyer = (raw.buyer && typeof raw.buyer === 'object' ? raw.buyer : {}) as Record<string, unknown>
+    const billing = (buyer.billing_info && typeof buyer.billing_info === 'object' ? buyer.billing_info : {}) as Record<string, unknown>
+    const fullName = [buyer.first_name, buyer.last_name].filter(Boolean).join(' ').trim() || String(buyer.nickname || 'Cliente Mercado Livre')
+    const ch = String(mOrd.marketplace_id || 'mercadolivre').toLowerCase()
+    const linked = invoiceByOrderKey.get(`${ch}:${ordKey}`) || invoiceByOrderKey.get(ordKey)
+    seenOrders.add(ordKey)
+
+    queueItems.push({
+      id: String(mOrd.id),
+      orderId: ordKey,
+      channel: ch,
+      channelLabel: ch === 'mercadolivre' ? 'Mercado Livre' : ch,
+      customerName: fullName,
+      customerDoc: String(billing.doc_number || ''),
+      customerUf: 'SP',
+      total: Number(mOrd.total_amount || 0),
+      fiscalStatus: linked
+        ? (String(linked.status) as 'authorized' | 'processing' | 'rejected' | 'blocked')
+        : 'pending',
+      invoiceId: linked ? String(linked.id) : null,
+      invoiceNumber: linked ? Number(linked.numero) : null,
+      environment: linked ? String(linked.environment) : null,
+      distributionStatus: linked ? String(linked.distribution_status || 'pending') : 'Aguardando NF-e',
+      danfeUrl: linked && linked.xml_authorized ? `/api/fiscal/sefaz/danfe/${linked.id}` : null,
+      createdAt: String(mOrd.order_date || mOrd.created_at),
     })
   }
 
