@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition, useMemo } from 'react'
+import { useState, useTransition, useMemo, useEffect } from 'react'
 import { ArrowLeft, Package, Clock, Loader2, CheckCircle2, Send, Printer, User, Calendar, ShoppingCart, RefreshCw, Box, Truck, MessageSquare, Share2, FileText } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import type { OrderDetail } from '@/lib/detail-types'
@@ -32,6 +32,7 @@ const SC: Record<string, { l: string; c: string }> = {
   EMBALADO: { l: 'Embalado', c: 'bg-[#f5f5f5] text-[#1f2328]' },
   ENVIADO: { l: 'Enviado', c: 'bg-[#f5f5f5] text-[#1f2328]' },
   ENTREGUE: { l: 'Entregue', c: 'bg-[#f0fff4] text-[#38a169]' },
+  CONCLUIDO: { l: 'Concluído', c: 'bg-[#ecfdf5] text-[#16a34a]' },
   CANCELADO: { l: 'Cancelado', c: 'bg-[#fff5f5] text-[#e74c3c]' },
   DEVOLVIDO: { l: 'Devolvido', c: 'bg-[#fff5f5] text-[#e74c3c]' },
 }
@@ -183,6 +184,9 @@ function VisaoGeralTab({ order }: { order: OrderDetail }) {
           </div>
         </div>
 
+        {/* Card Nota Fiscal (NF-e) */}
+        <OrderFiscalCard order={order} />
+
         {/* Card Resumo Financeiro */}
         <div className="bg-white border border-[#e6e6e6] rounded-xl p-4 shadow-none">
           <SectionTitle>Resumo da Cobrança</SectionTitle>
@@ -196,6 +200,106 @@ function VisaoGeralTab({ order }: { order: OrderDetail }) {
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+function OrderFiscalCard({ order }: { order: OrderDetail }) {
+  const [fiscal, setFiscal] = useState<{
+    fiscalStatus?: string
+    invoiceNumber?: number | null
+    distributionStatus?: string
+    danfeUrl?: string | null
+  } | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const cleanOrderId = String(order.order_number || order.id).replace(/^MLB-/i, '')
+  const isCancelled = ['CANCELADO', 'CANCELLED'].includes(String(order.status || '').toUpperCase())
+
+  useEffect(() => {
+    fetch('/api/fiscal/orders-queue', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const list = Array.isArray(data?.orders) ? data.orders : []
+        const found = list.find((item: { orderId?: string }) => String(item.orderId || '').replace(/^MLB-/i, '') === cleanOrderId)
+        setFiscal(found || null)
+      })
+      .catch(() => setFiscal(null))
+      .finally(() => setLoading(false))
+  }, [cleanOrderId])
+
+  const isAuthorized = fiscal?.fiscalStatus === 'authorized'
+
+  return (
+    <div className="bg-white border border-[#e6e6e6] rounded-xl p-5 shadow-none">
+      <div className="flex items-center justify-between mb-3">
+        <SectionTitle>Nota Fiscal (NF-e)</SectionTitle>
+        <span
+          className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+            isCancelled
+              ? 'bg-[#fef2f2] text-[#dc2626]'
+              : isAuthorized
+                ? 'bg-[#ecfdf5] text-[#16a34a]'
+                : 'bg-[#fffbeb] text-[#b45309]'
+          }`}
+        >
+          {loading
+            ? 'Verificando...'
+            : isCancelled
+              ? 'Pedido Cancelado'
+              : isAuthorized
+                ? `NF-e Nº ${fiscal?.invoiceNumber || ''}`
+                : 'Pendente'}
+        </span>
+      </div>
+
+      <div className="space-y-1 text-[12.5px]">
+        <InfoRow
+          label="Status da NF-e"
+          value={
+            loading
+              ? 'Consultando...'
+              : isCancelled
+                ? 'Cancelada / Não faturar'
+                : isAuthorized
+                  ? 'Autorizada na SEFAZ-SP'
+                  : 'Aguardando emissão'
+          }
+          bold
+        />
+        <InfoRow
+          label="Envio ao cliente / canal"
+          value={
+            isAuthorized
+              ? fiscal?.distributionStatus === 'sent' || fiscal?.distributionStatus === 'delivered'
+                ? 'Enviada automaticamente'
+                : fiscal?.distributionStatus || 'Disponível'
+              : 'Ainda não enviada'
+          }
+        />
+      </div>
+
+      <div className="mt-3.5 flex gap-2">
+        {isAuthorized && fiscal?.danfeUrl ? (
+          <a
+            href={fiscal.danfeUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="w-full py-2 px-3 bg-[#1d5eff] hover:bg-[#174bd6] text-white rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            Baixar DANFE (PDF)
+          </a>
+        ) : !isCancelled ? (
+          <Link
+            href="/sistema/fiscal/pedidos"
+            className="w-full py-2 px-3 bg-[#1d5eff] hover:bg-[#174bd6] text-white rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            Emitir / Revisar NF-e
+          </Link>
+        ) : null}
       </div>
     </div>
   )
