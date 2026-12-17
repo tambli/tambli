@@ -94,6 +94,7 @@ export default function FlowFiscalPedidosPage() {
     if (!selectedOrder) return
     setEmitting(true)
     setEmitResult(null)
+    const startedAt = Date.now()
     try {
       const c = prefillData?.customer || {}
       const rawItems = prefillData?.items && prefillData.items.length > 0
@@ -149,6 +150,10 @@ export default function FlowFiscalPedidosPage() {
         message: err instanceof Error ? err.message : 'Erro de comunicação ao emitir NF-e.',
       })
     } finally {
+      const remaining = Math.max(0, 2800 - (Date.now() - startedAt))
+      if (remaining > 0) {
+        await new Promise((resolve) => setTimeout(resolve, remaining))
+      }
       setEmitting(false)
     }
   }
@@ -623,7 +628,19 @@ export default function FlowFiscalPedidosPage() {
             padding: 20,
           }}
         >
-          <div style={{ background: '#fff', borderRadius: 16, padding: '28px 32px', maxWidth: 380, width: '100%', textAlign: 'center', display: 'grid', gap: 12, border: '1px solid #e2e8f0' }}>
+          <div style={{ background: '#fff', borderRadius: 16, padding: '28px 32px', maxWidth: 380, width: '100%', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 14, border: '1px solid #e2e8f0' }}>
+            <style>{`@keyframes tambli-spin { to { transform: rotate(360deg); } }`}</style>
+            <div
+              aria-hidden="true"
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: '50%',
+                border: '3px solid #dbeafe',
+                borderTopColor: '#1d5eff',
+                animation: 'tambli-spin 0.8s linear infinite',
+              }}
+            />
             <div style={{ fontSize: 16, fontWeight: 650, color: '#0f172a' }}>Emitindo a NF-e, aguarde...</div>
             <p style={{ fontSize: 13, color: '#475569', margin: 0 }}>
               Puxando dados do Mercado Livre, assinando com Certificado A1 e transmitindo à SEFAZ-SP.
