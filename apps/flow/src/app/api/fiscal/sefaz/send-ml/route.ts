@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireStaff } from '@/lib/require-staff'
 import { getServiceSupabase } from '@/lib/fiscal/fiscalPipeline'
-import { distributeAuthorizedFiscalDocument } from '@/lib/fiscal/fiscalDistribution'
+import { distributeAuthorizedNfe } from '@/lib/fiscal/fiscalDistribution'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Token do Mercado Livre ou shipmentId ausente.' }, { status: 400 })
   }
 
-  const result = await distributeAuthorizedFiscalDocument({
+  const result = await distributeAuthorizedNfe({
     environment: inv.environment === 'producao' ? 'producao' : 'homologacao',
     channel: 'mercadolivre',
     invoiceId: String(inv.id),
