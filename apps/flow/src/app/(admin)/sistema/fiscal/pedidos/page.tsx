@@ -45,6 +45,7 @@ const distributionLabels: Record<string, string> = {
 }
 
 export default function FlowFiscalPedidosPage() {
+  const [operationType, setOperationType] = useState<'saidas' | 'entradas'>('saidas')
   const [channel, setChannel] = useState('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'authorized'>('all')
   const [search, setSearch] = useState('')
@@ -53,6 +54,7 @@ export default function FlowFiscalPedidosPage() {
   const [loading, setLoading] = useState(true)
   const [pageSize, setPageSize] = useState<10 | 25 | 50>(10)
   const [currentPage, setCurrentPage] = useState(1)
+  const [selectedOrder, setSelectedOrder] = useState<QueueOrderItem | null>(null)
 
   const loadQueue = useCallback(async () => {
     setLoading(true)
@@ -98,6 +100,10 @@ export default function FlowFiscalPedidosPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return orders.filter((o) => {
+      if (operationType === 'entradas') {
+        const isEntry = o.fiscalStatus === 'rejected' || o.fiscalStatus === 'blocked'
+        if (!isEntry) return false
+      }
       if (channel !== 'all' && o.channel !== channel) return false
       if (statusFilter === 'pending' && o.fiscalStatus !== 'pending') return false
       if (statusFilter === 'authorized' && o.fiscalStatus !== 'authorized') return false
@@ -107,7 +113,7 @@ export default function FlowFiscalPedidosPage() {
       }
       return true
     })
-  }, [orders, channel, statusFilter, search])
+  }, [orders, operationType, channel, statusFilter, search])
 
   const totalOrders = filtered.length
   const totalPages = Math.max(1, Math.ceil(totalOrders / pageSize))
@@ -115,31 +121,70 @@ export default function FlowFiscalPedidosPage() {
 
   return (
     <div style={{ display: 'grid', gap: 24 }}>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-        {dynamicChannels.map((c) => (
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          {dynamicChannels.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => { setChannel(c.id); setCurrentPage(1) }}
+              style={{
+                padding: '8px 0',
+                border: 0,
+                borderBottom: channel === c.id ? '2px solid #1d5eff' : '2px solid transparent',
+                background: 'transparent',
+                color: channel === c.id ? '#111827' : '#374151',
+                fontSize: 13,
+                fontWeight: channel === c.id ? 600 : 400,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {c.logo && <img src={c.logo} alt={c.label} width={16} height={16} style={{ objectFit: 'contain' }} />}
+              {c.label}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: 'inline-flex', background: '#f1f5f9', padding: 3, borderRadius: 10, gap: 4 }}>
           <button
-            key={c.id}
             type="button"
-            onClick={() => { setChannel(c.id); setCurrentPage(1) }}
+            onClick={() => { setOperationType('saidas'); setCurrentPage(1) }}
             style={{
-              padding: '8px 0',
+              height: 30,
+              padding: '0 12px',
+              borderRadius: 8,
               border: 0,
-              borderBottom: channel === c.id ? '2px solid #1d5eff' : '2px solid transparent',
-              background: 'transparent',
-              color: channel === c.id ? '#111827' : '#374151',
-              fontSize: 13,
-              fontWeight: channel === c.id ? 600 : 400,
+              background: operationType === 'saidas' ? '#fff' : 'transparent',
+              color: operationType === 'saidas' ? '#111827' : '#4b5563',
+              fontSize: 12.5,
+              fontWeight: operationType === 'saidas' ? 600 : 500,
               cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              whiteSpace: 'nowrap',
             }}
           >
-            {c.logo && <img src={c.logo} alt={c.label} width={16} height={16} style={{ objectFit: 'contain' }} />}
-            {c.label}
+            Saídas (Vendas)
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => { setOperationType('entradas'); setCurrentPage(1) }}
+            style={{
+              height: 30,
+              padding: '0 12px',
+              borderRadius: 8,
+              border: 0,
+              background: operationType === 'entradas' ? '#fff' : 'transparent',
+              color: operationType === 'entradas' ? '#111827' : '#4b5563',
+              fontSize: 12.5,
+              fontWeight: operationType === 'entradas' ? 600 : 500,
+              cursor: 'pointer',
+            }}
+          >
+            Entradas / Devoluções
+          </button>
+        </div>
       </div>
 
       <section style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '28px 30px' }}>
@@ -229,12 +274,13 @@ export default function FlowFiscalPedidosPage() {
                     </td>
                     <td style={{ padding: '19px 12px' }}>
                       {o.fiscalStatus === 'pending' && MANUAL_EMISSION_CHANNELS.has(o.channel) ? (
-                        <Link
-                          href={{ pathname: '/sistema/fiscal/emitir', query: { orderId: o.orderId, channel: o.channel } }}
-                          style={{ minHeight: 28, padding: '0 12px', borderRadius: 6, background: '#1d5eff', color: '#fff', fontSize: 12, fontWeight: 500, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrder(o)}
+                          style={{ minHeight: 28, padding: '0 12px', borderRadius: 6, border: 0, background: '#1d5eff', color: '#fff', fontSize: 12, fontWeight: 500, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
                         >
                           Revisar dados
-                        </Link>
+                        </button>
                       ) : o.fiscalStatus === 'pending' ? (
                         <span style={{ fontSize: 12, color: '#64748b' }}>Canal sem emissão manual</span>
                       ) : (
@@ -295,6 +341,122 @@ export default function FlowFiscalPedidosPage() {
           </div>
         </div>
       </section>
+
+      {selectedOrder && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Revisar dados fiscais do pedido"
+          onClick={() => setSelectedOrder(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.35)',
+            zIndex: 60,
+            display: 'flex',
+            justifyContent: 'flex-end',
+          }}
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              height: '100%',
+              background: '#fff',
+              borderLeft: '1px solid #e2e8f0',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: '24px 26px',
+              overflowY: 'auto',
+            }}
+          >
+            <div style={{ display: 'grid', gap: 20 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, borderBottom: '1px solid #f1f5f9', paddingBottom: 16 }}>
+                <div>
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: '#1d5eff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Revisão Fiscal · Saída
+                  </span>
+                  <h3 style={{ fontSize: 18, fontWeight: 650, color: '#111827', margin: '4px 0 0' }}>
+                    Pedido #{selectedOrder.orderId}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  aria-label="Fechar painel"
+                  style={{ width: 32, height: 32, borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', color: '#475569', fontSize: 16, cursor: 'pointer' }}
+                >
+                  ×
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gap: 12, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                  <span style={{ color: '#64748b' }}>Canal</span>
+                  <span style={{ fontWeight: 600, color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <img src={CHANNEL_LOGOS[selectedOrder.channel]?.logo || '/tambli-favicon.png'} alt="" width={16} height={16} style={{ objectFit: 'contain' }} />
+                    {selectedOrder.channelLabel}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                  <span style={{ color: '#64748b' }}>Valor do pedido</span>
+                  <span style={{ fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>{fmtBRL(selectedOrder.total)}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                  <span style={{ color: '#64748b' }}>Situação fiscal</span>
+                  <span style={{ fontWeight: 600, color: '#92400e' }}>Pendente faturamento</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                  <span style={{ color: '#64748b' }}>Envio automático</span>
+                  <span style={{ color: '#0f172a' }}>{distributionLabels[selectedOrder.distributionStatus] || selectedOrder.distributionStatus}</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gap: 10 }}>
+                <h4 style={{ fontSize: 13, fontWeight: 650, color: '#0f172a', margin: 0 }}>Dados do destinatário</h4>
+                <div style={{ display: 'grid', gap: 8, border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, fontSize: 13 }}>
+                  <div>
+                    <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>Nome / Razão Social</span>
+                    <strong style={{ color: '#0f172a' }}>{selectedOrder.customerName || 'Não informado'}</strong>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px', gap: 10 }}>
+                    <div>
+                      <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>CPF / CNPJ</span>
+                      <strong style={{ color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>{selectedOrder.customerDoc || 'Pendente'}</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: '#64748b', display: 'block', fontSize: 11.5 }}>UF</span>
+                      <strong style={{ color: '#0f172a' }}>{selectedOrder.customerUf || '—'}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ fontSize: 12.5, color: '#475569', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: 12 }}>
+                Se os dados do cliente e valor estiverem corretos, clique em <strong>Continuar para emitir NF-e</strong> para confirmar NCM/CFOP e transmitir à SEFAZ-SP.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 10, paddingTop: 18, borderTop: '1px solid #f1f5f9', marginTop: 20 }}>
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                style={{ flex: 1, height: 38, borderRadius: 8, border: '1px solid #d0d7de', background: '#fff', color: '#0f172a', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}
+              >
+                Fechar
+              </button>
+              <Link
+                href={{ pathname: '/sistema/fiscal/emitir', query: { orderId: selectedOrder.orderId, channel: selectedOrder.channel } }}
+                style={{ flex: 2, height: 38, borderRadius: 8, background: '#1d5eff', color: '#fff', fontSize: 13, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                Continuar para emitir NF-e →
+              </Link>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   )
 }
