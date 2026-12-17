@@ -27,3 +27,6 @@ Thumbs.db
 
 # Local environment files (Vercel Environment Variables remain available)
 .env*
+
+# Development-only webhook probe; never deploy as a production function.
+api/webhooks/outbound-test.ts
