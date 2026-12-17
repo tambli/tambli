@@ -280,7 +280,7 @@ function OrderFiscalCard({ order }: { order: OrderDetail }) {
         />
       </div>
 
-      <div className="mt-3.5 flex gap-2">
+      <div className="mt-3.5 flex flex-col gap-2">
         {isAuthorized && fiscal?.danfeUrl ? (
           <a
             href={fiscal.danfeUrl}
@@ -300,6 +300,18 @@ function OrderFiscalCard({ order }: { order: OrderDetail }) {
             Emitir / Revisar NF-e
           </Link>
         ) : null}
+
+        {order.shipping.tracking && !isCancelled && (
+          <a
+            href={`/api/mercadolivre/label/${encodeURIComponent(order.shipping.tracking)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="w-full py-2 px-3 bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a] border border-[#cbd5e1] rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Imprimir Etiqueta de Envio (PDF)
+          </a>
+        )}
       </div>
     </div>
   )
